@@ -11,15 +11,16 @@ import { useEffect, useRef } from "react";
 */
 
 const SIM_RES = 128;
-const DYE_RES_DESKTOP = 512;
-const DYE_RES_MOBILE = 256;
-const DENSITY_DISSIPATION = 0.55;
-const VELOCITY_DISSIPATION = 0.25;
+const DYE_RES_DESKTOP = 256; // ниже разрешение — мягче края, меньше «водяных» прожилок
+const DYE_RES_MOBILE = 160;
+const DENSITY_DISSIPATION = 0.9; // дым быстрее рассеивается
+const VELOCITY_DISSIPATION = 1.6; // движение быстро гаснет, без долгих водоворотов
 const PRESSURE = 0.8;
 const PRESSURE_ITERATIONS = 20;
-const CURL = 22;
-const SPLAT_RADIUS = 0.3; // в процентах экрана
-const SPLAT_FORCE = 5000;
+const CURL = 4; // слабые завихрения: дым клубится, а не закручивается в спирали
+const SPLAT_RADIUS = 0.6; // в процентах экрана
+const SPLAT_FORCE = 1400; // курсор мягко раздвигает дым
+const RISE = 18; // дым медленно поднимается вверх
 
 const baseVertex = `
   precision highp float;
@@ -46,9 +47,16 @@ const frag = {
     precision highp float;
     varying vec2 vUv;
     uniform sampler2D uTexture;
+    uniform vec2 texelSize;
     void main () {
-      vec3 c = texture2D(uTexture, vUv).rgb;
-      c = c / (1.0 + c * 0.7); // мягкое ограничение яркости, чтобы дым не «выгорал» в белое
+      // лёгкое размытие: у дыма нет резких краёв
+      vec2 o = texelSize * 1.5;
+      vec3 c = texture2D(uTexture, vUv).rgb * 0.36;
+      c += (texture2D(uTexture, vUv + vec2(o.x, 0.0)).rgb + texture2D(uTexture, vUv - vec2(o.x, 0.0)).rgb
+          + texture2D(uTexture, vUv + vec2(0.0, o.y)).rgb + texture2D(uTexture, vUv - vec2(0.0, o.y)).rgb) * 0.12;
+      c += (texture2D(uTexture, vUv + o).rgb + texture2D(uTexture, vUv - o).rgb
+          + texture2D(uTexture, vUv + vec2(o.x, -o.y)).rgb + texture2D(uTexture, vUv + vec2(-o.x, o.y)).rgb) * 0.04;
+      c = c / (1.0 + c * 0.9); // мягкое ограничение яркости
       gl_FragColor = vec4(c, 1.0);
     }`,
   splat: `
@@ -74,8 +82,9 @@ const frag = {
     uniform vec2 texelSize;
     uniform float dt;
     uniform float dissipation;
+    uniform float rise;
     void main () {
-      vec2 coord = vUv - dt * texture2D(uVelocity, vUv).xy * texelSize;
+      vec2 coord = vUv - dt * (texture2D(uVelocity, vUv).xy + vec2(0.0, rise)) * texelSize;
       vec4 result = texture2D(uSource, coord);
       float decay = 1.0 + dissipation * dt;
       gl_FragColor = result / decay;
@@ -337,18 +346,18 @@ function startSmoke(canvas: HTMLCanvasElement, mobile: boolean): (() => void) | 
       if (r < 0.5) {
         x = Math.random();
         y = Math.random() * 0.12;
-        dx = (Math.random() - 0.5) * 300;
-        dy = 250 + Math.random() * 400;
+        dx = (Math.random() - 0.5) * 80;
+        dy = 40 + Math.random() * 80;
       } else {
         const left = r < 0.75;
         x = left ? Math.random() * 0.1 : 1 - Math.random() * 0.1;
         y = Math.random() * 0.9;
-        dx = (left ? 1 : -1) * (100 + Math.random() * 250);
-        dy = 80 + Math.random() * 250;
+        dx = (left ? 1 : -1) * (20 + Math.random() * 60);
+        dy = 20 + Math.random() * 60;
       }
       const isRed = Math.random() < 0.38;
-      const k = 0.06 + Math.random() * 0.08;
-      splat(x, y, dx, dy, isRed ? red(k * 1.4) : grey(k), 2.2 + Math.random() * 2);
+      const k = 0.04 + Math.random() * 0.05;
+      splat(x, y, dx, dy, isRed ? red(k * 1.4) : grey(k), 4 + Math.random() * 4);
     }
   };
 
@@ -419,18 +428,21 @@ function startSmoke(canvas: HTMLCanvasElement, mobile: boolean): (() => void) | 
     gl.uniform1i(P.advection.u.uSource, vId);
     gl.uniform1f(P.advection.u.dt, dt);
     gl.uniform1f(P.advection.u.dissipation, VELOCITY_DISSIPATION);
+    gl.uniform1f(P.advection.u.rise, 0);
     blit(velocity.write);
     velocity.swap();
 
     gl.uniform1i(P.advection.u.uVelocity, velocity.read.attach(0));
     gl.uniform1i(P.advection.u.uSource, dye.read.attach(1));
     gl.uniform1f(P.advection.u.dissipation, DENSITY_DISSIPATION);
+    gl.uniform1f(P.advection.u.rise, RISE);
     blit(dye.write);
     dye.swap();
   };
 
   const render = () => {
     gl.useProgram(P.display.program);
+    gl.uniform2f(P.display.u.texelSize, ...dye.texel);
     gl.uniform1i(P.display.u.uTexture, dye.read.attach(0));
     blit(null);
   };
@@ -462,8 +474,8 @@ function startSmoke(canvas: HTMLCanvasElement, mobile: boolean): (() => void) | 
       if (a > 1) dy /= a;
       if (Math.abs(dx) + Math.abs(dy) > 0) {
         colorFlip = (colorFlip + 1) % 7;
-        const c = colorFlip === 0 ? red(0.12) : grey(0.07);
-        splat(pointer.x, pointer.y, dx * SPLAT_FORCE, dy * SPLAT_FORCE, c, 1.2);
+        const c = colorFlip === 0 ? red(0.05) : grey(0.03);
+        splat(pointer.x, pointer.y, dx * SPLAT_FORCE, dy * SPLAT_FORCE, c, 2.5);
       }
       pointer.px = pointer.x;
       pointer.py = pointer.y;
