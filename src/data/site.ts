@@ -1,6 +1,6 @@
 // Общие настройки сайта (потом переедут в админку)
 export const site = {
   // Ссылка на разработчика в подвале
-  devName: "Родион Д.",
-  devUrl: "#", // TODO: вставить ссылку разработчика
+  devName: "Rodion",
+  devUrl: "https://rodionfrontend.ru",
 };
