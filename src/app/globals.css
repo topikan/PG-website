@@ -851,29 +851,50 @@ body::before {
 }
 .book {
   display: grid;
-  grid-template-columns: 320px 1fr;
-  gap: 40px;
+  grid-template-columns: 300px 1fr;
+  grid-template-areas:
+    "cover head"
+    "cover body";
+  grid-template-rows: auto 1fr;
+  column-gap: 40px;
   align-items: start;
 }
 .book__cover {
+  grid-area: cover;
   aspect-ratio: 2 / 3;
   overflow: hidden;
   border: 1px solid var(--line);
   box-shadow: 0 0 40px rgba(209, 26, 26, 0.2);
   container-type: inline-size;
 }
+.book__head {
+  grid-area: head;
+}
+.book__body {
+  grid-area: body;
+}
+.book__title {
+  margin: 0 0 14px;
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: clamp(26px, 4vw, 48px);
+  text-transform: uppercase;
+  line-height: 1.05;
+}
 .book__part {
   display: block;
   margin-top: 6px;
   font-size: 0.5em;
+  letter-spacing: 0.06em;
   color: var(--red-hi);
 }
 .book__meta {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px 10px;
   color: var(--muted);
-  margin-bottom: 14px;
+  margin-bottom: 18px;
 }
 .book__short {
   color: #d5d2ce;
@@ -995,10 +1016,8 @@ body::before {
     grid-template-columns: repeat(3, 1fr);
   }
   .book {
-    grid-template-columns: 1fr;
-  }
-  .book__cover {
-    max-width: 300px;
+    grid-template-columns: 200px 1fr;
+    column-gap: 24px;
   }
 }
 
@@ -1055,9 +1074,56 @@ body::before {
     align-items: flex-start;
     padding: 22px;
   }
+  /* страница книги: обложка небольшая слева, название рядом, остальное ниже */
+  .book {
+    grid-template-columns: 112px 1fr;
+    grid-template-areas:
+      "cover head"
+      "body body";
+    column-gap: 16px;
+  }
+  .book__title {
+    font-size: 24px;
+    margin-bottom: 10px;
+  }
+  .book__meta {
+    margin-bottom: 0;
+  }
+  .book__meta .badge {
+    font-size: 11px;
+  }
+  .book__body {
+    margin-top: 20px;
+  }
+  .book__body .btn {
+    width: 100%;
+  }
+  .page {
+    padding-top: 22px;
+  }
+
+  /* подвал: пункты меню сеткой без разделителей, всё по центру */
+  .footer__nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 8px;
+    justify-items: center;
+  }
+  .footer__nav .navbar__sep {
+    display: none;
+  }
   .footer__nav a {
-    padding: 6px 12px;
+    padding: 8px 6px;
     font-size: 14px;
+  }
+  .footer__bottom {
+    flex-direction: column;
+    gap: 14px;
+    text-align: center;
+  }
+  .footer__legal {
+    justify-content: center;
+    gap: 6px 16px;
   }
 }
 

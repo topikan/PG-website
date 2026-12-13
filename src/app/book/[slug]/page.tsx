@@ -24,8 +24,8 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
         <div className="book__cover">
           <Cover work={w} />
         </div>
-        <div className="book__info">
-          <h1 className="page__title">
+        <div className="book__head">
+          <h1 className="book__title">
             {w.title}
             {w.part && <span className="book__part">{w.part}</span>}
           </h1>
@@ -34,6 +34,8 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
             {w.adult && <span className="badge badge--adult">18+</span>}
             {w.duration && <span>{w.duration}</span>}
           </div>
+        </div>
+        <div className="book__body">
           <p className="book__short">{w.short}</p>
           <div className="placeholder">
             <div className="placeholder__stage">Этап 3</div>
