@@ -58,7 +58,8 @@ button {
   width: 100%;
   max-width: 1320px;
   margin: 0 auto;
-  padding: 0 24px;
+  padding-left: 24px;
+  padding-right: 24px;
 }
 .main {
   flex: 1;
@@ -901,6 +902,43 @@ body::before {
   margin: 0 0 22px;
 }
 
+/* Обложка открывается во весь экран */
+.zoom-btn {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  cursor: zoom-in;
+}
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.88);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  cursor: zoom-out;
+  animation: fadeIn 0.2s ease;
+}
+.lightbox__img {
+  height: min(88vh, 150vw);
+  aspect-ratio: 2 / 3;
+  max-width: 100%;
+  border: 1px solid #333;
+  box-shadow: 0 0 60px rgba(209, 26, 26, 0.3);
+  container-type: inline-size;
+  overflow: hidden;
+}
+.lightbox__close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  color: #ddd;
+}
+
 /* ===== Подвал ===== */
 .footer {
   position: relative;
@@ -1023,7 +1061,8 @@ body::before {
 
 @media (max-width: 640px) {
   .container {
-    padding: 0 14px;
+    padding-left: 14px;
+    padding-right: 14px;
   }
   .navbar__mark {
     left: 14px;

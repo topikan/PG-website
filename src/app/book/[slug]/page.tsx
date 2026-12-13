@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { works } from "@/data/works";
-import { Badge, Cover } from "@/components/WorkCard";
+import { Badge } from "@/components/WorkCard";
+import CoverZoom from "@/components/CoverZoom";
 
 export function generateStaticParams() {
   return works.map((w) => ({ slug: w.slug }));
@@ -22,7 +23,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
     <div className="container page">
       <div className="book">
         <div className="book__cover">
-          <Cover work={w} />
+          <CoverZoom work={w} />
         </div>
         <div className="book__head">
           <h1 className="book__title">
