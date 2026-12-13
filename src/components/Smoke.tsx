@@ -19,12 +19,14 @@ const VELOCITY_DISSIPATION = 3.5; // движение от курсора быс
 const PRESSURE = 0.8;
 const PRESSURE_ITERATIONS = 20;
 const CURL = 0; // никаких завихрений: дым не «плещется»
-const DRIFT = 0.012; // амплитуда собственного колыхания дыма (доля экрана)
+const DRIFT = 0.022; // амплитуда собственного колыхания дыма (доля экрана)
 const RESTORE = 0.25; // как медленно смещённый дым затягивается обратно (в секунду)
 const POINTER_RADIUS = 3.5; // % экрана — курсор действует широко и мягко
 const POINTER_FORCE = 450; // курсор лишь слегка раздвигает дым
 const POINTER_MAX = 0.012; // предел толчка за кадр: резкие рывки мышью не взбалтывают дым
-const RISE = 0.012; // скорость подъёма дыма (доля высоты экрана в секунду)
+const RISE = 0.035; // скорость подъёма струй дыма (доля высоты экрана в секунду)
+const FLOW = 0.07; // на сколько уплывает вверх сам фон за один цикл
+const FLOW_PERIOD = 7; // длительность цикла течения фона, секунд
 
 const baseVertex = `
   precision highp float;
@@ -74,6 +76,8 @@ const frag = {
     uniform float drift;
     uniform float aspectRatio;
     uniform float rise;
+    uniform float flow;
+    uniform float flowPeriod;
     float hash (vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float noise (vec2 p) {
       vec2 i = floor(p), f = fract(p);
@@ -84,28 +88,37 @@ const frag = {
     float fbm (vec2 p) {
       return noise(p) * 0.55 + noise(p * 2.1 + 3.7) * 0.3 + noise(p * 4.3 + 7.1) * 0.15;
     }
+    vec3 img (vec2 uv) { return texture2D(uImage, (uv - 0.5) * coverScale + 0.5).rgb; }
     void main () {
       vec2 off = texture2D(uOffset, vUv).xy;
       vec2 p = vec2(vUv.x * aspectRatio, vUv.y) * 1.8;
-      float t = time * 0.012; // очень медленное колыхание
+      float t = time * 0.04;
+      // клубление: плавно меняющийся изгиб картинки
       vec2 w = vec2(fbm(p + vec2(t, -t * 0.6)) - 0.5, fbm(p + vec2(4.3 - t * 0.5, 1.7 - t)) - 0.5);
       vec2 uv = vUv - off - w * drift;
-      vec3 c = texture2D(uImage, (uv - 0.5) * coverScale + 0.5).rgb;
 
-      // поднимающиеся струи дыма: шум медленно уплывает вверх и чуть изгибается
-      vec2 q = vec2((vUv.x - off.x) * aspectRatio, vUv.y - off.y) * 2.4;
-      q.y -= time * rise * 2.4;
-      vec2 warp = vec2(fbm(q * 0.8 + vec2(0.0, time * 0.01)), fbm(q * 0.8 + vec2(5.2, 1.3)));
-      float d = fbm(q + warp * 1.6);
-      d = smoothstep(0.42, 0.85, d);
-      // гуще снизу и по краям, как на фоне; середина остаётся чище
-      float edge = pow(abs(vUv.x - 0.5) * 2.0, 1.4);
-      float bottom = pow(clamp(1.0 - vUv.y, 0.0, 1.0), 1.6);
-      d *= clamp(edge * 0.8 + bottom * 0.9 + 0.08, 0.0, 1.0);
+      // течение фона вверх (flow map): две фазы сдвига с плавным перекрёстным переходом,
+      // поэтому дым всё время уплывает вверх без рывков и швов
+      vec2 dir = vec2((fbm(p * 0.6 + 2.0) - 0.5) * 0.8, 1.0);
+      float ph0 = fract(time / flowPeriod);
+      float ph1 = fract(time / flowPeriod + 0.5);
+      vec3 a = img(uv - dir * flow * (ph0 - 0.5));
+      vec3 b = img(uv - dir * flow * (ph1 - 0.5));
+      vec3 c = mix(a, b, abs(1.0 - 2.0 * ph0));
+
+      // струи дыма, которые поднимаются и изгибаются
+      vec2 q = vec2((vUv.x - off.x) * aspectRatio, vUv.y - off.y) * 2.2;
+      q.y -= time * rise * 2.2;
+      vec2 warp = vec2(fbm(q * 0.8 + vec2(0.0, time * 0.05)), fbm(q * 0.8 + vec2(5.2, 1.3 - time * 0.03)));
+      float d = fbm(q + warp * 1.8);
+      d = smoothstep(0.38, 0.82, d);
+      float edge = pow(abs(vUv.x - 0.5) * 2.0, 1.3);
+      float bottom = pow(clamp(1.0 - vUv.y, 0.0, 1.0), 1.4);
+      d *= clamp(edge * 0.85 + bottom * 0.95 + 0.1, 0.0, 1.0);
       float redMix = smoothstep(0.35, 0.7, fbm(q * 0.5 + 11.0));
-      vec3 smokeCol = mix(vec3(0.62, 0.62, 0.66), vec3(0.75, 0.08, 0.06), redMix * 0.6);
-      vec3 s = smokeCol * d * 0.32;
-      c = 1.0 - (1.0 - c) * (1.0 - s); // мягкое наложение «экраном»
+      vec3 smokeCol = mix(vec3(0.66, 0.66, 0.7), vec3(0.8, 0.09, 0.07), redMix * 0.65);
+      vec3 s = smokeCol * d * 0.5;
+      c = 1.0 - (1.0 - c) * (1.0 - s);
       gl_FragColor = vec4(c, 1.0);
     }`,
   splat: `
@@ -465,6 +478,8 @@ function startSmoke(canvas: HTMLCanvasElement, image: HTMLImageElement, mobile: 
     gl.uniform1f(P.display.u.drift, DRIFT);
     gl.uniform1f(P.display.u.aspectRatio, aspect());
     gl.uniform1f(P.display.u.rise, RISE);
+    gl.uniform1f(P.display.u.flow, FLOW);
+    gl.uniform1f(P.display.u.flowPeriod, FLOW_PERIOD);
     blit(null);
   };
 
