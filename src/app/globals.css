@@ -72,6 +72,13 @@ button {
   height: 100vh;
   z-index: 0;
   pointer-events: none;
+  /* чёрное на холсте становится прозрачным, дым «светится» поверх фона */
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+.smoke.is-on {
+  opacity: 1;
 }
 
 /* Фон: чёрный, его окрашивает белый и красный дым */
