@@ -15,14 +15,16 @@ import bgMobile from "@/assets/smoke-bg-mobile.webp";
 */
 
 const SIM_RES = 128;
-const VELOCITY_DISSIPATION = 1.4; // как быстро гаснет движение
+const VELOCITY_DISSIPATION = 3.5; // движение от курсора быстро гаснет — без водоворотов
 const PRESSURE = 0.8;
 const PRESSURE_ITERATIONS = 20;
-const CURL = 6; // клубление вокруг курсора
-const DRIFT = 0.016; // амплитуда собственного колыхания дыма (доля экрана)
-const RESTORE = 0.3; // как быстро смещённый дым возвращается на место (в секунду)
-const POINTER_RADIUS = 1.4; // % экрана
-const POINTER_FORCE = 1100; // курсор толкает дым мягко
+const CURL = 0; // никаких завихрений: дым не «плещется»
+const DRIFT = 0.012; // амплитуда собственного колыхания дыма (доля экрана)
+const RESTORE = 0.25; // как медленно смещённый дым затягивается обратно (в секунду)
+const POINTER_RADIUS = 3.5; // % экрана — курсор действует широко и мягко
+const POINTER_FORCE = 450; // курсор лишь слегка раздвигает дым
+const POINTER_MAX = 0.012; // предел толчка за кадр: резкие рывки мышью не взбалтывают дым
+const RISE = 0.012; // скорость подъёма дыма (доля высоты экрана в секунду)
 
 const baseVertex = `
   precision highp float;
@@ -59,7 +61,7 @@ const frag = {
       vec2 o = texture2D(uOffset, vUv - dt * vel * texelSize).xy;
       o += vel * dt * texelSize;
       o *= 1.0 / (1.0 + relax * dt);
-      gl_FragColor = vec4(clamp(o, -0.25, 0.25), 0.0, 1.0);
+      gl_FragColor = vec4(clamp(o, -0.05, 0.05), 0.0, 1.0); // дым сдвигается совсем чуть-чуть
     }`,
   // итоговая картинка: оригинал, сдвинутый смещением от курсора и плавным «колыханием»
   display: `
@@ -71,6 +73,7 @@ const frag = {
     uniform float time;
     uniform float drift;
     uniform float aspectRatio;
+    uniform float rise;
     float hash (vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float noise (vec2 p) {
       vec2 i = floor(p), f = fract(p);
@@ -82,13 +85,27 @@ const frag = {
       return noise(p) * 0.55 + noise(p * 2.1 + 3.7) * 0.3 + noise(p * 4.3 + 7.1) * 0.15;
     }
     void main () {
+      vec2 off = texture2D(uOffset, vUv).xy;
       vec2 p = vec2(vUv.x * aspectRatio, vUv.y) * 1.8;
-      float t = time * 0.018; // очень медленное колыхание
-      // медленное колыхание, как у висящего в воздухе дыма; чуть сильнее вверх
+      float t = time * 0.012; // очень медленное колыхание
       vec2 w = vec2(fbm(p + vec2(t, -t * 0.6)) - 0.5, fbm(p + vec2(4.3 - t * 0.5, 1.7 - t)) - 0.5);
-      w.y += 0.15 * (fbm(p * 0.7 + vec2(0.0, -t * 1.4)) - 0.5);
-      vec2 uv = vUv - texture2D(uOffset, vUv).xy - w * drift;
+      vec2 uv = vUv - off - w * drift;
       vec3 c = texture2D(uImage, (uv - 0.5) * coverScale + 0.5).rgb;
+
+      // поднимающиеся струи дыма: шум медленно уплывает вверх и чуть изгибается
+      vec2 q = vec2((vUv.x - off.x) * aspectRatio, vUv.y - off.y) * 2.4;
+      q.y -= time * rise * 2.4;
+      vec2 warp = vec2(fbm(q * 0.8 + vec2(0.0, time * 0.01)), fbm(q * 0.8 + vec2(5.2, 1.3)));
+      float d = fbm(q + warp * 1.6);
+      d = smoothstep(0.42, 0.85, d);
+      // гуще снизу и по краям, как на фоне; середина остаётся чище
+      float edge = pow(abs(vUv.x - 0.5) * 2.0, 1.4);
+      float bottom = pow(clamp(1.0 - vUv.y, 0.0, 1.0), 1.6);
+      d *= clamp(edge * 0.8 + bottom * 0.9 + 0.08, 0.0, 1.0);
+      float redMix = smoothstep(0.35, 0.7, fbm(q * 0.5 + 11.0));
+      vec3 smokeCol = mix(vec3(0.62, 0.62, 0.66), vec3(0.75, 0.08, 0.06), redMix * 0.6);
+      vec3 s = smokeCol * d * 0.32;
+      c = 1.0 - (1.0 - c) * (1.0 - s); // мягкое наложение «экраном»
       gl_FragColor = vec4(c, 1.0);
     }`,
   splat: `
@@ -447,6 +464,7 @@ function startSmoke(canvas: HTMLCanvasElement, image: HTMLImageElement, mobile: 
     gl.uniform1f(P.display.u.time, time);
     gl.uniform1f(P.display.u.drift, DRIFT);
     gl.uniform1f(P.display.u.aspectRatio, aspect());
+    gl.uniform1f(P.display.u.rise, RISE);
     blit(null);
   };
 
@@ -467,6 +485,11 @@ function startSmoke(canvas: HTMLCanvasElement, image: HTMLImageElement, mobile: 
       const a = aspect();
       if (a < 1) dx *= a;
       if (a > 1) dy /= a;
+      const len = Math.hypot(dx, dy);
+      if (len > POINTER_MAX) {
+        dx *= POINTER_MAX / len;
+        dy *= POINTER_MAX / len;
+      }
       if (dx || dy) pushVelocity(pointer.x, pointer.y, dx * POINTER_FORCE, dy * POINTER_FORCE);
       pointer.px = pointer.x;
       pointer.py = pointer.y;
