@@ -1,0 +1,100 @@
+// Простые иконки (SVG), чтобы не тянуть библиотеки.
+type P = { size?: number; className?: string };
+
+const base = (size = 20) => ({
+  width: size,
+  height: size,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.8,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+  "aria-hidden": true,
+});
+
+export const IconHeadphones = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <path d="M3 14v-2a9 9 0 0 1 18 0v2" />
+    <rect x="3" y="14" width="4" height="7" rx="1.5" />
+    <rect x="17" y="14" width="4" height="7" rx="1.5" />
+  </svg>
+);
+
+export const IconText = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <path d="M6 3h9l4 4v14H6z" />
+    <path d="M15 3v4h4M9 12h7M9 16h7" />
+  </svg>
+);
+
+export const IconPlay = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none" />
+  </svg>
+);
+
+export const IconSearch = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-3.5-3.5" />
+  </svg>
+);
+
+export const IconInstall = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <path d="M12 3v12M7 10l5 5 5-5M4 20h16" />
+  </svg>
+);
+
+export const IconMenu = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <path d="M4 7h16M4 12h16M4 17h16" />
+  </svg>
+);
+
+export const IconClose = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <path d="M6 6l12 12M18 6 6 18" />
+  </svg>
+);
+
+export const IconChevron = ({ size, className, dir = "right" }: P & { dir?: "left" | "right" }) => (
+  <svg {...base(size)} className={className}>
+    <path d={dir === "right" ? "m9 5 7 7-7 7" : "m15 5-7 7 7 7"} />
+  </svg>
+);
+
+export const IconUser = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
+  </svg>
+);
+
+export const IconYouTube = ({ size = 22 }: P) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+    <path
+      fill="currentColor"
+      d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.8 15V9l5.2 3-5.2 3Z"
+    />
+  </svg>
+);
+
+export const IconTelegram = ({ size = 22 }: P) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+    <path
+      fill="currentColor"
+      d="M21.9 4.3 18.8 19c-.2 1-.8 1.3-1.7.8l-4.7-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.8 8.8-8c.4-.3-.1-.5-.6-.2L6.7 12.8l-4.6-1.4c-1-.3-1-1 .2-1.5l18-6.9c.8-.3 1.6.2 1.6 1.3Z"
+    />
+  </svg>
+);
+
+export const IconBoosty = ({ size = 22 }: P) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+    <path
+      fill="currentColor"
+      d="M5.2 13.9 9.3 2h5.4l-1.9 5.6h4.4c3.4 0 5 2.6 4 5.8-1.3 4-5.3 8.6-10.4 8.6-4.6 0-6.9-3.6-5.6-8.1Zm6.3-1.1-1.3 4c3.6.2 5.6-1 6.2-3 .4-1.2-.2-1.9-1.6-1.9h-3.2l-.1.9Z"
+    />
+  </svg>
+);

@@ -1,0 +1,49 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { works } from "@/data/works";
+import { Badge, Cover } from "@/components/WorkCard";
+
+export function generateStaticParams() {
+  return works.map((w) => ({ slug: w.slug }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const w = works.find((x) => x.slug === slug);
+  return { title: w ? `${w.title}${w.part ? `. ${w.part}` : ""}` : "Книга" };
+}
+
+export default async function BookPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const w = works.find((x) => x.slug === slug);
+  if (!w) notFound();
+  return (
+    <div className="container page">
+      <div className="book">
+        <div className="book__cover">
+          <Cover work={w} />
+        </div>
+        <div className="book__info">
+          <h1 className="page__title">
+            {w.title}
+            {w.part && <span className="book__part">{w.part}</span>}
+          </h1>
+          <div className="book__meta">
+            <Badge access={w.access} />
+            {w.adult && <span className="badge badge--adult">18+</span>}
+            {w.duration && <span>{w.duration}</span>}
+          </div>
+          <p className="book__short">{w.short}</p>
+          <div className="placeholder">
+            <div className="placeholder__stage">Этап 3</div>
+            <p>Здесь будут главы, плеер, видео и комментарии.</p>
+          </div>
+          <Link href="/works/" className="btn btn--ghost">
+            ← Ко всем произведениям
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
