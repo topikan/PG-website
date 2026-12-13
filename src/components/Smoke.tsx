@@ -1,26 +1,28 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import bgDesktop from "@/assets/smoke-bg.webp";
+import bgMobile from "@/assets/smoke-bg-mobile.webp";
 
 /*
-  Интерактивный дым: настоящая симуляция жидкости на WebGL2
-  (адвекция, завихрённость, давление). Курсор толкает и закручивает дым,
-  по краям и снизу экрана дым постоянно поднимается сам.
-  Холст накладывается на фон в режиме «экран»: чёрное прозрачно, дым светится.
-  Нет WebGL2 или включено «уменьшить движение» — остаётся статичный фон.
+  Живой дымный фон.
+  Картинка с дымом рисуется через WebGL2 и «деформируется» полем скоростей жидкости:
+  - весь дым медленно колышется и клубится сам по себе;
+  - курсор ничего не «рисует», а только толкает и закручивает уже существующий дым;
+  - потревоженный дым плавно возвращается на место.
+  Картинка не размывается: каждый кадр она берётся из оригинала, меняется только смещение.
+  Нет WebGL2 или включено «уменьшить движение» — остаётся та же картинка, но неподвижная.
 */
 
 const SIM_RES = 128;
-const DYE_RES_DESKTOP = 256; // ниже разрешение — мягче края, меньше «водяных» прожилок
-const DYE_RES_MOBILE = 160;
-const DENSITY_DISSIPATION = 0.9; // дым быстрее рассеивается
-const VELOCITY_DISSIPATION = 1.6; // движение быстро гаснет, без долгих водоворотов
+const VELOCITY_DISSIPATION = 2.0; // как быстро гаснет движение
 const PRESSURE = 0.8;
 const PRESSURE_ITERATIONS = 20;
-const CURL = 4; // слабые завихрения: дым клубится, а не закручивается в спирали
-const SPLAT_RADIUS = 0.6; // в процентах экрана
-const SPLAT_FORCE = 1400; // курсор мягко раздвигает дым
-const RISE = 18; // дым медленно поднимается вверх
+const CURL = 6; // клубление вокруг курсора
+const DRIFT = 0.018; // амплитуда собственного колыхания дыма (доля экрана)
+const RESTORE = 0.9; // как быстро смещённый дым возвращается на место (в секунду)
+const POINTER_RADIUS = 1.4; // % экрана
+const POINTER_FORCE = 2600;
 
 const baseVertex = `
   precision highp float;
@@ -43,20 +45,50 @@ const frag = {
     uniform sampler2D uTexture;
     uniform float value;
     void main () { gl_FragColor = value * texture2D(uTexture, vUv); }`,
+  // накопление смещения: дым переносится скоростью и плавно возвращается
+  offset: `
+    precision highp float;
+    varying vec2 vUv;
+    uniform sampler2D uOffset;
+    uniform sampler2D uVelocity;
+    uniform vec2 texelSize;
+    uniform float dt;
+    uniform float relax;
+    void main () {
+      vec2 vel = texture2D(uVelocity, vUv).xy;
+      vec2 o = texture2D(uOffset, vUv - dt * vel * texelSize).xy;
+      o += vel * dt * texelSize;
+      o *= 1.0 / (1.0 + relax * dt);
+      gl_FragColor = vec4(clamp(o, -0.25, 0.25), 0.0, 1.0);
+    }`,
+  // итоговая картинка: оригинал, сдвинутый смещением от курсора и плавным «колыханием»
   display: `
     precision highp float;
     varying vec2 vUv;
-    uniform sampler2D uTexture;
-    uniform vec2 texelSize;
+    uniform sampler2D uImage;
+    uniform sampler2D uOffset;
+    uniform vec2 coverScale;
+    uniform float time;
+    uniform float drift;
+    uniform float aspectRatio;
+    float hash (vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float noise (vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      vec2 u = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+                 mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+    }
+    float fbm (vec2 p) {
+      return noise(p) * 0.55 + noise(p * 2.1 + 3.7) * 0.3 + noise(p * 4.3 + 7.1) * 0.15;
+    }
     void main () {
-      // лёгкое размытие: у дыма нет резких краёв
-      vec2 o = texelSize * 1.5;
-      vec3 c = texture2D(uTexture, vUv).rgb * 0.36;
-      c += (texture2D(uTexture, vUv + vec2(o.x, 0.0)).rgb + texture2D(uTexture, vUv - vec2(o.x, 0.0)).rgb
-          + texture2D(uTexture, vUv + vec2(0.0, o.y)).rgb + texture2D(uTexture, vUv - vec2(0.0, o.y)).rgb) * 0.12;
-      c += (texture2D(uTexture, vUv + o).rgb + texture2D(uTexture, vUv - o).rgb
-          + texture2D(uTexture, vUv + vec2(o.x, -o.y)).rgb + texture2D(uTexture, vUv + vec2(-o.x, o.y)).rgb) * 0.04;
-      c = c / (1.0 + c * 0.9); // мягкое ограничение яркости
+      vec2 p = vec2(vUv.x * aspectRatio, vUv.y) * 1.8;
+      float t = time * 0.07;
+      // медленное колыхание, как у висящего в воздухе дыма; чуть сильнее вверх
+      vec2 w = vec2(fbm(p + vec2(t, -t * 0.6)) - 0.5, fbm(p + vec2(4.3 - t * 0.5, 1.7 - t)) - 0.5);
+      w.y += 0.15 * (fbm(p * 0.7 + vec2(0.0, -t * 1.4)) - 0.5);
+      vec2 uv = vUv - texture2D(uOffset, vUv).xy - w * drift;
+      vec3 c = texture2D(uImage, (uv - 0.5) * coverScale + 0.5).rgb;
       gl_FragColor = vec4(c, 1.0);
     }`,
   splat: `
@@ -71,8 +103,7 @@ const frag = {
       vec2 p = vUv - point.xy;
       p.x *= aspectRatio;
       vec3 splat = exp(-dot(p, p) / radius) * color;
-      vec3 base = texture2D(uTarget, vUv).xyz;
-      gl_FragColor = vec4(base + splat, 1.0);
+      gl_FragColor = vec4(texture2D(uTarget, vUv).xyz + splat, 1.0);
     }`,
   advection: `
     precision highp float;
@@ -82,12 +113,9 @@ const frag = {
     uniform vec2 texelSize;
     uniform float dt;
     uniform float dissipation;
-    uniform float rise;
     void main () {
-      vec2 coord = vUv - dt * (texture2D(uVelocity, vUv).xy + vec2(0.0, rise)) * texelSize;
-      vec4 result = texture2D(uSource, coord);
-      float decay = 1.0 + dissipation * dt;
-      gl_FragColor = result / decay;
+      vec2 coord = vUv - dt * texture2D(uVelocity, vUv).xy * texelSize;
+      gl_FragColor = texture2D(uSource, coord) / (1.0 + dissipation * dt);
     }`,
   divergence: `
     precision mediump float;
@@ -134,8 +162,7 @@ const frag = {
       force *= curl * C;
       force.y *= -1.0;
       vec2 vel = texture2D(uVelocity, vUv).xy + force * dt;
-      vel = min(max(vel, -1000.0), 1000.0);
-      gl_FragColor = vec4(vel, 0.0, 1.0);
+      gl_FragColor = vec4(clamp(vel, -1000.0, 1000.0), 0.0, 1.0);
     }`,
   pressure: `
     precision mediump float;
@@ -167,16 +194,15 @@ const frag = {
 
 type GL = WebGL2RenderingContext;
 type Prog = { program: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
-type FBO = { tex: WebGLTexture; fbo: WebGLFramebuffer; w: number; h: number; texel: [number, number]; attach: (id: number) => number };
-type DFBO = { read: FBO; write: FBO; swap: () => void; w: number; h: number; texel: [number, number] };
+type FBO = { fbo: WebGLFramebuffer; w: number; h: number; attach: (id: number) => number };
+type DFBO = { read: FBO; write: FBO; swap: () => void; texel: [number, number] };
 
-function startSmoke(canvas: HTMLCanvasElement, mobile: boolean): (() => void) | null {
+function startSmoke(canvas: HTMLCanvasElement, image: HTMLImageElement, mobile: boolean): (() => void) | null {
   const gl = canvas.getContext("webgl2", {
     alpha: false,
     depth: false,
     stencil: false,
     antialias: false,
-    preserveDrawingBuffer: false,
   }) as GL | null;
   if (!gl || !gl.getExtension("EXT_color_buffer_float")) return null;
 
@@ -188,10 +214,10 @@ function startSmoke(canvas: HTMLCanvasElement, mobile: boolean): (() => void) | 
     return s;
   };
   const vs = compile(gl.VERTEX_SHADER, baseVertex);
-  const makeProg = (fsSrc: string): Prog => {
+  const makeProg = (src: string): Prog => {
     const p = gl.createProgram()!;
     gl.attachShader(p, vs);
-    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fsSrc));
+    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, src));
     gl.bindAttribLocation(p, 0, "aPosition");
     gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || "link");
@@ -203,20 +229,11 @@ function startSmoke(canvas: HTMLCanvasElement, mobile: boolean): (() => void) | 
     }
     return { program: p, u };
   };
+  const P = Object.fromEntries(Object.entries(frag).map(([k, v]) => [k, makeProg(v)])) as Record<
+    keyof typeof frag,
+    Prog
+  >;
 
-  const P = {
-    clear: makeProg(frag.clear),
-    display: makeProg(frag.display),
-    splat: makeProg(frag.splat),
-    advection: makeProg(frag.advection),
-    divergence: makeProg(frag.divergence),
-    curl: makeProg(frag.curl),
-    vorticity: makeProg(frag.vorticity),
-    pressure: makeProg(frag.pressure),
-    gradient: makeProg(frag.gradient),
-  };
-
-  // полноэкранный прямоугольник
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, -1, 1, 1, 1, 1, -1]), gl.STATIC_DRAW);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
@@ -235,14 +252,18 @@ function startSmoke(canvas: HTMLCanvasElement, mobile: boolean): (() => void) | 
     gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0);
   };
 
-  const createFBO = (w: number, h: number): FBO => {
-    gl.activeTexture(gl.TEXTURE0);
+  const makeTex = () => {
     const tex = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return tex;
+  };
+  const createFBO = (w: number, h: number): FBO => {
+    gl.activeTexture(gl.TEXTURE0);
+    const tex = makeTex();
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
     const fbo = gl.createFramebuffer()!;
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
@@ -251,11 +272,9 @@ function startSmoke(canvas: HTMLCanvasElement, mobile: boolean): (() => void) | 
     gl.clearColor(0, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
     return {
-      tex,
       fbo,
       w,
       h,
-      texel: [1 / w, 1 / h],
       attach: (id) => {
         gl.activeTexture(gl.TEXTURE0 + id);
         gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -264,12 +283,10 @@ function startSmoke(canvas: HTMLCanvasElement, mobile: boolean): (() => void) | 
     };
   };
   const createDFBO = (w: number, h: number): DFBO => {
-    const d = {
+    const d: DFBO = {
       read: createFBO(w, h),
       write: createFBO(w, h),
-      w,
-      h,
-      texel: [1 / w, 1 / h] as [number, number],
+      texel: [1 / w, 1 / h],
       swap() {
         const t = d.read;
         d.read = d.write;
@@ -279,18 +296,29 @@ function startSmoke(canvas: HTMLCanvasElement, mobile: boolean): (() => void) | 
     return d;
   };
 
-  const getRes = (res: number) => {
-    let aspect = gl.drawingBufferWidth / gl.drawingBufferHeight;
-    if (aspect < 1) aspect = 1 / aspect;
-    const min = Math.round(res);
-    const max = Math.round(res * aspect);
-    return gl.drawingBufferWidth > gl.drawingBufferHeight ? { w: max, h: min } : { w: min, h: max };
+  // картинка с дымом
+  gl.activeTexture(gl.TEXTURE0);
+  const imageTex = makeTex();
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  const attachImage = (id: number) => {
+    gl.activeTexture(gl.TEXTURE0 + id);
+    gl.bindTexture(gl.TEXTURE_2D, imageTex);
+    return id;
   };
 
+  const getRes = (res: number) => {
+    let a = gl.drawingBufferWidth / gl.drawingBufferHeight;
+    if (a < 1) a = 1 / a;
+    const min = Math.round(res);
+    const max = Math.round(res * a);
+    return gl.drawingBufferWidth > gl.drawingBufferHeight ? { w: max, h: min } : { w: min, h: max };
+  };
   const resizeCanvas = () => {
-    const scale = Math.min(window.devicePixelRatio || 1, 1) * (mobile ? 0.5 : 0.75);
-    const w = Math.floor(window.innerWidth * scale);
-    const h = Math.floor(window.innerHeight * scale);
+    const scale = Math.min(window.devicePixelRatio || 1, 1.5) * (mobile ? 0.6 : 0.8);
+    const w = Math.max(2, Math.floor(window.innerWidth * scale));
+    const h = Math.max(2, Math.floor(window.innerHeight * scale));
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
@@ -298,13 +326,18 @@ function startSmoke(canvas: HTMLCanvasElement, mobile: boolean): (() => void) | 
     }
     return false;
   };
+  const aspect = () => canvas.width / canvas.height;
+  const coverScale = (): [number, number] => {
+    const sa = aspect();
+    const ia = image.naturalWidth / image.naturalHeight;
+    return sa > ia ? [1, ia / sa] : [sa / ia, 1];
+  };
 
-  let velocity: DFBO, dye: DFBO, pressure: DFBO, divergence: FBO, curl: FBO;
+  let velocity: DFBO, offset: DFBO, pressure: DFBO, divergence: FBO, curl: FBO;
   const initFBOs = () => {
     const s = getRes(SIM_RES);
-    const d = getRes(mobile ? DYE_RES_MOBILE : DYE_RES_DESKTOP);
     velocity = createDFBO(s.w, s.h);
-    dye = createDFBO(d.w, d.h);
+    offset = createDFBO(s.w, s.h);
     pressure = createDFBO(s.w, s.h);
     divergence = createFBO(s.w, s.h);
     curl = createFBO(s.w, s.h);
@@ -312,56 +345,19 @@ function startSmoke(canvas: HTMLCanvasElement, mobile: boolean): (() => void) | 
   resizeCanvas();
   initFBOs();
 
-  const aspect = () => canvas.width / canvas.height;
-  const splat = (x: number, y: number, dx: number, dy: number, color: [number, number, number], radiusMul = 1) => {
+  const pushVelocity = (x: number, y: number, dx: number, dy: number) => {
     gl.useProgram(P.splat.program);
     gl.uniform1i(P.splat.u.uTarget, velocity.read.attach(0));
     gl.uniform1f(P.splat.u.aspectRatio, aspect());
     gl.uniform2f(P.splat.u.point, x, y);
     gl.uniform3f(P.splat.u.color, dx, dy, 0);
-    let r = (SPLAT_RADIUS / 100) * radiusMul;
+    let r = POINTER_RADIUS / 100;
     if (aspect() > 1) r *= aspect();
     gl.uniform1f(P.splat.u.radius, r);
     blit(velocity.write);
     velocity.swap();
-    gl.uniform1i(P.splat.u.uTarget, dye.read.attach(0));
-    gl.uniform3f(P.splat.u.color, color[0], color[1], color[2]);
-    blit(dye.write);
-    dye.swap();
   };
 
-  // цвета дыма: белёсо-серый и тёмно-красный
-  const grey = (k: number): [number, number, number] => [0.42 * k, 0.42 * k, 0.45 * k];
-  const red = (k: number): [number, number, number] => [0.6 * k, 0.05 * k, 0.04 * k];
-
-  // фоновый дым: поднимается снизу и по краям
-  let emitAcc = 0;
-  const ambient = (dt: number) => {
-    emitAcc += dt;
-    const every = mobile ? 0.12 : 0.07;
-    while (emitAcc > every) {
-      emitAcc -= every;
-      const r = Math.random();
-      let x: number, y: number, dx: number, dy: number;
-      if (r < 0.5) {
-        x = Math.random();
-        y = Math.random() * 0.12;
-        dx = (Math.random() - 0.5) * 80;
-        dy = 40 + Math.random() * 80;
-      } else {
-        const left = r < 0.75;
-        x = left ? Math.random() * 0.1 : 1 - Math.random() * 0.1;
-        y = Math.random() * 0.9;
-        dx = (left ? 1 : -1) * (20 + Math.random() * 60);
-        dy = 20 + Math.random() * 60;
-      }
-      const isRed = Math.random() < 0.38;
-      const k = 0.04 + Math.random() * 0.05;
-      splat(x, y, dx, dy, isRed ? red(k * 1.4) : grey(k), 4 + Math.random() * 4);
-    }
-  };
-
-  // курсор
   const pointer = { x: 0, y: 0, px: 0, py: 0, moved: false, inited: false };
   const onMove = (e: PointerEvent) => {
     const x = e.clientX / window.innerWidth;
@@ -377,8 +373,9 @@ function startSmoke(canvas: HTMLCanvasElement, mobile: boolean): (() => void) | 
   };
   window.addEventListener("pointermove", onMove, { passive: true });
 
+  let time = 0;
   const step = (dt: number) => {
-    gl.disable(gl.BLEND);
+    time += dt;
 
     gl.useProgram(P.curl.program);
     gl.uniform2f(P.curl.u.texelSize, ...velocity.texel);
@@ -428,43 +425,41 @@ function startSmoke(canvas: HTMLCanvasElement, mobile: boolean): (() => void) | 
     gl.uniform1i(P.advection.u.uSource, vId);
     gl.uniform1f(P.advection.u.dt, dt);
     gl.uniform1f(P.advection.u.dissipation, VELOCITY_DISSIPATION);
-    gl.uniform1f(P.advection.u.rise, 0);
     blit(velocity.write);
     velocity.swap();
 
-    gl.uniform1i(P.advection.u.uVelocity, velocity.read.attach(0));
-    gl.uniform1i(P.advection.u.uSource, dye.read.attach(1));
-    gl.uniform1f(P.advection.u.dissipation, DENSITY_DISSIPATION);
-    gl.uniform1f(P.advection.u.rise, RISE);
-    blit(dye.write);
-    dye.swap();
+    // смещение картинки: куда курсор толкнул дым
+    gl.useProgram(P.offset.program);
+    gl.uniform2f(P.offset.u.texelSize, ...velocity.texel);
+    gl.uniform1i(P.offset.u.uVelocity, velocity.read.attach(0));
+    gl.uniform1i(P.offset.u.uOffset, offset.read.attach(1));
+    gl.uniform1f(P.offset.u.dt, dt);
+    gl.uniform1f(P.offset.u.relax, RESTORE);
+    blit(offset.write);
+    offset.swap();
   };
 
   const render = () => {
     gl.useProgram(P.display.program);
-    gl.uniform2f(P.display.u.texelSize, ...dye.texel);
-    gl.uniform1i(P.display.u.uTexture, dye.read.attach(0));
+    gl.uniform1i(P.display.u.uImage, attachImage(0));
+    gl.uniform1i(P.display.u.uOffset, offset.read.attach(1));
+    gl.uniform2f(P.display.u.coverScale, ...coverScale());
+    gl.uniform1f(P.display.u.time, time);
+    gl.uniform1f(P.display.u.drift, DRIFT);
+    gl.uniform1f(P.display.u.aspectRatio, aspect());
     blit(null);
   };
-
-  // «прогрев»: чтобы дым был на экране сразу, а не появлялся с нуля
-  for (let i = 0; i < 90; i++) {
-    ambient(1 / 60);
-    step(1 / 60);
-  }
 
   let last = performance.now();
   let raf = 0;
   let running = true;
-  let colorFlip = 0;
   const loop = () => {
     if (!running) return;
     const now = performance.now();
-    const dt = Math.min((now - last) / 1000, 1 / 60);
+    const dt = Math.min((now - last) / 1000, 1 / 30);
     last = now;
     if (resizeCanvas()) initFBOs();
 
-    ambient(dt);
     if (pointer.moved) {
       pointer.moved = false;
       let dx = pointer.x - pointer.px;
@@ -472,11 +467,7 @@ function startSmoke(canvas: HTMLCanvasElement, mobile: boolean): (() => void) | 
       const a = aspect();
       if (a < 1) dx *= a;
       if (a > 1) dy /= a;
-      if (Math.abs(dx) + Math.abs(dy) > 0) {
-        colorFlip = (colorFlip + 1) % 7;
-        const c = colorFlip === 0 ? red(0.05) : grey(0.03);
-        splat(pointer.x, pointer.y, dx * SPLAT_FORCE, dy * SPLAT_FORCE, c, 2.5);
-      }
+      if (dx || dy) pushVelocity(pointer.x, pointer.y, dx * POINTER_FORCE, dy * POINTER_FORCE);
       pointer.px = pointer.x;
       pointer.py = pointer.y;
     }
@@ -514,14 +505,26 @@ export default function Smoke() {
     if (!canvas) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const mobile = window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768;
+    const portrait = window.innerWidth / window.innerHeight < 0.8;
+
     let stop: (() => void) | null = null;
-    try {
-      stop = startSmoke(canvas, mobile);
-    } catch (e) {
-      console.warn("Smoke disabled:", e);
-    }
-    if (stop) canvas.classList.add("is-on");
-    return () => stop?.();
+    let cancelled = false;
+    const img = new Image();
+    img.decoding = "async";
+    img.src = (portrait ? bgMobile : bgDesktop).src;
+    img.onload = () => {
+      if (cancelled) return;
+      try {
+        stop = startSmoke(canvas, img, mobile);
+      } catch (e) {
+        console.warn("Smoke disabled:", e);
+      }
+      if (stop) canvas.classList.add("is-on");
+    };
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
   }, []);
 
   return <canvas ref={ref} className="smoke" aria-hidden />;
