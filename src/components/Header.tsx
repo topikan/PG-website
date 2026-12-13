@@ -15,8 +15,7 @@ const fmt = (n: number) => n.toLocaleString("ru-RU");
 // под ними меню по центру. Меню закрепляется при прокрутке (постоянная шапка).
 export default function Header() {
   const pathname = usePathname();
-  const isHome = pathname === "/";
-  const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(false);
   const [stuck, setStuck] = useState(false);
   const sentinel = useRef<HTMLDivElement>(null);
 
@@ -36,7 +35,7 @@ export default function Header() {
 
   return (
     <>
-      <header className={`top container ${isHome ? "top--home" : ""}`}>
+      <header className="top top--home container">
         <div className="top__brand">
           <Link href="/" aria-label="На главную">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -57,11 +56,9 @@ export default function Header() {
           </div>
         </div>
 
-        {isHome && (
-          <div className="top__slider">
-            <Slider />
-          </div>
-        )}
+        <div className="top__slider">
+          <Slider />
+        </div>
 
         <div className="top__auth">
           <Link href="/register/">Регистрация</Link>

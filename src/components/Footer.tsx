@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Fragment } from "react";
 import { nav } from "@/data/nav";
+import { site } from "@/data/site";
 import { IconBoosty, IconTelegram, IconYouTube } from "./Icons";
 
 // Подвал по макету автора: меню по центру с красными разделителями
@@ -33,7 +34,12 @@ export default function Footer() {
             <Link href="/privacy/">Политика конфиденциальности</Link>
             <Link href="/terms/">Пользовательское соглашение</Link>
           </span>
-          <span>Разработка сайта — Родион Д.</span>
+          <span>
+            Разработка сайта —{" "}
+            <a href={site.devUrl} target="_blank" rel="noreferrer" className="footer__dev">
+              {site.devName}
+            </a>
+          </span>
         </div>
       </div>
     </footer>
