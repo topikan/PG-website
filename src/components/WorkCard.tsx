@@ -4,9 +4,9 @@ import type { Work } from "@/data/works";
 import { IconHeadphones, IconPlay, IconText } from "./Icons";
 
 const formatIcon = {
-  audio: <IconHeadphones size={16} />,
-  text: <IconText size={16} />,
-  video: <IconPlay size={14} />,
+  audio: <IconHeadphones size={17} />,
+  text: <IconText size={17} />,
+  video: <IconPlay size={15} />,
 };
 const formatText = { audio: "Аудио", text: "Текст", video: "Видео" };
 
@@ -34,6 +34,8 @@ export function Cover({ work }: { work: Work }) {
   );
 }
 
+// Карточка как на макете автора: обложка с меткой, название и описание по центру,
+// кнопки форматов на всю ширину. Вся карточка — ссылка на страницу книги.
 export default function WorkCard({ work }: { work: Work }) {
   const href = `/book/${work.slug}/`;
   return (
@@ -47,21 +49,19 @@ export default function WorkCard({ work }: { work: Work }) {
       </div>
       <div className="card__body">
         <h3 className="card__title">
-          {/* ссылка растянута на всю карточку: кликается обложка целиком */}
           <Link href={href} className="card__link">
             {work.title}
-            {work.part ? ` (${work.part.toLowerCase()})` : ""}
+            {work.part && <span className="card__part">({work.part.toLowerCase()})</span>}
           </Link>
         </h3>
         <p className="card__short">{work.short}</p>
         <div className="card__formats">
           {work.formats.map((f) => (
-            <Link key={f} href={`${href}?format=${f}`} className="chip">
+            <Link key={f} href={`${href}?format=${f}`} className="fbtn">
               {formatIcon[f]} {formatText[f]}
             </Link>
           ))}
         </div>
-        {work.duration && <div className="card__meta">{work.duration}</div>}
       </div>
     </article>
   );

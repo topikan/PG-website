@@ -82,7 +82,7 @@ export default function Smoke() {
         bvx,
         bvy,
         r: 90 + Math.random() * 160,
-        a: 0.3 + Math.random() * 0.35,
+        a: 0.22 + Math.random() * 0.3,
         rot: Math.random() * Math.PI * 2,
         vr: (Math.random() - 0.5) * 0.0015,
         red: i % 3 === 0,

@@ -2,60 +2,105 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { asset } from "@/lib/asset";
-import { IconClose, IconInstall, IconMenu, IconSearch } from "./Icons";
 import { nav } from "@/data/nav";
+import { stats } from "@/data/works";
+import Slider from "./Hero";
+import { IconClose, IconInstall, IconMenu, IconSearch } from "./Icons";
 
+const fmt = (n: number) => n.toLocaleString("ru-RU");
 
+// Шапка по макету автора: сверху большой логотип и баннер новинок,
+// под ними меню по центру. Меню закрепляется при прокрутке (постоянная шапка).
 export default function Header() {
   const pathname = usePathname();
+  const isHome = pathname === "/";
   const [open, setOpen] = useState(false);
+  const [stuck, setStuck] = useState(false);
+  const sentinel = useRef<HTMLDivElement>(null);
 
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
   }, [open]);
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   const isActive = (href: string) => pathname?.startsWith(href);
 
   return (
-    <header className="header">
-      <div className="container header__row">
-        <Link href="/" className="header__logo" aria-label="На главную">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={asset("/brand/pg-mark.svg")} alt="ПГ" width={44} height={40} />
-        </Link>
-
-        <nav className="header__nav" aria-label="Основное меню">
-          {nav.map((n) => (
-            <Link key={n.href} href={n.href} className={isActive(n.href) ? "is-active" : ""}>
-              {n.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="header__actions">
-          <button className="icon-btn" aria-label="Поиск" title="Поиск">
-            <IconSearch />
-          </button>
-          <button className="icon-btn hide-sm" aria-label="Установить на рабочий стол" title="Установить на рабочий стол">
-            <IconInstall />
-          </button>
-          <Link href="/login/" className="header__link hide-sm">
-            Вход
+    <>
+      <header className={`top container ${isHome ? "top--home" : ""}`}>
+        <div className="top__brand">
+          <Link href="/" aria-label="На главную">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={asset("/brand/pg-logo-metal.png")}
+              alt="Паль Городенский — писатель-декламатор. Официальный сайт автора"
+              className="top__logo"
+            />
           </Link>
-          <Link href="/register/" className="header__link hide-sm">
-            Регистрация
-          </Link>
-          <Link href="/subscribe/" className="btn btn--outline btn--sm hide-sm">
-            Подписка
-          </Link>
-          <button className="icon-btn show-sm" aria-label="Открыть меню" onClick={() => setOpen(true)}>
-            <IconMenu size={26} />
-          </button>
+          <div className="top__stats">
+            <span>
+              <b>{fmt(stats.registered)}</b> зарегистрировано
+            </span>
+            <span className="top__sep" />
+            <span>
+              <b>{fmt(stats.subscribers)}</b> подписчиков
+            </span>
+          </div>
         </div>
-      </div>
+
+        {isHome && (
+          <div className="top__slider">
+            <Slider />
+          </div>
+        )}
+
+        <div className="top__auth">
+          <Link href="/register/">Регистрация</Link>
+          <Link href="/login/">Вход</Link>
+        </div>
+      </header>
+
+      <div ref={sentinel} aria-hidden />
+      <nav className={`navbar ${stuck ? "is-stuck" : ""}`} aria-label="Основное меню">
+        <div className="container navbar__row">
+          <Link href="/" className="navbar__mark" aria-label="На главную" tabIndex={stuck ? 0 : -1}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={asset("/brand/pg-mark.svg")} alt="ПГ" width={36} height={32} />
+          </Link>
+
+          <div className="navbar__links">
+            {nav.map((n, i) => (
+              <Fragment key={n.href}>
+                {i > 0 && <span className="navbar__sep" aria-hidden />}
+                <Link href={n.href} className={isActive(n.href) ? "is-active" : ""}>
+                  {n.label}
+                </Link>
+              </Fragment>
+            ))}
+          </div>
+
+          <div className="navbar__tools">
+            <button className="icon-btn" aria-label="Поиск" title="Поиск">
+              <IconSearch />
+            </button>
+            <Link href="/subscribe/" className="btn btn--outline btn--sm navbar__sub">
+              Подписка
+            </Link>
+            <button className="icon-btn navbar__burger" aria-label="Открыть меню" onClick={() => setOpen(true)}>
+              <IconMenu size={26} />
+            </button>
+          </div>
+        </div>
+      </nav>
 
       {/* Мобильное меню-шторка */}
       <div className={`drawer ${open ? "is-open" : ""}`} aria-hidden={!open}>
@@ -94,6 +139,6 @@ export default function Header() {
           </div>
         </div>
       </div>
-    </header>
+    </>
   );
 }
