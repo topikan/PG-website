@@ -81,11 +81,11 @@ body::before {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background: url("../assets/smoke-bg.jpg") center / cover no-repeat;
+  background: url("../assets/smoke-bg.webp") center / cover no-repeat;
 }
 @media (max-aspect-ratio: 4/5) {
   body::before {
-    background-image: url("../assets/smoke-bg-mobile.jpg");
+    background-image: url("../assets/smoke-bg-mobile.webp");
   }
 }
 
@@ -257,13 +257,13 @@ body::before {
 }
 .top--home .top__slider {
   padding-top: 26px;
+  padding-bottom: 20px;
 }
 
 /* Баннер новинок */
 .slider {
   position: relative;
   height: 200px;
-  overflow: hidden;
   border: 1px solid #262626;
   background: #0f0f0f;
 }
@@ -328,20 +328,26 @@ body::before {
 .slider__arrow--next {
   right: 6px;
 }
+.slider__bg,
+.slider__content {
+  overflow: hidden;
+}
+/* Точки — маленькие, под баннером, как на макете */
 .slider__dots {
   position: absolute;
-  bottom: 12px;
+  bottom: -20px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
-  gap: 8px;
+  gap: 7px;
   z-index: 2;
 }
 .slider__dots button {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
+  padding: 0;
   border-radius: 50%;
-  background: #666;
+  background: #5a5a5a;
 }
 .slider__dots button.is-active {
   background: var(--red);

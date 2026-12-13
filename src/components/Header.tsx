@@ -40,7 +40,7 @@ export default function Header() {
           <Link href="/" aria-label="На главную">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={asset("/brand/pg-logo-metal.png")}
+              src={asset("/brand/pg-logo-metal.webp")}
               alt="Паль Городенский — писатель-декламатор. Официальный сайт автора"
               className="top__logo"
             />
