@@ -966,6 +966,10 @@ body::before {
   }
   .top--home .top__slider {
     padding-top: 0;
+    padding-bottom: 26px;
+  }
+  .top {
+    padding-bottom: 12px;
   }
   .top__auth {
     display: none;
@@ -980,8 +984,9 @@ body::before {
   .navbar__burger {
     display: inline-grid;
   }
-  .navbar__sub {
-    display: inline-flex;
+  .navbar__sub,
+  .navbar.is-stuck .navbar__sub {
+    display: none;
   }
   .navbar {
     background: rgba(8, 8, 8, 0.9);
