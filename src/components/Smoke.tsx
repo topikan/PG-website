@@ -15,14 +15,14 @@ import bgMobile from "@/assets/smoke-bg-mobile.webp";
 */
 
 const SIM_RES = 128;
-const VELOCITY_DISSIPATION = 2.0; // как быстро гаснет движение
+const VELOCITY_DISSIPATION = 1.4; // как быстро гаснет движение
 const PRESSURE = 0.8;
 const PRESSURE_ITERATIONS = 20;
 const CURL = 6; // клубление вокруг курсора
-const DRIFT = 0.018; // амплитуда собственного колыхания дыма (доля экрана)
-const RESTORE = 0.9; // как быстро смещённый дым возвращается на место (в секунду)
+const DRIFT = 0.016; // амплитуда собственного колыхания дыма (доля экрана)
+const RESTORE = 0.3; // как быстро смещённый дым возвращается на место (в секунду)
 const POINTER_RADIUS = 1.4; // % экрана
-const POINTER_FORCE = 2600;
+const POINTER_FORCE = 1100; // курсор толкает дым мягко
 
 const baseVertex = `
   precision highp float;
@@ -83,7 +83,7 @@ const frag = {
     }
     void main () {
       vec2 p = vec2(vUv.x * aspectRatio, vUv.y) * 1.8;
-      float t = time * 0.07;
+      float t = time * 0.018; // очень медленное колыхание
       // медленное колыхание, как у висящего в воздухе дыма; чуть сильнее вверх
       vec2 w = vec2(fbm(p + vec2(t, -t * 0.6)) - 0.5, fbm(p + vec2(4.3 - t * 0.5, 1.7 - t)) - 0.5);
       w.y += 0.15 * (fbm(p * 0.7 + vec2(0.0, -t * 1.4)) - 0.5);

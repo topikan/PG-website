@@ -46,19 +46,18 @@ export default function WorkCard({ work }: { work: Work }) {
           {work.adult && <span className="badge badge--adult">18+</span>}
         </div>
       </div>
-      <div className="card__body">
-        <h3 className="card__title">
-          {work.title}
-          {work.part && <span className="card__part">({work.part.toLowerCase()})</span>}
-        </h3>
-        <p className="card__short">{work.short}</p>
-        <div className="card__formats" aria-label="Форматы">
-          {work.formats.map((f) => (
-            <span key={f} className="fbtn">
-              {formatIcon[f]} {formatText[f]}
-            </span>
-          ))}
-        </div>
+      {/* элементы карточки выровнены по строкам общей сетки: заголовки, описания и форматы на одной высоте */}
+      <h3 className="card__title">
+        {work.title}
+        {work.part && <span className="card__part">({work.part.toLowerCase()})</span>}
+      </h3>
+      <p className="card__short">{work.short}</p>
+      <div className="card__formats" aria-label="Форматы">
+        {work.formats.map((f) => (
+          <span key={f} className="fbtn">
+            {formatIcon[f]} {formatText[f]}
+          </span>
+        ))}
       </div>
     </Link>
   );
