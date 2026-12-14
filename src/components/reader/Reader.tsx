@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import "@fontsource/pt-serif/400.css";
 import "@fontsource/pt-serif/400-italic.css";
 import "@fontsource/pt-serif/700.css";
-import type { Chapter, Work } from "@/data/works";
+import { chName, type Chapter, type Work } from "@/data/works";
 import { canOpen, levelOf, needs } from "@/lib/access";
 import { useRole } from "../RoleProvider";
 import { IconChevron, IconClose, IconLock, IconMenu } from "../Icons";
@@ -361,7 +361,7 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
         </button>
         <div className="rd__title">
           <span>{bookName}</span>
-          <small>{currentChapter ? `${currentChapter.label}. ${currentChapter.title}` : "Чтение"}</small>
+          <small>{currentChapter ? chName(currentChapter) : "Чтение"}</small>
         </div>
         <div className="rd__tools">
           <button className="rd__iconbtn" onClick={() => setToc((v) => !v)} aria-expanded={toc} aria-label="Оглавление">
@@ -425,7 +425,7 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
                 <li key={c.slug} className={currentChapter?.slug === c.slug ? "is-current" : ""}>
                   <button onClick={() => reachable && !locked && toChapter(c.slug)} disabled={locked}>
                     <span>
-                      {c.label}. {c.title}
+                      {chName(c)}
                     </span>
                     {locked && <IconLock size={14} />}
                   </button>
@@ -492,7 +492,7 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
                     className={`rd__chapter ${b.first ? "is-first" : ""}`}
                   >
                     {b.first && <div className="rd__book">{bookName}</div>}
-                    <div className="rd__label">{b.chapter.label}</div>
+                    {b.chapter.label && <div className="rd__label">{b.chapter.label}</div>}
                     <h2>{b.chapter.title}</h2>
                   </header>
                 );

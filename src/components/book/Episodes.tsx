@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import type { Chapter, Format, Work } from "@/data/works";
+import { chName, type Chapter, type Format, type Work } from "@/data/works";
 import { accessText, canOpen, levelOf, needs, type Level } from "@/lib/access";
 import { formatStart, useFormat, workFormats } from "@/lib/format";
 import { asset } from "@/lib/asset";
@@ -22,7 +22,7 @@ import FormatTabs from "./FormatTabs";
 export const trackOf = (w: Work, c: Chapter) => ({
   workSlug: w.slug,
   chapterSlug: c.slug,
-  title: `${c.label}. ${c.title}`,
+  title: chName(c),
   subtitle: `${w.title}${w.part ? `. ${w.part}` : ""}`,
   level: levelOf(w, c, "audio") as Level,
   cover: c.cover || w.cover,
@@ -80,7 +80,7 @@ export default function Episodes({ work }: { work: Work }) {
         {shown.map((c) => {
           const level = levelOf(work, c, format);
           const open = canOpen(role, work, c, format) === "full";
-          const a = accessText(role, level, format);
+          const a = accessText(role, level, format, c.label);
           const playingThis = p.track?.workSlug === work.slug && p.track?.chapterSlug === c.slug;
           const isPlaying = playingThis && p.playing;
           const isVideoNow = format === "video" && current?.slug === c.slug;
@@ -99,7 +99,7 @@ export default function Episodes({ work }: { work: Work }) {
             <>
               <span className={`eps__icon ${isPlaying || isVideoNow ? "is-on" : ""}`}>{icon}</span>
               <span className="eps__name">
-                <span className="eps__label">{c.label}.</span> {c.title}
+                {c.label && <span className="eps__label">{c.label}.</span>} {c.title}
                 {c.tag && <span className="eps__tag">{c.tag}</span>}
               </span>
               {c.duration && <span className="eps__dur">{c.duration}</span>}
@@ -183,11 +183,11 @@ function VideoStage({ work, c, open, onGate }: { work: Work; c: Chapter; open: b
     return () => el.removeEventListener("play", onPlay);
   }, [player]);
 
-  const a = accessText(role, levelOf(work, c, "video"), "video");
+  const a = accessText(role, levelOf(work, c, "video"), "video", c.label);
   return (
     <div className="vstage">
       <div className="vstage__title">
-        {c.label}. {c.title}
+        {chName(c)}
       </div>
       {open ? (
         <div className="video">

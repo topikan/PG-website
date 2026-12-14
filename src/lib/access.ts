@@ -53,13 +53,21 @@ export function needs(role: Role, level: Level): "register" | "subscribe" | "pap
 }
 
 // Надпись под эпизодом — слова автора
-export function accessText(role: Role, level: Level, format: Format): { text: string; kind: "open" | "register" | "subscribe" | "paper" } {
+export function accessText(
+  role: Role,
+  level: Level,
+  format: Format,
+  label = "",
+): { text: string; kind: "open" | "register" | "subscribe" | "paper" } {
   const n = needs(role, level);
-  if (!n)
+  if (!n) {
+    // «Глава … — открыта», «Рассказ / Эпизод / Пролог / Эпилог — открыт»
+    const open = /^(Глава|Серия)/i.test(label) ? "Открыта" : "Открыт";
     return {
       kind: "open",
-      text: format === "audio" ? "Открыт для прослушивания" : format === "text" ? "Открыт для чтения" : "Открыт для просмотра",
+      text: `${open} для ${format === "audio" ? "прослушивания" : format === "text" ? "чтения" : "просмотра"}`,
     };
+  }
   if (n === "register") return { kind: n, text: "Откроется после бесплатной регистрации на сайте" };
   if (n === "subscribe") return { kind: n, text: "Откроется после оформления платной ежемесячной подписки" };
   return { kind: n, text: "Можно ознакомиться только в бумажной версии сборника" };

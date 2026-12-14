@@ -4541,3 +4541,55 @@ button.video--locked span {
     font-size: 14px;
   }
 }
+
+/* 18+ и предупреждение прямо на обложке */
+.zoom-btn {
+  position: relative;
+}
+.cover18 {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: rgba(160, 0, 0, 0.92);
+  color: #fff;
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 15px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+.coverwarn {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  padding: 6px 8px;
+  background: rgba(120, 0, 0, 0.9);
+  color: #fff;
+  font-family: var(--font-head);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+  text-align: center;
+  text-transform: uppercase;
+}
+.card__cover .cover18 {
+  width: 34px;
+  height: 34px;
+  font-size: 12px;
+  top: 6px;
+  right: 6px;
+}
+.card__cover .coverwarn {
+  font-size: 9.5px;
+  padding: 4px 6px;
+}
+/* размытая обложка 18+ (пока возраст не подтверждён) — сами отметки не размываются */

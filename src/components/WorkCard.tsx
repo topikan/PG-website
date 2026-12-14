@@ -36,6 +36,17 @@ export function Cover({ work, large = false }: { work: Work; large?: boolean }) 
   );
 }
 
+// 18+ на самой обложке и предупреждение внизу (как просил автор) — в каталоге и на странице книги
+export function AdultMark({ work }: { work: Work }) {
+  if (!work.adult) return null;
+  return (
+    <>
+      <span className="cover18">18+</span>
+      {work.warning && <span className="coverwarn">{work.warning}</span>}
+    </>
+  );
+}
+
 // Карточка как на макете автора: вся карточка — одна ссылка на страницу книги.
 // «Аудио / Текст / Видео» — только обозначение форматов, не кнопки.
 export default function WorkCard({ work }: { work: Work }) {
@@ -43,11 +54,7 @@ export default function WorkCard({ work }: { work: Work }) {
     <Link href={`/book/${work.slug}/`} className={`card ${work.adult ? "card--adult" : ""}`}>
       <div className="card__cover">
         <Cover work={work} />
-        {work.adult && (
-          <div className="card__badges">
-            <span className="badge badge--adult">18+</span>
-          </div>
-        )}
+        <AdultMark work={work} />
       </div>
       {/* элементы карточки выровнены по строкам общей сетки: заголовки, описания и форматы на одной высоте */}
       <h3 className="card__title">

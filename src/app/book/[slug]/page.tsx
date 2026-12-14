@@ -28,7 +28,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
   const w = getWork(slug);
   if (!w) notFound();
   const sameSeries = w.series ? works.filter((x) => x.series === w.series && x.slug !== w.slug) : [];
-  const count = w.chapters?.length || 0;
+  const count = w.chapters?.filter((c) => c.label).length || 0; // «Вместо пролога» не считаем главой
   const name = `${w.title}${w.part ? ` (${w.part.toLowerCase()})` : ""}`;
 
   return (
@@ -51,7 +51,6 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
           </h1>
           {w.authors && <div className="book__authors">{w.authors}</div>}
           <div className="book__meta">
-            {w.adult && <span className="badge badge--adult">18+</span>}
             <span>{w.short}</span>
             {count > 0 && (
               <span>

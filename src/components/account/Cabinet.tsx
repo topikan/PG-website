@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { getChapter, getWork, type Work } from "@/data/works";
+import { chName, getChapter, getWork, type Work } from "@/data/works";
 import { Cover } from "../WorkCard";
 import Modal from "../Modal";
 import Avatar from "./Avatar";
@@ -49,7 +49,7 @@ function useContinue(): Cont[] {
             out.push({
               work: w,
               kind: "audio",
-              label: `${c.label}. ${c.title}`,
+              label: chName(c),
               href: `/book/${w.slug}/?format=audio`,
             });
         }
@@ -61,7 +61,7 @@ function useContinue(): Cont[] {
             out.push({
               work: w,
               kind: "text",
-              label: `${c.label}. ${c.title}`,
+              label: chName(c),
               href: `/book/${w.slug}/read/`,
             });
         }
