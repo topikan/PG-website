@@ -15,6 +15,10 @@ import {
   IconTelegram,
   IconText,
   IconVK,
+  IconBooks,
+  IconCrown,
+  IconGear,
+  IconUser,
 } from "../Icons";
 
 const DAY = 86400000;
@@ -86,10 +90,10 @@ export default function Cabinet() {
 }
 
 const TABS = [
-  { id: "books", label: "Мои книги" },
-  { id: "sub", label: "Подписка" },
-  { id: "profile", label: "Профиль и вход" },
-  { id: "settings", label: "Настройки" },
+  { id: "books", label: "Мои книги", icon: IconBooks },
+  { id: "sub", label: "Подписка", icon: IconCrown },
+  { id: "profile", label: "Профиль и вход", icon: IconUser },
+  { id: "settings", label: "Настройки", icon: IconGear },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
@@ -147,7 +151,8 @@ function CabinetView({
                   window.dispatchEvent(new HashChangeEvent("hashchange"));
                 }}
               >
-                {t.label}
+                <t.icon size={18} />
+                <span>{t.label}</span>
               </a>
             ))}
           </nav>

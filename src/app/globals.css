@@ -2595,21 +2595,51 @@ html:not(.adult-ok) .card--adult .card__cover .cover__ph {
 }
 .cab__nav {
   display: grid;
+  gap: 4px;
+  margin: 0 -8px;
 }
 .cab__nav a {
-  padding: 8px 0;
-  transition: padding 0.15s, color 0.15s;
-  border-bottom: 1px solid #222;
-  color: #cfccc7;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 4px;
+  color: #bdb9b4;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.cab__nav a svg {
+  flex: none;
+  color: #77736f;
+  transition: color 0.15s;
 }
 .cab__nav a:hover {
   color: #fff;
+  background: rgba(255, 255, 255, 0.05);
 }
+.cab__nav a:hover svg {
+  color: #cfccc7;
+}
+/* активная вкладка — мягкая красная подсветка, как у пункта меню в шапке */
 .cab__nav a.is-active {
   color: #fff;
-  border-bottom-color: var(--red);
-  box-shadow: inset 3px 0 0 var(--red);
-  padding-left: 12px;
+  background: linear-gradient(90deg, rgba(209, 26, 26, 0.28), rgba(209, 26, 26, 0.06));
+}
+.cab__nav a.is-active svg {
+  color: var(--red-hi);
+}
+.cab__nav a.is-active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--red-hi);
+  box-shadow: 0 0 10px var(--red-glow);
 }
 .cab__logout {
   justify-self: start;
@@ -2990,18 +3020,26 @@ a.mini:hover {
     overflow-x: auto;
     scrollbar-width: none;
   }
+  .cab__nav {
+    margin: 0;
+  }
   .cab__nav a {
     flex: none;
-    padding: 6px 12px;
+    gap: 8px;
+    padding: 7px 14px;
     border: 1px solid #333;
-    border-radius: 16px;
+    border-radius: 18px;
     font-size: 14px;
   }
+  .cab__nav a svg {
+    width: 16px;
+    height: 16px;
+  }
   .cab__nav a.is-active {
-    padding-left: 12px;
     border-color: var(--red);
-    background: rgba(209, 26, 26, 0.18);
-    box-shadow: none;
+  }
+  .cab__nav a.is-active::before {
+    display: none;
   }
   .cab__logout {
     grid-column: 2;
