@@ -285,26 +285,24 @@ body::before {
     linear-gradient(180deg, #232326 0%, #0b0b0b 100%);
   animation: fadeIn 0.8s ease;
 }
-.slider__blur {
+.slider__art {
   position: absolute;
-  inset: -20px;
-  width: calc(100% + 40px);
-  height: calc(100% + 40px);
+  top: 0;
+  right: 0;
+  width: 64%;
+  height: 100%;
   object-fit: cover;
-  filter: blur(18px) brightness(0.55) saturate(1.1);
+  object-position: 50% 52%; /* середина обложки — сам рисунок, без надписей */
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 42%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 42%);
+  transform: scale(1.02);
+  animation: artIn 1.2s ease;
 }
-.slider__thumb {
-  position: absolute;
-  right: 70px;
-  top: 50%;
-  transform: translateY(-50%);
-  height: 84%;
-  width: auto;
-  aspect-ratio: 2 / 3;
-  object-fit: cover;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
-  z-index: 1;
+@keyframes artIn {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
 }
 .slider__bg::after {
   content: "";
@@ -316,6 +314,7 @@ body::before {
 .slider__content {
   position: absolute;
   inset: 0;
+  right: 32%;
   z-index: 1;
   display: flex;
   flex-direction: column;
@@ -333,9 +332,10 @@ body::before {
 .slider__title {
   font-family: var(--font-head);
   font-weight: 600;
-  font-size: clamp(32px, 4vw, 54px);
+  font-size: clamp(26px, 3vw, 46px);
+  text-wrap: balance; /* строки названия примерно одинаковой длины */
   line-height: 1.05;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: #e9e6e2;
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.9);
@@ -1087,8 +1087,11 @@ body::before {
 }
 
 @media (max-width: 640px) {
-  .slider__thumb {
-    display: none;
+  .slider__art {
+    width: 100%;
+    opacity: 0.55;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 60%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 60%);
   }
   .container {
     padding-left: 14px;
@@ -1108,6 +1111,7 @@ body::before {
   }
   .slider__content {
     padding: 0 44px;
+    right: 0;
   }
   .slider__kicker {
     font-size: 12px;

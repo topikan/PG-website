@@ -15,6 +15,7 @@ export interface Work {
   adult?: boolean; // 18+
   cover?: string; // обложка: /covers/<имя>, на сайте лежат версии -600.webp и -1200.webp
   authors?: string; // соавторы, если есть
+  bannerPos?: string; // какую часть обложки показывать в баннере (CSS object-position)
   tint: string; // цвет заглушки обложки
 }
 
@@ -121,6 +122,7 @@ export const works: Work[] = [
     formats: ["audio"],
     access: "sub",
     cover: "/covers/nad-urovnem-morya",
+    bannerPos: "50% 38%",
     tint: "#123a34",
   },
   {

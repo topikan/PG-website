@@ -20,7 +20,8 @@ export default function Slider() {
   }, [paused, n]);
 
   const s = slides[i];
-  const cover = works.find((w) => w.slug === s.slug)?.cover;
+  const work = works.find((w) => w.slug === s.slug);
+  const cover = work?.cover;
 
   return (
     <div
@@ -30,14 +31,18 @@ export default function Slider() {
       aria-roledescription="карусель"
     >
       <div className="slider__bg" key={i}>
-        {/* пока нет баннеров 1920×800 — фоном служит размытая обложка книги, справа сама обложка */}
+        {/* пока нет баннеров 1920×800 — справа широкой полосой идёт кадр из обложки,
+            плавно уходящий в темноту под текстом */}
         {cover && (
-          <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="slider__blur" src={asset(`${cover}-600.webp`)} alt="" />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="slider__thumb" src={asset(`${cover}-600.webp`)} alt="" />
-          </>
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            className="slider__art"
+            src={asset(`${cover}-1200.webp`)}
+            srcSet={`${asset(`${cover}-600.webp`)} 600w, ${asset(`${cover}-1200.webp`)} 1200w`}
+            sizes="(max-width: 640px) 100vw, 60vw"
+            style={work?.bannerPos ? { objectPosition: work.bannerPos } : undefined}
+            alt=""
+          />
         )}
       </div>
       <Link href={`/book/${s.slug}/`} className="slider__content" key={`c${i}`}>
