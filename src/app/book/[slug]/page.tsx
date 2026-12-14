@@ -5,7 +5,7 @@ import { getWork, works } from "@/data/works";
 import WorkCard, { Badge } from "@/components/WorkCard";
 import CoverZoom from "@/components/CoverZoom";
 import ChapterList from "@/components/book/ChapterList";
-import { PlayFromStart } from "@/components/book/ChapterActions";
+import { StartButtons } from "@/components/book/ChapterActions";
 import { Placeholder } from "@/components/Blocks";
 
 export function generateStaticParams() {
@@ -61,18 +61,11 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
         </div>
         <div className="book__body">
           <p className="book__short">{w.annotation || w.short}</p>
-          <div className="book__actions">
-            <PlayFromStart work={w} />
-          </div>
+          <StartButtons work={w} />
         </div>
       </div>
 
-      <section className="block">
-        <div className="block__head">
-          <h2 className="block__title">{unitTitle[w.unit || "глава"]}</h2>
-        </div>
-        <ChapterList work={w} />
-      </section>
+      <ChapterList work={w} title={unitTitle[w.unit || "глава"]} />
 
       <section className="block">
         <div className="block__head">

@@ -97,12 +97,11 @@ export default async function ChapterPage({ params }: Params) {
         </Placeholder>
       </section>
 
-      <section className="block">
-        <div className="block__head">
-          <h2 className="block__title">Все {w.unit === "серия" ? "серии" : w.unit === "рассказ" ? "рассказы" : "главы"}</h2>
-        </div>
-        <ChapterList work={w} current={c.slug} />
-      </section>
+      <ChapterList
+        work={w}
+        current={c.slug}
+        title={`Все ${w.unit === "серия" ? "серии" : w.unit === "рассказ" ? "рассказы" : "главы"}`}
+      />
     </div>
   );
 }

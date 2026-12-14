@@ -1110,6 +1110,59 @@ body::before {
   text-align: right;
 }
 
+/* Вкладки форматов */
+.ftabs {
+  display: inline-flex;
+  border: 1px solid #333;
+  background: rgba(12, 12, 12, 0.85);
+}
+.ftabs__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 16px;
+  font-family: var(--font-head);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-right: 1px solid #333;
+}
+.ftabs__tab:last-child {
+  border-right: 0;
+}
+.ftabs__tab:hover {
+  color: #fff;
+}
+.ftabs__tab.is-active {
+  color: #fff;
+  background: rgba(209, 26, 26, 0.22);
+  box-shadow: inset 0 -2px 0 var(--red);
+}
+.actions .ftabs {
+  align-self: flex-start;
+}
+.chapters__formats {
+  display: inline-flex;
+  gap: 6px;
+  color: #5d5a57;
+}
+.chapters__formats .is-on {
+  color: #e9e6e2;
+}
+.chapters__none {
+  color: #77736f;
+}
+.chapters__item.is-dim .chapters__title,
+.chapters__item.is-dim .chapters__label {
+  color: #6f6b67;
+}
+.chapters__play--none {
+  color: #555;
+  border-color: #2a2a2a;
+  cursor: default;
+}
+
 /* ===== Действия на странице главы ===== */
 .actions {
   display: flex;
