@@ -9,6 +9,7 @@ import { stats } from "@/data/works";
 import Slider from "./Hero";
 import { IconClose, IconMenu, IconSearch } from "./Icons";
 import InstallButton from "./InstallButton";
+import BackButton from "./BackButton";
 import Avatar from "./account/Avatar";
 import { useAccount } from "./RoleProvider";
 
@@ -89,10 +90,13 @@ export default function Header() {
       <div ref={sentinel} aria-hidden />
       <nav className={`navbar ${stuck ? "is-stuck" : ""}`} aria-label="Основное меню">
         <div className="container navbar__row">
-          <Link href="/" className="navbar__mark" aria-label="На главную" tabIndex={stuck ? 0 : -1}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={asset("/brand/pg-mark.svg")} alt="ПГ" width={36} height={32} />
-          </Link>
+          <div className="navbar__left">
+            <BackButton />
+            <Link href="/" className="navbar__mark" aria-label="На главную" tabIndex={stuck ? 0 : -1}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={asset("/brand/pg-mark.svg")} alt="ПГ" width={36} height={32} />
+            </Link>
+          </div>
 
           <div className="navbar__links">
             {nav.map((n, i) => (

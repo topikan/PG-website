@@ -464,9 +464,37 @@ body::before {
   align-items: center;
   justify-content: center;
 }
-.navbar__mark {
+.navbar__left {
   position: absolute;
   left: 24px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 100%;
+}
+.navbar__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 12px 0 6px;
+  border: 1px solid #3a3a3a;
+  border-radius: 4px;
+  font-family: var(--font-head);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e5e2de;
+  transition:
+    border-color 0.15s,
+    color 0.15s;
+}
+.navbar__back:hover {
+  border-color: var(--red);
+  color: #fff;
+}
+.navbar__mark {
+  display: flex;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.25s;
@@ -4310,8 +4338,18 @@ button.video--locked span {
     padding-left: 14px;
     padding-right: 14px;
   }
-  .navbar__mark {
-    left: 14px;
+  .navbar__left {
+    left: 10px;
+    gap: 8px;
+  }
+  .navbar__back {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+  .navbar__back span {
+    display: none;
   }
   .navbar__tools {
     right: 8px;
@@ -4445,4 +4483,29 @@ button.video--locked span {
   overflow-wrap: anywhere;
   hyphens: auto;
   -webkit-hyphens: auto;
+}
+
+/* описание произведения: на телефоне — тёмная подложка, на компьютере — лёгкая тень под текстом */
+.book__about p,
+.book__short {
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
+}
+@media (max-width: 900px) {
+  .book__about,
+  .book__short {
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    background: rgba(8, 8, 8, 0.82);
+    border: 1px solid #262626;
+    border-left: 3px solid var(--red);
+    border-radius: 3px;
+  }
+  .book__about p:last-child {
+    margin-bottom: 0;
+  }
+}
+@media (max-width: 640px) {
+  .book__meta {
+    font-size: 14px;
+  }
 }
