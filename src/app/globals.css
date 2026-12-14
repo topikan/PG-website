@@ -247,7 +247,7 @@ body::before {
 }
 .top__auth {
   position: absolute;
-  top: 14px;
+  top: 8px;
   right: 24px;
   display: flex;
   gap: 18px;
@@ -2598,11 +2598,18 @@ html:not(.adult-ok) .card--adult .card__cover .cover__ph {
 }
 .cab__nav a {
   padding: 8px 0;
+  transition: padding 0.15s, color 0.15s;
   border-bottom: 1px solid #222;
   color: #cfccc7;
 }
 .cab__nav a:hover {
   color: #fff;
+}
+.cab__nav a.is-active {
+  color: #fff;
+  border-bottom-color: var(--red);
+  box-shadow: inset 3px 0 0 var(--red);
+  padding-left: 12px;
 }
 .cab__logout {
   justify-self: start;
@@ -2989,6 +2996,12 @@ a.mini:hover {
     border: 1px solid #333;
     border-radius: 16px;
     font-size: 14px;
+  }
+  .cab__nav a.is-active {
+    padding-left: 12px;
+    border-color: var(--red);
+    background: rgba(209, 26, 26, 0.18);
+    box-shadow: none;
   }
   .cab__logout {
     grid-column: 2;

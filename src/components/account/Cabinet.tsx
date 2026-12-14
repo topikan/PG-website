@@ -82,6 +82,43 @@ export default function Cabinet() {
     );
 
   const sub = role === "subscriber";
+  return <CabinetView account={account} sub={sub} logout={logout} />;
+}
+
+const TABS = [
+  { id: "books", label: "Мои книги" },
+  { id: "sub", label: "Подписка" },
+  { id: "profile", label: "Профиль и вход" },
+  { id: "settings", label: "Настройки" },
+] as const;
+type Tab = (typeof TABS)[number]["id"];
+
+// какая вкладка открыта — по адресу (#sub и т. п.), чтобы работали ссылки и кнопка «Назад»
+function useTab(): Tab {
+  const [tab, setTab] = useState<Tab>("books");
+  useEffect(() => {
+    const read = () => {
+      const h = window.location.hash.slice(1);
+      setTab((TABS.find((t) => t.id === h)?.id as Tab) || "books");
+    };
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, []);
+  return tab;
+}
+
+function CabinetView({
+  account,
+  sub,
+  logout,
+}: {
+  account: Account;
+  sub: boolean;
+  logout: () => void;
+}) {
+  const router = useRouter();
+  const tab = useTab();
   return (
     <div className="container page">
       <h1 className="page__title">Личный кабинет</h1>
@@ -97,11 +134,22 @@ export default function Cabinet() {
             </div>
           </div>
           <nav className="cab__nav" aria-label="Разделы кабинета">
-            <a href="#continue">Продолжить</a>
-            <a href="#follow">Слежу</a>
-            <a href="#sub">Подписка</a>
-            <a href="#profile">Профиль и вход</a>
-            <a href="#settings">Настройки</a>
+            {TABS.map((t) => (
+              <a
+                key={t.id}
+                href={`#${t.id}`}
+                className={tab === t.id ? "is-active" : ""}
+                aria-current={tab === t.id ? "page" : undefined}
+                onClick={(e) => {
+                  // меняем вкладку без прыжка страницы
+                  e.preventDefault();
+                  history.pushState(null, "", `#${t.id}`);
+                  window.dispatchEvent(new HashChangeEvent("hashchange"));
+                }}
+              >
+                {t.label}
+              </a>
+            ))}
           </nav>
           <button
             className="btn btn--ghost btn--sm cab__logout"
@@ -118,11 +166,15 @@ export default function Cabinet() {
           {account.via === "email" && account.emailConfirmed === false && (
             <ConfirmBanner account={account} />
           )}
-          <ContinueBlock />
-          <FollowBlock />
-          <SubBlock account={account} sub={sub} />
-          <ProfileBlock account={account} />
-          <SettingsBlock />
+          {tab === "books" && (
+            <Section title="Мои книги">
+              <ContinueBlock />
+              <FollowBlock />
+            </Section>
+          )}
+          {tab === "sub" && <SubBlock account={account} sub={sub} />}
+          {tab === "profile" && <ProfileBlock account={account} />}
+          {tab === "settings" && <SettingsBlock />}
         </div>
       </div>
     </div>
@@ -158,20 +210,10 @@ function ConfirmBanner({ account }: { account: Account }) {
   );
 }
 
-function Section({
-  id,
-  title,
-  children,
-}: {
-  id: string;
-  title: string;
-  children: React.ReactNode;
-}) {
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="cab__sec" id={id} aria-labelledby={`${id}-t`}>
-      <h2 className="cab__h" id={`${id}-t`}>
-        {title}
-      </h2>
+    <section className="cab__sec" aria-label={title}>
+      <h2 className="cab__h">{title}</h2>
       {children}
     </section>
   );
@@ -180,7 +222,8 @@ function Section({
 function ContinueBlock() {
   const items = useContinue();
   return (
-    <Section id="continue" title="Продолжить">
+    <>
+      <h3 className="cab__sub-h">Продолжить</h3>
       {items.length === 0 ? (
         <p className="cab__empty">
           Здесь появятся книги, которые вы начали слушать или читать.{" "}
@@ -218,7 +261,7 @@ function ContinueBlock() {
           ))}
         </div>
       )}
-    </Section>
+    </>
   );
 }
 
@@ -226,7 +269,8 @@ function FollowBlock() {
   const { follows, toggleFollow } = useAccount();
   const list = follows.map((s) => getWork(s)).filter(Boolean) as Work[];
   return (
-    <Section id="follow" title="Слежу за книгами">
+    <>
+      <h3 className="cab__sub-h">Слежу за новыми главами</h3>
       {list.length === 0 ? (
         <p className="cab__empty">
           Нажмите «Следить» на странице книги — пришлём уведомление, когда
@@ -263,7 +307,7 @@ function FollowBlock() {
           ))}
         </div>
       )}
-    </Section>
+    </>
   );
 }
 
@@ -272,7 +316,7 @@ function SubBlock({ account, sub }: { account: Account; sub: boolean }) {
     ? Math.ceil((account.subUntil - Date.now()) / DAY)
     : 0;
   return (
-    <Section id="sub" title="Подписка">
+    <Section title="Подписка">
       {sub && account.subUntil ? (
         <div className={`subcard ${left <= 3 ? "is-ending" : ""}`}>
           <div>
@@ -348,7 +392,7 @@ function ProfileBlock({ account }: { account: Account }) {
   ];
 
   return (
-    <Section id="profile" title="Профиль и вход">
+    <Section title="Профиль и вход">
       <AvatarEdit account={account} />
       <form
         className="cab__name-form"
@@ -456,9 +500,21 @@ async function toAvatar(file: File): Promise<string> {
     c.width = c.height = 256;
     const ctx = c.getContext("2d")!;
     ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 256, 256);
+    ctx.drawImage(
+      img,
+      (img.naturalWidth - side) / 2,
+      (img.naturalHeight - side) / 2,
+      side,
+      side,
+      0,
+      0,
+      256,
+      256,
+    );
     const webp = c.toDataURL("image/webp", 0.85);
-    return webp.startsWith("data:image/webp") ? webp : c.toDataURL("image/jpeg", 0.85);
+    return webp.startsWith("data:image/webp")
+      ? webp
+      : c.toDataURL("image/jpeg", 0.85);
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -473,13 +529,19 @@ function AvatarEdit({ account }: { account: Account }) {
   const pick = async (file?: File) => {
     if (!file) return;
     setErr("");
-    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return setErr("Подойдёт фото в JPG, PNG или WebP");
-    if (file.size > 5 * 1024 * 1024) return setErr("Файл больше 5 МБ — выберите поменьше");
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type))
+      return setErr("Подойдёт фото в JPG, PNG или WebP");
+    if (file.size > 5 * 1024 * 1024)
+      return setErr("Файл больше 5 МБ — выберите поменьше");
     setBusy(true);
     try {
       saveAccount({ ...account, avatar: await toAvatar(file) });
     } catch (e) {
-      setErr((e as Error).message === "small" ? "Фото слишком маленькое — нужно хотя бы 64×64" : "Не удалось открыть это фото");
+      setErr(
+        (e as Error).message === "small"
+          ? "Фото слишком маленькое — нужно хотя бы 64×64"
+          : "Не удалось открыть это фото",
+      );
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";
@@ -488,16 +550,31 @@ function AvatarEdit({ account }: { account: Account }) {
 
   return (
     <div className="avedit">
-      <button className="avedit__pic" onClick={() => input.current?.click()} aria-label="Загрузить фото профиля">
+      <button
+        className="avedit__pic"
+        onClick={() => input.current?.click()}
+        aria-label="Загрузить фото профиля"
+      >
         <Avatar account={account} sub={role === "subscriber"} size={88} />
       </button>
       <div className="avedit__body">
         <div className="avedit__btns">
-          <button className="btn btn--ghost btn--sm" onClick={() => input.current?.click()} disabled={busy}>
-            {busy ? "Загружаю…" : account.avatar ? "Сменить фото" : "Загрузить фото"}
+          <button
+            className="btn btn--ghost btn--sm"
+            onClick={() => input.current?.click()}
+            disabled={busy}
+          >
+            {busy
+              ? "Загружаю…"
+              : account.avatar
+                ? "Сменить фото"
+                : "Загрузить фото"}
           </button>
           {account.avatar && (
-            <button className="ways__btn" onClick={() => saveAccount({ ...account, avatar: undefined })}>
+            <button
+              className="ways__btn"
+              onClick={() => saveAccount({ ...account, avatar: undefined })}
+            >
               Удалить
             </button>
           )}
@@ -507,7 +584,9 @@ function AvatarEdit({ account }: { account: Account }) {
             {err}
           </div>
         ) : (
-          <div className="field__hint">JPG, PNG или WebP до 5 МБ. Обрежем в круг по центру.</div>
+          <div className="field__hint">
+            JPG, PNG или WebP до 5 МБ. Обрежем в круг по центру.
+          </div>
         )}
       </div>
       <input
@@ -692,7 +771,7 @@ function SettingsBlock() {
   const [del, setDel] = useState(false);
 
   return (
-    <Section id="settings" title="Настройки">
+    <Section title="Настройки">
       <h3 className="cab__sub-h">Произведения 18+</h3>
       <Toggle
         checked={adult === "yes"}

@@ -74,7 +74,7 @@ export default function Header() {
           <InstallButton className="top__install" />
           {!ready ? null : account ? (
             <Link href="/account/" className="top__me" aria-label="Личный кабинет">
-              <Avatar account={account} sub={role === "subscriber"} size={30} />
+              <Avatar account={account} sub={role === "subscriber"} size={26} />
               <span>{account.name}</span>
             </Link>
           ) : (
