@@ -4,6 +4,7 @@ import { IconCheck } from "../Icons";
 // Кружок с первой буквой имени. У подписчика — красная обводка и галочка
 // (та же отметка будет в комментариях).
 export default function Avatar({ account, sub, size = 36 }: { account: Account; sub?: boolean; size?: number }) {
+  const tick = Math.round(Math.max(16, size * 0.36));
   const letter = (account.name.trim()[0] || "?").toUpperCase();
   return (
     <span
@@ -11,10 +12,20 @@ export default function Avatar({ account, sub, size = 36 }: { account: Account; 
       style={{ width: size, height: size, fontSize: size * 0.44, ["--hue" as string]: account.hue }}
       aria-hidden
     >
-      {letter}
+      {account.avatar ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={account.avatar} alt="" className="avatar__img" />
+      ) : (
+        letter
+      )}
       {sub && (
-        <span className="avatar__tick" title="Подписчик">
-          <IconCheck size={Math.max(10, size * 0.28)} />
+        // на маленьком аватаре (в шапке) галочка не меньше 16 px, иначе её не видно
+        <span
+          className="avatar__tick"
+          title="Подписчик"
+          style={{ width: tick, height: tick, borderWidth: size < 40 ? 1.5 : 2, right: -tick * 0.3, bottom: -tick * 0.3 }}
+        >
+          <IconCheck size={Math.round(tick * 0.72)} />
         </span>
       )}
     </span>

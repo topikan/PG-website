@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getChapter, getWork, type Work } from "@/data/works";
 import { Cover } from "../WorkCard";
 import Modal from "../Modal";
@@ -349,6 +349,7 @@ function ProfileBlock({ account }: { account: Account }) {
 
   return (
     <Section id="profile" title="Профиль и вход">
+      <AvatarEdit account={account} />
       <form
         className="cab__name-form"
         onSubmit={(e) => {
@@ -436,6 +437,87 @@ function ProfileBlock({ account }: { account: Account }) {
       )}
       {passOpen && <PassModal onClose={() => setPassOpen(false)} />}
     </Section>
+  );
+}
+
+// Фото профиля: обрезаем по центру в квадрат 256×256 прямо в браузере
+async function toAvatar(file: File): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, fail) => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = () => fail(new Error("bad"));
+      i.src = url;
+    });
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    if (side < 64) throw new Error("small");
+    const c = document.createElement("canvas");
+    c.width = c.height = 256;
+    const ctx = c.getContext("2d")!;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 256, 256);
+    const webp = c.toDataURL("image/webp", 0.85);
+    return webp.startsWith("data:image/webp") ? webp : c.toDataURL("image/jpeg", 0.85);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function AvatarEdit({ account }: { account: Account }) {
+  const { saveAccount, role } = useAccount();
+  const input = useRef<HTMLInputElement>(null);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const pick = async (file?: File) => {
+    if (!file) return;
+    setErr("");
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return setErr("Подойдёт фото в JPG, PNG или WebP");
+    if (file.size > 5 * 1024 * 1024) return setErr("Файл больше 5 МБ — выберите поменьше");
+    setBusy(true);
+    try {
+      saveAccount({ ...account, avatar: await toAvatar(file) });
+    } catch (e) {
+      setErr((e as Error).message === "small" ? "Фото слишком маленькое — нужно хотя бы 64×64" : "Не удалось открыть это фото");
+    } finally {
+      setBusy(false);
+      if (input.current) input.current.value = "";
+    }
+  };
+
+  return (
+    <div className="avedit">
+      <button className="avedit__pic" onClick={() => input.current?.click()} aria-label="Загрузить фото профиля">
+        <Avatar account={account} sub={role === "subscriber"} size={88} />
+      </button>
+      <div className="avedit__body">
+        <div className="avedit__btns">
+          <button className="btn btn--ghost btn--sm" onClick={() => input.current?.click()} disabled={busy}>
+            {busy ? "Загружаю…" : account.avatar ? "Сменить фото" : "Загрузить фото"}
+          </button>
+          {account.avatar && (
+            <button className="ways__btn" onClick={() => saveAccount({ ...account, avatar: undefined })}>
+              Удалить
+            </button>
+          )}
+        </div>
+        {err ? (
+          <div className="field__err" role="alert">
+            {err}
+          </div>
+        ) : (
+          <div className="field__hint">JPG, PNG или WebP до 5 МБ. Обрежем в круг по центру.</div>
+        )}
+      </div>
+      <input
+        ref={input}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        hidden
+        onChange={(e) => pick(e.target.files?.[0])}
+      />
+    </div>
   );
 }
 

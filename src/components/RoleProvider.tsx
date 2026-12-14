@@ -21,7 +21,8 @@ export type Account = {
   via: LoginVia;
   created: number;
   subUntil?: number; // до какого момента оплачена подписка
-  hue: number; // цвет кружка-аватара
+  hue: number; // цвет кружка-аватара, пока нет фото
+  avatar?: string; // фото 256×256 (в прототипе — внутри браузера)
 };
 
 export type Notify = { newBooks: boolean; followed: boolean; subEnd: boolean };
@@ -84,7 +85,12 @@ function write(key: string, v: unknown) {
 }
 
 const isAccount = (v: unknown): v is Account =>
-  !!v && typeof v === "object" && typeof (v as Account).name === "string" && ["email", "tg", "vk"].includes((v as Account).via);
+  !!v &&
+  typeof v === "object" &&
+  typeof (v as Account).name === "string" &&
+  ["email", "tg", "vk"].includes((v as Account).via) &&
+  // фото — только картинка, сделанная самим сайтом
+  ((v as Account).avatar === undefined || /^data:image\/(webp|jpeg|png);base64,/.test(String((v as Account).avatar)));
 const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string");
 const isNotify = (v: unknown): v is Notify => !!v && typeof v === "object" && "newBooks" in (v as object);
 

@@ -2157,12 +2157,12 @@ body.has-player {
 .top__auth .top__me {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 11px;
   text-transform: none;
   letter-spacing: 0.02em;
   max-width: 220px;
 }
-.top__me span {
+.top__me > span:last-child {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2171,7 +2171,9 @@ body.has-player {
   justify-content: flex-start;
   text-transform: none;
 }
-.drawer__me span {
+.drawer__me > span:last-child {
+  min-width: 0;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -2197,17 +2199,15 @@ body.has-player {
 }
 .avatar__tick {
   position: absolute;
-  right: -3px;
-  bottom: -3px;
   display: grid;
   place-items: center;
-  width: 42%;
-  height: 42%;
-  min-width: 14px;
-  min-height: 14px;
   border-radius: 50%;
   background: var(--red);
   border: 2px solid #000;
+  color: #fff;
+}
+.top__me .avatar__tick {
+  border-color: #0b0b0b;
 }
 .avatar__tick svg {
   stroke-width: 3.2;
@@ -2637,8 +2637,43 @@ html:not(.adult-ok) .card--adult .card__cover .cover__ph {
   letter-spacing: 0.05em;
   color: #d8d5d0;
 }
-.cab__sub-h:first-of-type {
+.cab__h + .cab__sub-h {
   margin-top: 4px;
+}
+.cab__name-form {
+  margin-top: 22px;
+}
+.avatar {
+  overflow: visible;
+}
+.avatar__img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.avedit {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.avedit__pic {
+  padding: 0;
+  border-radius: 50%;
+  transition: filter 0.2s;
+}
+.avedit__pic:hover {
+  filter: brightness(1.15);
+}
+.avedit__body {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.avedit__btns {
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
 .cab__hint,
 .cab__empty {
