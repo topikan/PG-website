@@ -401,6 +401,16 @@ body::before {
 .slider__dots button:hover::before {
   background: #888;
 }
+/* на сенсорных экранах область нажатия точки крупнее, сама точка та же */
+@media (pointer: coarse) {
+  .slider__dots {
+    bottom: -27px;
+  }
+  .slider__dots button {
+    width: 24px;
+    height: 24px;
+  }
+}
 .slider__dots button.is-active::before {
   background: var(--red);
   box-shadow: 0 0 6px 1px var(--red-glow);
@@ -2344,6 +2354,16 @@ html:not(.adult-ok) .card--adult .card__cover .cover__ph {
 }
 .auth--sent .btn {
   width: 100%;
+  height: auto;
+  min-height: 44px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  white-space: normal;
+  text-align: center;
+}
+.auth--sent p,
+.modal__box p {
+  overflow-wrap: anywhere;
 }
 .auth--sent h2 {
   margin: 0;
@@ -2963,8 +2983,26 @@ a.mini:hover {
 }
 .cab__danger,
 .mini__unfollow,
-.ways__btn {
+.ways__btn,
+.auth__forgot {
   padding: 0;
+}
+/* у отдельно стоящих текстовых кнопок — невидимая область нажатия побольше */
+@media (pointer: coarse) {
+  .cab__danger,
+  .mini__unfollow,
+  .ways__btn,
+  .auth__forgot {
+    position: relative;
+  }
+  .cab__danger::after,
+  .mini__unfollow::after,
+  .ways__btn::after,
+  .auth__forgot::after {
+    content: "";
+    position: absolute;
+    inset: -10px -8px;
+  }
 }
 .cab__danger {
   color: #ff7b7b;
@@ -3022,6 +3060,7 @@ a.mini:hover {
   }
   .cab__nav {
     margin: 0;
+    position: relative;
   }
   .cab__nav a {
     flex: none;

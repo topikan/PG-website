@@ -123,6 +123,14 @@ function CabinetView({
 }) {
   const router = useRouter();
   const tab = useTab();
+  const nav = useRef<HTMLElement>(null);
+  // на телефоне вкладки листаются вбок: держим выбранную в поле зрения (без прокрутки страницы)
+  useEffect(() => {
+    const n = nav.current;
+    const a = n?.querySelector<HTMLElement>("a.is-active");
+    if (!n || !a || n.scrollWidth <= n.clientWidth) return;
+    n.scrollTo({ left: a.offsetLeft - (n.clientWidth - a.offsetWidth) / 2, behavior: "smooth" });
+  }, [tab]);
   return (
     <div className="container page">
       <h1 className="page__title">Личный кабинет</h1>
@@ -137,7 +145,7 @@ function CabinetView({
               </div>
             </div>
           </div>
-          <nav className="cab__nav" aria-label="Разделы кабинета">
+          <nav className="cab__nav" aria-label="Разделы кабинета" ref={nav}>
             {TABS.map((t) => (
               <a
                 key={t.id}
