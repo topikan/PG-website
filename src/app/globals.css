@@ -281,8 +281,7 @@ body::before {
   background:
     radial-gradient(circle at 82% 22%, rgba(220, 40, 40, 0.5), transparent 18%),
     radial-gradient(ellipse 60% 80% at 85% 100%, rgba(110, 10, 10, 0.55), transparent 70%),
-    repeating-linear-gradient(90deg, transparent 0 38px, rgba(0, 0, 0, 0.35) 38px 50px),
-    linear-gradient(180deg, #232326 0%, #0b0b0b 100%);
+    linear-gradient(180deg, #161618 0%, #0a0a0a 100%);
   animation: fadeIn 0.8s ease;
 }
 .slider__art {
