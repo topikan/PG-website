@@ -6,23 +6,29 @@ import { slides, works } from "@/data/works";
 import { asset } from "@/lib/asset";
 import { IconChevron } from "./Icons";
 import { useAccount } from "./RoleProvider";
+import { getOverrides } from "@/lib/overrides";
 
 // Баннер новинок в шапке (на макете автора — справа от логотипа).
 // Фон — заглушка, пока автор не пришлёт баннеры 1920×800.
 export default function Slider() {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
-  const { adult } = useAccount();
-  // кто скрыл 18+ в кабинете — не видит их и в баннере
-  const list = adult === "hide" ? slides.filter((x) => !works.find((w) => w.slug === x.slug)?.adult) : slides;
+  const { adult, ready } = useAccount();
+  const off = ready ? getOverrides().slidesOff || [] : [];
+  // выключенные в админке слайды не показываем; кто скрыл 18+ — не видит их и в баннере
+  const on = slides.filter((x) => !off.includes(x.slug));
+  const list0 = on.length ? on : slides;
+  const list = adult === "hide" ? list0.filter((x) => !works.find((w) => w.slug === x.slug)?.adult) : list0;
   const n = list.length;
 
   useEffect(() => {
     if (paused) return;
+    if (n < 2) return;
     const t = setInterval(() => setI((v) => (v + 1) % n), 7000);
     return () => clearInterval(t);
   }, [paused, n]);
 
+  if (!n) return <div className="slider" aria-hidden />;
   const s = list[i % n];
   const work = works.find((w) => w.slug === s.slug);
   const cover = work?.cover;

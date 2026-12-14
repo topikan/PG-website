@@ -59,9 +59,10 @@ export const IconClose = ({ size, className }: P) => (
   </svg>
 );
 
-export const IconChevron = ({ size, className, dir = "right" }: P & { dir?: "left" | "right" }) => (
+const chevron = { right: "m9 5 7 7-7 7", left: "m15 5-7 7 7 7", up: "m5 15 7-7 7 7", down: "m5 9 7 7 7-7" };
+export const IconChevron = ({ size, className, dir = "right" }: P & { dir?: keyof typeof chevron }) => (
   <svg {...base(size)} className={className}>
-    <path d={dir === "right" ? "m9 5 7 7-7 7" : "m15 5-7 7 7 7"} />
+    <path d={chevron[dir]} />
   </svg>
 );
 
@@ -251,5 +252,28 @@ export const IconUpload = ({ size, className }: P) => (
 export const IconStar = ({ size = 16, className }: P) => (
   <svg width={size} height={size} viewBox="0 0 24 24" className={className} aria-hidden>
     <path fill="currentColor" d="m12 2.8 2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" />
+  </svg>
+);
+
+export const IconGrid = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <rect x="4" y="4" width="7" height="7" rx="1" />
+    <rect x="13" y="4" width="7" height="7" rx="1" />
+    <rect x="4" y="13" width="7" height="7" rx="1" />
+    <rect x="13" y="13" width="7" height="7" rx="1" />
+  </svg>
+);
+
+export const IconChat = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <path d="M4 5h16v11H9l-5 4z" />
+  </svg>
+);
+
+export const IconImage = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <circle cx="9" cy="10" r="1.6" />
+    <path d="m4 18 5-5 4 4 3-3 4 4" />
   </svg>
 );

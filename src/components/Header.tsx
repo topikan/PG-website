@@ -20,6 +20,13 @@ const fmt = (n: number) => n.toLocaleString("ru-RU");
 export default function Header() {
   const pathname = usePathname();
   const { ready, account, role } = useAccount();
+  // ссылка «Админка» видна только тем, кто вошёл в админку
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => {
+    try {
+      setAdmin(!!localStorage.getItem("pg-admin"));
+    } catch {}
+  }, [pathname]);
   const [open, setOpen] = useState(false);
   const [stuck, setStuck] = useState(false);
   const sentinel = useRef<HTMLDivElement>(null);
@@ -72,6 +79,11 @@ export default function Header() {
         </div>
 
         <div className="top__auth">
+          {admin && (
+            <Link href="/admin/" className="top__admin">
+              Админка
+            </Link>
+          )}
           <InstallButton className="top__install" />
           {!ready ? null : account ? (
             <Link href="/account/" className="top__me" aria-label="Личный кабинет">

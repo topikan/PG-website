@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { methods, months, periods, PRICE, rub, type Method } from "@/data/payment";
+import { adminRequisites } from "@/lib/adminData";
 import { useAccount, type Payment, type PayMethod } from "../RoleProvider";
 import { IconCard, IconCheck, IconCoin, IconCopy, IconTelegram, IconUpload, IconWallet } from "../Icons";
 
@@ -197,6 +198,9 @@ function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) 
   const [sent, setSent] = useState(false);
   const formRef = useRef<HTMLDivElement>(null);
   const amount = PRICE * n;
+  const [req, setReq] = useState<ReturnType<typeof adminRequisites>>({});
+  useEffect(() => setReq(adminRequisites()), []);
+  const reqValue = (x: Method) => (x.id === "card" && req.card) || (x.id === "yoomoney" && req.yoomoney) || x.requisite?.value || "";
   const until = addMonths(Math.max(Date.now(), account?.subUntil || 0), n);
 
   useEffect(() => {
@@ -290,17 +294,23 @@ function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) 
                 Откройте донат-бота автора в Telegram и выберите сумму <b>{rub(amount)}</b>. В сообщении к донату укажите
                 код ниже.
               </p>
-              <button type="button" className="sbtn sbtn--tg reqs__tg" disabled title="Ссылка появится на настоящем сайте">
-                <IconTelegram size={20} /> Открыть донат-бота
-              </button>
+              {req.donateBot && /^https:\/\/t\.me\//.test(req.donateBot) ? (
+                <a href={req.donateBot} target="_blank" rel="noopener noreferrer" className="sbtn sbtn--tg reqs__tg">
+                  <IconTelegram size={20} /> Открыть донат-бота
+                </a>
+              ) : (
+                <button type="button" className="sbtn sbtn--tg reqs__tg" disabled title="Ссылка появится на настоящем сайте">
+                  <IconTelegram size={20} /> Открыть донат-бота
+                </button>
+              )}
             </div>
           ) : (
             m.requisite && (
               <div className="reqs">
                 <div className="req">
                   <span className="req__label">{m.requisite.label}</span>
-                  <span className="req__value">{m.requisite.value}</span>
-                  <Copy value={m.requisite.value} label={m.requisite.label} />
+                  <span className="req__value">{reqValue(m)}</span>
+                  <Copy value={reqValue(m)} label={m.requisite.label} />
                 </div>
                 <div className="req">
                   <span className="req__label">Сумма</span>
@@ -318,7 +328,7 @@ function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) 
           <p className="step__hint">
             Код помогает найти ваш перевод. Если банк не даёт написать комментарий — не страшно, просто приложите чек.
           </p>
-          <p className="reqs__demo">Прототип: реквизиты ненастоящие, настоящие будут только на сайте автора.</p>
+          {!req.card && !req.yoomoney && <p className="reqs__demo">Прототип: реквизиты ненастоящие, настоящие будут только на сайте автора.</p>}
         </div>
       </div>
 

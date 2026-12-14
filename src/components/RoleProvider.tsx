@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { roleLabel, type Role } from "@/lib/access";
+import { markHydrated } from "@/lib/overrides";
 
 /*
   Аккаунт посетителя. В прототипе всё хранится только в этом браузере (localStorage):
@@ -163,6 +164,7 @@ export default function RoleProvider({ children }: { children: React.ReactNode }
     setFollows(read("pg-follow", isStrings) || []);
     setNotifyState(read("pg-notify", isNotify) || defaultNotify);
     setPayments(read("pg-payments", isPayments) || []);
+    markHydrated();
     setReady(true);
   }, []);
 

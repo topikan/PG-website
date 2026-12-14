@@ -1,5 +1,6 @@
 import WorksGrid from "@/components/WorksGrid";
-import { AdBanner, SubscribeBanner } from "@/components/Blocks";
+import { SubscribeBanner } from "@/components/Blocks";
+import HomeBanners from "@/components/HomeBanners";
 
 // Главная — это и есть каталог: под шапкой все произведения порциями по 12, с выбором формата
 export default function Home() {
@@ -7,14 +8,8 @@ export default function Home() {
     <div className="container">
       <WorksGrid title="Произведения" pageSize={12} />
 
-      {/* Рекламные баннеры (управляются из админки; скрытые не показываются) */}
-      <AdBanner
-        title="Второй канал автора"
-        text="Лекции, обзоры и закулисье создания аудиофильмов."
-        cta="Смотреть"
-        href="https://youtube.com/@pal_gorodensky"
-      />
-      <AdBanner title="Скрытый слот" text="" cta="" href="#" hidden />
+      {/* Рекламные баннеры — управляются из админки */}
+      <HomeBanners />
 
       <SubscribeBanner />
     </div>

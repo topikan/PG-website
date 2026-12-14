@@ -1,4 +1,5 @@
 import type { Chapter, Format, Work } from "@/data/works";
+import { getOverrides } from "./overrides";
 
 export type Role = "guest" | "user" | "subscriber";
 
@@ -23,6 +24,9 @@ const rank: Record<Role, number> = { guest: 0, user: 1, subscriber: 2 };
 const need: Record<Exclude<Level, "paper">, number> = { guest: 0, user: 1, sub: 2 };
 
 export function levelOf(work: Work, c: Chapter, format: Format): Level {
+  // сначала — то, что автор поменял в админке
+  const admin = getOverrides().access?.[`${work.slug}/${c.slug}`]?.[format];
+  if (admin) return admin;
   const set = c.open?.[format];
   if (set) return set;
   // пока автор не прислал правила книги: первые две главы открыты всем, дальше — по старой пометке книги

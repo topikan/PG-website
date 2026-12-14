@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { demoComments } from "@/data/demoComments";
+import { isBanned, load, MAX, meId, saveComments, type C } from "@/lib/comments";
 import { useAccount, type Account } from "../RoleProvider";
 import Avatar from "../account/Avatar";
 import AccessModal from "../auth/AccessModal";
@@ -16,62 +16,8 @@ import { IconStar } from "../Icons";
   В прототипе всё хранится в этом браузере. На сервере автору будет приходить письмо о каждом новом комментарии.
 */
 
-const MAX = 2000;
 const GAP = 60_000; // не чаще одного комментария в минуту
 const PAGE = 10;
-
-type C = {
-  id: string;
-  authorId: string;
-  name: string;
-  hue: number;
-  avatar?: string;
-  sub: boolean;
-  text: string;
-  created: number;
-  edited?: number;
-  parent?: string;
-  deleted?: boolean;
-  hidden?: boolean;
-  reports?: string[]; // кто пожаловался
-  demo?: boolean;
-};
-
-const key = (slug: string) => `pg-comments:${slug}`;
-const meId = (a: Account) => `u${a.created}`;
-
-const isC = (v: unknown): v is C[] =>
-  Array.isArray(v) && v.every((c) => c && typeof c.id === "string" && typeof c.text === "string" && typeof c.created === "number");
-
-// данные из хранилища не доверяем: фото — только картинка, текст и имя — строки разумной длины
-const clean = (c: C): C => ({
-  ...c,
-  name: String(c.name || "Читатель").slice(0, 40),
-  text: String(c.text).slice(0, MAX),
-  hue: Number(c.hue) || 0,
-  avatar: typeof c.avatar === "string" && /^data:image\/(webp|jpeg|png);base64,/.test(c.avatar) ? c.avatar : undefined,
-  reports: Array.isArray(c.reports) ? c.reports.filter((x) => typeof x === "string") : undefined,
-});
-
-function load(slug: string): C[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(key(slug)) || "null");
-    if (isC(v)) return v.map(clean);
-  } catch {}
-  // первый раз — примеры, чтобы было видно, как это выглядит
-  const now = Date.now();
-  return demoComments.map((s) => ({
-    id: s.id,
-    authorId: `demo-${s.id}`,
-    name: s.name,
-    hue: s.hue,
-    sub: s.sub,
-    text: s.text,
-    created: now - s.ago,
-    parent: s.parent,
-    demo: true,
-  }));
-}
 
 function ago(t: number) {
   const s = Math.max(0, (Date.now() - t) / 1000);
@@ -123,9 +69,7 @@ export default function Comments({ slug }: { slug: string }) {
   const save = useCallback(
     (next: C[]) => {
       setList(next);
-      try {
-        localStorage.setItem(key(slug), JSON.stringify(next));
-      } catch {}
+      saveComments(slug, next);
     },
     [slug],
   );
@@ -171,6 +115,7 @@ export default function Comments({ slug }: { slug: string }) {
   // считаем только то, что человек реально видит (ответы под скрытым комментарием не видны)
   const total = roots.reduce((n, r) => n + (r.deleted ? 0 : 1) + repliesOf(r.id).filter((x) => !x.deleted).length, 0);
   const unconfirmed = account?.via === "email" && account.emailConfirmed === false;
+  const banned = isBanned(me);
 
   return (
     <section className="block cmts" id="comments">
@@ -186,6 +131,10 @@ export default function Comments({ slug }: { slug: string }) {
           <button className="btn btn--red btn--sm" onClick={() => setGate(true)}>
             Войти или зарегистрироваться
           </button>
+        </div>
+      ) : banned ? (
+        <div className="cmts__guest">
+          <p>Администратор ограничил вам возможность оставлять комментарии.</p>
         </div>
       ) : unconfirmed ? (
         <div className="cmts__guest">
@@ -207,7 +156,7 @@ export default function Comments({ slug }: { slug: string }) {
                 c={view(c)}
                 me={me}
                 mod={mod}
-                canWrite={!!account && !unconfirmed}
+                canWrite={!!account && !unconfirmed && !banned}
                 onReply={() => setReplyTo(replyTo?.root === c.id ? null : { root: c.id, name: view(c).name })}
                 onEdit={(text) => patch(c.id, { text: text.slice(0, MAX), edited: Date.now() })}
                 onDelete={() => remove(c.id)}
@@ -223,7 +172,7 @@ export default function Comments({ slug }: { slug: string }) {
                         c={view(r)}
                         me={me}
                         mod={mod}
-                        canWrite={!!account && !unconfirmed}
+                        canWrite={!!account && !unconfirmed && !banned}
                         onReply={() => setReplyTo({ root: c.id, name: view(r).name })}
                         onEdit={(text) => patch(r.id, { text: text.slice(0, MAX), edited: Date.now() })}
                         onDelete={() => remove(r.id)}
