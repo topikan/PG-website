@@ -77,13 +77,23 @@ const items: Item[] = [
 ];
 
 export default function Faq() {
-  const [open, setOpen] = useState<string | null>(null);
+  // можно открыть сколько угодно вопросов сразу
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const toggle = (id: string, on: boolean) =>
+    setOpen((prev) => {
+      if (prev.has(id) === on) return prev;
+      const next = new Set(prev);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+
   // открыть вопрос из адреса (/faq/#audiofilm)
   useEffect(() => {
     const read = () => {
       const h = window.location.hash.slice(1);
       if (items.some((i) => i.id === h)) {
-        setOpen(h);
+        toggle(h, true);
         setTimeout(() => document.getElementById(h)?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
       }
     };
@@ -92,27 +102,38 @@ export default function Faq() {
     return () => window.removeEventListener("hashchange", read);
   }, []);
 
+  const all = open.size === items.length;
+
   return (
     <div className="container page">
-      <h1 className="page__title">Вопросы и ответы</h1>
+      <div className="faq__head">
+        <h1 className="page__title">Вопросы и ответы</h1>
+        <button className="btn btn--ghost btn--sm" onClick={() => setOpen(all ? new Set() : new Set(items.map((i) => i.id)))}>
+          {all ? "Свернуть все" : "Раскрыть все"}
+        </button>
+      </div>
+      {/* две колонки: первая половина вопросов слева, вторая справа — при раскрытии вопросы не перескакивают */}
       <div className="faq">
-        {items.map((it) => (
-          <details
-            key={it.id}
-            id={it.id}
-            className="subfaq__item faq__item"
-            open={open === it.id}
-            onToggle={(e) => {
-              const isOpen = (e.target as HTMLDetailsElement).open;
-              if (isOpen) setOpen(it.id);
-              else if (open === it.id) setOpen(null);
-            }}
-          >
-            <summary>{it.q}</summary>
-            <div className="faq__a">{it.a}</div>
-          </details>
+        {[items.slice(0, Math.ceil(items.length / 2)), items.slice(Math.ceil(items.length / 2))].map((col, n) => (
+          <div className="faq__col" key={n}>
+            {col.map((it) => (
+              <details
+                key={it.id}
+                id={it.id}
+                className="subfaq__item faq__item"
+                open={open.has(it.id)}
+                onToggle={(e) => toggle(it.id, (e.target as HTMLDetailsElement).open)}
+              >
+                <summary>{it.q}</summary>
+                <div className="faq__a">{it.a}</div>
+              </details>
+            ))}
+          </div>
         ))}
       </div>
+      <p className="faq__more">
+        Не нашли ответ? <Link href="/contacts/">Напишите автору</Link>
+      </p>
     </div>
   );
 }

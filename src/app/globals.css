@@ -4013,11 +4013,45 @@ button.video--locked span {
   font-family: var(--font-head);
   font-size: 24px;
 }
-/* FAQ */
+/* FAQ: на компьютере две колонки, вопросы раскрываются независимо */
+.faq__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
 .faq {
   display: grid;
-  gap: 10px;
-  max-width: 900px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+  padding: 18px;
+  background: rgba(14, 14, 14, 0.92);
+  border: 1px solid #2c2c2c;
+  border-top: 2px solid var(--red);
+}
+.faq__col {
+  display: grid;
+  gap: 12px;
+}
+.faq__more {
+  margin: 18px 0 0;
+  color: var(--muted);
+}
+.faq__more a {
+  color: #fff;
+  text-decoration: underline;
+  text-decoration-color: var(--red);
+  text-underline-offset: 3px;
+}
+@media (max-width: 899px) {
+  .faq {
+    grid-template-columns: 1fr;
+    padding: 0;
+    background: none;
+    border: 0;
+  }
 }
 .faq__item {
   scroll-margin-top: calc(var(--nav-h) + 20px);
