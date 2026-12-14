@@ -3853,6 +3853,36 @@ a.mini:hover {
   font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
+.eps__tag {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 2px 8px;
+  border: 1px solid #980000;
+  border-radius: 3px;
+  background: rgba(152, 0, 0, 0.25);
+  color: #ff9c9c;
+  font-family: var(--font-head);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: 2px;
+}
+.eps__notex {
+  margin-left: 50px;
+  color: #e48a8a;
+  font-size: 13px;
+  font-style: italic;
+}
+@media (max-width: 640px) {
+  .eps__tag {
+    display: table;
+    margin: 6px 0 0;
+  }
+  .eps__notex {
+    margin-left: 48px;
+  }
+}
 /* надписи доступа — цвета из документа автора */
 .acc {
   justify-self: start;

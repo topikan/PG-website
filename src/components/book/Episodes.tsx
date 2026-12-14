@@ -93,6 +93,7 @@ export default function Episodes({ work }: { work: Work }) {
               <span className={`eps__icon ${isPlaying || isVideoNow ? "is-on" : ""}`}>{icon}</span>
               <span className="eps__name">
                 <span className="eps__label">{c.label}.</span> {c.title}
+                {c.tag && <span className="eps__tag">{c.tag}</span>}
               </span>
               {c.duration && <span className="eps__dur">{c.duration}</span>}
             </>
@@ -150,6 +151,7 @@ export default function Episodes({ work }: { work: Work }) {
             <li key={c.slug} className={`eps__item ${open ? "" : "is-locked"} ${isPlaying || isVideoNow ? "is-current" : ""}`}>
               {main}
               {label}
+              {!open && c.note && <span className="eps__notex">{c.note}</span>}
             </li>
           );
         })}
