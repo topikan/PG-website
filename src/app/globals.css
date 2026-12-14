@@ -247,7 +247,7 @@ body::before {
 }
 .top__auth {
   position: absolute;
-  top: 8px;
+  top: 16px;
   right: 24px;
   display: flex;
   gap: 18px;
@@ -265,7 +265,7 @@ body::before {
   color: var(--red-hi);
 }
 .top--home .top__slider {
-  padding-top: 26px;
+  padding-top: 38px;
   padding-bottom: 20px;
 }
 
