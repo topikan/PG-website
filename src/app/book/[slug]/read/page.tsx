@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getWork, works } from "@/data/works";
 import { testParagraphs } from "@/lib/testText";
 import Reader from "@/components/reader/Reader";
+import AdultGate from "@/components/AdultGate";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -26,5 +27,10 @@ export default async function ReadBookPage({ params }: Params) {
   const texts = Object.fromEntries(
     (w.chapters || []).filter((c) => c.formats.includes("text")).map((c) => [c.slug, testParagraphs(`${w.slug}/${c.slug}`)]),
   );
-  return <Reader work={w} texts={texts} />;
+  return (
+    <>
+      <Reader work={w} texts={texts} />
+      <AdultGate adult={!!w.adult || !!w.chapters?.some((c) => c.adult)} />
+    </>
+  );
 }

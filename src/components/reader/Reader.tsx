@@ -87,7 +87,7 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
       const state = canOpen(role, work, c);
       const need = needs(role, c.access);
       const cta = need === "register" ? "Зарегистрироваться бесплатно" : "Оформить подписку — 300 ₽";
-      const href = need === "register" ? "/register/" : "/subscribe/";
+      const href = need === "register" ? `/register/?next=${encodeURIComponent(`/book/${work.slug}/read/`)}` : "/subscribe/";
       out.push({ kind: "chapter", chapter: c, first: i === 0 });
       if (state === "locked") {
         out.push({

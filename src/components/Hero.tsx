@@ -5,13 +5,17 @@ import { useEffect, useState } from "react";
 import { slides, works } from "@/data/works";
 import { asset } from "@/lib/asset";
 import { IconChevron } from "./Icons";
+import { useAccount } from "./RoleProvider";
 
 // Баннер новинок в шапке (на макете автора — справа от логотипа).
 // Фон — заглушка, пока автор не пришлёт баннеры 1920×800.
 export default function Slider() {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
-  const n = slides.length;
+  const { adult } = useAccount();
+  // кто скрыл 18+ в кабинете — не видит их и в баннере
+  const list = adult === "hide" ? slides.filter((x) => !works.find((w) => w.slug === x.slug)?.adult) : slides;
+  const n = list.length;
 
   useEffect(() => {
     if (paused) return;
@@ -19,7 +23,7 @@ export default function Slider() {
     return () => clearInterval(t);
   }, [paused, n]);
 
-  const s = slides[i];
+  const s = list[i % n];
   const work = works.find((w) => w.slug === s.slug);
   const cover = work?.cover;
 
@@ -56,8 +60,8 @@ export default function Slider() {
         <IconChevron size={30} />
       </button>
       <div className="slider__dots">
-        {slides.map((_, k) => (
-          <button key={k} className={k === i ? "is-active" : ""} aria-label={`Слайд ${k + 1}`} onClick={() => setI(k)} />
+        {list.map((_, k) => (
+          <button key={k} className={k === i % n ? "is-active" : ""} aria-label={`Слайд ${k + 1}`} onClick={() => setI(k)} />
         ))}
       </div>
     </div>

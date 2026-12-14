@@ -48,7 +48,7 @@ export function Cover({ work, large = false }: { work: Work; large?: boolean }) 
 // «Аудио / Текст / Видео» — только обозначение форматов, не кнопки.
 export default function WorkCard({ work }: { work: Work }) {
   return (
-    <Link href={`/book/${work.slug}/`} className="card">
+    <Link href={`/book/${work.slug}/`} className={`card ${work.adult ? "card--adult" : ""}`}>
       <div className="card__cover">
         <Cover work={work} />
         <div className="card__badges">

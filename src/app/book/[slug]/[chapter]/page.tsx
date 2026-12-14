@@ -7,6 +7,7 @@ import CoverZoom from "@/components/CoverZoom";
 import ChapterList from "@/components/book/ChapterList";
 import ChapterActions from "@/components/book/ChapterActions";
 import { Placeholder } from "@/components/Blocks";
+import AdultGate from "@/components/AdultGate";
 import { IconChevron } from "@/components/Icons";
 
 type Params = { params: Promise<{ slug: string; chapter: string }> };
@@ -36,6 +37,7 @@ export default async function ChapterPage({ params }: Params) {
 
   return (
     <div className="container page">
+      <AdultGate adult={!!(c.adult || w.adult)} />
       <nav className="crumbs" aria-label="Навигация">
         <Link href="/#works">Произведения</Link>
         <span>/</span>

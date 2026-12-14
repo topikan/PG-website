@@ -1,0 +1,714 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { getChapter, getWork, type Work } from "@/data/works";
+import { Cover } from "../WorkCard";
+import Modal from "../Modal";
+import Avatar from "./Avatar";
+import { useAccount, type Account, type LoginVia } from "../RoleProvider";
+import {
+  IconBell,
+  IconHeadphones,
+  IconMail,
+  IconTelegram,
+  IconText,
+  IconVK,
+} from "../Icons";
+
+const DAY = 86400000;
+const date = (t: number) =>
+  new Date(t).toLocaleDateString("ru-RU", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+type Cont = { work: Work; kind: "audio" | "text"; label: string; href: string };
+
+// Что человек начал слушать или читать — из сохранённых мест в этом браузере
+function useContinue(): Cont[] {
+  const [items, setItems] = useState<Cont[]>([]);
+  useEffect(() => {
+    const out: Cont[] = [];
+    try {
+      for (let k = 0; k < localStorage.length; k++) {
+        const key = localStorage.key(k) || "";
+        if (key.startsWith("pg-last:")) {
+          const w = getWork(key.slice(8));
+          const c = w && getChapter(w, localStorage.getItem(key) || "");
+          if (w && c)
+            out.push({
+              work: w,
+              kind: "audio",
+              label: `${c.label}. ${c.title}`,
+              href: `/book/${w.slug}/${c.slug}/?format=audio`,
+            });
+        }
+        if (key.startsWith("pg-book:")) {
+          const w = getWork(key.slice(8));
+          const saved = JSON.parse(localStorage.getItem(key) || "null");
+          const c = w && saved && getChapter(w, saved.ch);
+          if (w && c)
+            out.push({
+              work: w,
+              kind: "text",
+              label: `${c.label}. ${c.title}`,
+              href: `/book/${w.slug}/read/`,
+            });
+        }
+      }
+    } catch {}
+    setItems(out);
+  }, []);
+  return items;
+}
+
+export default function Cabinet() {
+  const { ready, account, role, logout } = useAccount();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (ready && !account) router.replace("/login/?next=/account/");
+  }, [ready, account, router]);
+
+  if (!ready || !account)
+    return (
+      <div className="container page">
+        <div className="auth__skeleton" aria-hidden />
+      </div>
+    );
+
+  const sub = role === "subscriber";
+  return (
+    <div className="container page">
+      <h1 className="page__title">Личный кабинет</h1>
+      <div className="cab">
+        <aside className="cab__side">
+          <div className="cab__me">
+            <Avatar account={account} sub={sub} size={64} />
+            <div>
+              <div className="cab__name">{account.name}</div>
+              <div className={`cab__status ${sub ? "is-sub" : ""}`}>
+                {sub ? "Подписчик" : "Бесплатный аккаунт"}
+              </div>
+            </div>
+          </div>
+          <nav className="cab__nav" aria-label="Разделы кабинета">
+            <a href="#continue">Продолжить</a>
+            <a href="#follow">Слежу</a>
+            <a href="#sub">Подписка</a>
+            <a href="#profile">Профиль и вход</a>
+            <a href="#settings">Настройки</a>
+          </nav>
+          <button
+            className="btn btn--ghost btn--sm cab__logout"
+            onClick={() => {
+              logout();
+              router.push("/");
+            }}
+          >
+            Выйти
+          </button>
+        </aside>
+
+        <div className="cab__main">
+          {account.via === "email" && account.emailConfirmed === false && (
+            <ConfirmBanner account={account} />
+          )}
+          <ContinueBlock />
+          <FollowBlock />
+          <SubBlock account={account} sub={sub} />
+          <ProfileBlock account={account} />
+          <SettingsBlock />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ConfirmBanner({ account }: { account: Account }) {
+  const { saveAccount } = useAccount();
+  const [again, setAgain] = useState(false);
+  return (
+    <div className="cab__alert">
+      <IconMail size={22} />
+      <div>
+        <b>Подтвердите почту {account.email}</b>
+        <p>Без этого нельзя оставлять комментарии. Слушать и читать можно.</p>
+      </div>
+      <div className="cab__alert-btns">
+        <button
+          className="btn btn--ghost btn--sm"
+          disabled={again}
+          onClick={() => setAgain(true)}
+        >
+          {again ? "Письмо отправлено" : "Отправить ещё раз"}
+        </button>
+        <button
+          className="btn btn--outline btn--sm"
+          onClick={() => saveAccount({ ...account, emailConfirmed: true })}
+        >
+          Прототип: подтвердить
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Section({
+  id,
+  title,
+  children,
+}: {
+  id: string;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="cab__sec" id={id} aria-labelledby={`${id}-t`}>
+      <h2 className="cab__h" id={`${id}-t`}>
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function ContinueBlock() {
+  const items = useContinue();
+  return (
+    <Section id="continue" title="Продолжить">
+      {items.length === 0 ? (
+        <p className="cab__empty">
+          Здесь появятся книги, которые вы начали слушать или читать.{" "}
+          <Link href="/#works">Открыть каталог</Link>
+        </p>
+      ) : (
+        <div className="cab__list">
+          {items.map((it) => (
+            <Link
+              key={`${it.work.slug}-${it.kind}`}
+              href={it.href}
+              className="mini"
+            >
+              <div className="mini__cover">
+                <Cover work={it.work} />
+              </div>
+              <div className="mini__body">
+                <div className="mini__title">
+                  {it.work.title}
+                  {it.work.part ? `. ${it.work.part}` : ""}
+                </div>
+                <div className="mini__sub">{it.label}</div>
+                <div className="mini__kind">
+                  {it.kind === "audio" ? (
+                    <IconHeadphones size={16} />
+                  ) : (
+                    <IconText size={16} />
+                  )}
+                  {it.kind === "audio"
+                    ? "Продолжить слушать"
+                    : "Продолжить читать"}
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
+    </Section>
+  );
+}
+
+function FollowBlock() {
+  const { follows, toggleFollow } = useAccount();
+  const list = follows.map((s) => getWork(s)).filter(Boolean) as Work[];
+  return (
+    <Section id="follow" title="Слежу за книгами">
+      {list.length === 0 ? (
+        <p className="cab__empty">
+          Нажмите «Следить» на странице книги — пришлём уведомление, когда
+          выйдет новая глава.
+        </p>
+      ) : (
+        <div className="cab__list">
+          {list.map((w) => (
+            <div key={w.slug} className="mini">
+              <Link href={`/book/${w.slug}/`} className="mini__cover">
+                <Cover work={w} />
+              </Link>
+              <div className="mini__body">
+                <Link href={`/book/${w.slug}/`} className="mini__title">
+                  {w.title}
+                  {w.part ? `. ${w.part}` : ""}
+                </Link>
+                <div className="mini__sub">
+                  {w.chapters?.length || 0}{" "}
+                  {w.unit === "серия"
+                    ? "сер."
+                    : w.unit === "рассказ"
+                      ? "расск."
+                      : "гл."}
+                </div>
+                <button
+                  className="mini__unfollow"
+                  onClick={() => toggleFollow(w.slug)}
+                >
+                  Не следить
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </Section>
+  );
+}
+
+function SubBlock({ account, sub }: { account: Account; sub: boolean }) {
+  const left = account.subUntil
+    ? Math.ceil((account.subUntil - Date.now()) / DAY)
+    : 0;
+  return (
+    <Section id="sub" title="Подписка">
+      {sub && account.subUntil ? (
+        <div className={`subcard ${left <= 3 ? "is-ending" : ""}`}>
+          <div>
+            <div className="subcard__state">
+              Активна до {date(account.subUntil)}
+            </div>
+            <p>
+              {left <= 3
+                ? `Осталось ${left} дн. Продлите, чтобы не потерять доступ.`
+                : `Осталось ${left} дн. За 3 дня до конца напомним.`}
+            </p>
+          </div>
+          <Link
+            href="/subscribe/"
+            className={`btn ${left <= 3 ? "btn--red" : "btn--outline"}`}
+          >
+            Продлить
+          </Link>
+        </div>
+      ) : (
+        <div className="subcard">
+          <div>
+            <div className="subcard__state">Подписки нет</div>
+            <p>
+              300 ₽ в месяц — все книги, аудио и видео целиком, комментарии
+              везде и отметка подписчика у аватара.
+            </p>
+          </div>
+          <Link href="/subscribe/" className="btn btn--red">
+            Оформить
+          </Link>
+        </div>
+      )}
+    </Section>
+  );
+}
+
+const viaName: Record<LoginVia, string> = {
+  tg: "Telegram",
+  vk: "ВКонтакте",
+  email: "Почта",
+};
+
+function ProfileBlock({ account }: { account: Account }) {
+  const { saveAccount } = useAccount();
+  const [name, setName] = useState(account.name);
+  const [saved, setSaved] = useState(false);
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [passOpen, setPassOpen] = useState(false);
+  const ways = [
+    account.tg && "tg",
+    account.vk && "vk",
+    account.email && "email",
+  ].filter(Boolean) as LoginVia[];
+
+  const unlink = (v: LoginVia) => {
+    if (ways.length < 2) return;
+    const a = { ...account };
+    if (v === "tg") delete a.tg;
+    if (v === "vk") delete a.vk;
+    if (v === "email") (delete a.email, delete a.emailConfirmed);
+    a.via =
+      (["email", "tg", "vk"] as LoginVia[]).find(
+        (x) => x !== v && ways.includes(x),
+      ) || a.via;
+    saveAccount(a);
+  };
+
+  const rows: { v: LoginVia; icon: React.ReactNode; value?: string }[] = [
+    { v: "tg", icon: <IconTelegram size={20} />, value: account.tg },
+    { v: "vk", icon: <IconVK size={22} />, value: account.vk },
+    { v: "email", icon: <IconMail size={20} />, value: account.email },
+  ];
+
+  return (
+    <Section id="profile" title="Профиль и вход">
+      <form
+        className="cab__name-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const n = name.trim().replace(/\s+/g, " ");
+          if (n.length < 2) return;
+          saveAccount({ ...account, name: n });
+          setSaved(true);
+          setTimeout(() => setSaved(false), 2000);
+        }}
+      >
+        <label htmlFor="cab-name">Имя в комментариях</label>
+        <div className="cab__inline">
+          <input
+            id="cab-name"
+            value={name}
+            maxLength={40}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <button
+            className="btn btn--ghost btn--sm"
+            disabled={name.trim().length < 2 || name.trim() === account.name}
+          >
+            {saved ? "Сохранено" : "Сохранить"}
+          </button>
+        </div>
+      </form>
+
+      <h3 className="cab__sub-h">Способы входа</h3>
+      <p className="cab__hint">
+        Привяжите несколько — войдёте в тот же аккаунт любым из них.
+      </p>
+      <div className="ways">
+        {rows.map((r) => (
+          <div key={r.v} className={`ways__row ways__row--${r.v}`}>
+            <span className="ways__icon">{r.icon}</span>
+            <span className="ways__name">{viaName[r.v]}</span>
+            <span className="ways__val">
+              {r.value || "не привязан"}
+              {r.v === "email" &&
+                r.value &&
+                account.emailConfirmed === false && <em> · не подтверждена</em>}
+            </span>
+            {r.value ? (
+              <button
+                className="ways__btn"
+                disabled={ways.length < 2}
+                title={
+                  ways.length < 2
+                    ? "Нельзя отвязать единственный способ входа"
+                    : undefined
+                }
+                onClick={() => unlink(r.v)}
+              >
+                Отвязать
+              </button>
+            ) : (
+              <button
+                className="ways__btn ways__btn--add"
+                onClick={() =>
+                  r.v === "email"
+                    ? setEmailOpen(true)
+                    : saveAccount({
+                        ...account,
+                        [r.v]: r.v === "tg" ? "@reader" : "vk.com/reader",
+                      })
+                }
+              >
+                Привязать
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+      {account.email && (
+        <button
+          className="btn btn--ghost btn--sm"
+          onClick={() => setPassOpen(true)}
+        >
+          Сменить пароль
+        </button>
+      )}
+      {emailOpen && (
+        <EmailModal account={account} onClose={() => setEmailOpen(false)} />
+      )}
+      {passOpen && <PassModal onClose={() => setPassOpen(false)} />}
+    </Section>
+  );
+}
+
+function EmailModal({
+  account,
+  onClose,
+}: {
+  account: Account;
+  onClose: () => void;
+}) {
+  const { saveAccount } = useAccount();
+  const [email, setEmail] = useState("");
+  const [pass, setPass] = useState("");
+  const [err, setErr] = useState("");
+  return (
+    <Modal title="Привязать почту" onClose={onClose}>
+      <form
+        className="auth__form"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!EMAIL.test(email.trim())) return setErr("Проверьте адрес почты");
+          if (pass.length < 8 || !/\d/.test(pass) || !/\p{L}/u.test(pass))
+            return setErr("Пароль — не короче 8 символов, буквы и цифры");
+          saveAccount({
+            ...account,
+            email: email.trim(),
+            emailConfirmed: false,
+          });
+          onClose();
+        }}
+      >
+        <div className="field">
+          <label htmlFor="m-email">Почта</label>
+          <div className="field__box">
+            <input
+              id="m-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
+              maxLength={120}
+            />
+          </div>
+        </div>
+        <div className="field">
+          <label htmlFor="m-pass">Пароль для входа по почте</label>
+          <div className="field__box">
+            <input
+              id="m-pass"
+              type="password"
+              value={pass}
+              onChange={(e) => setPass(e.target.value)}
+              autoComplete="new-password"
+              maxLength={64}
+            />
+          </div>
+        </div>
+        {err && (
+          <div className="field__err" role="alert">
+            {err}
+          </div>
+        )}
+        <button className="btn btn--red">Привязать</button>
+      </form>
+    </Modal>
+  );
+}
+
+function PassModal({ onClose }: { onClose: () => void }) {
+  const [cur, setCur] = useState("");
+  const [next, setNext] = useState("");
+  const [err, setErr] = useState("");
+  const [ok, setOk] = useState(false);
+  return (
+    <Modal title="Сменить пароль" onClose={onClose}>
+      {ok ? (
+        <div className="auth auth--sent">
+          <p>Пароль изменён. На других устройствах нужно будет войти заново.</p>
+          <button className="btn btn--ghost" onClick={onClose}>
+            Готово
+          </button>
+        </div>
+      ) : (
+        <form
+          className="auth__form"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!cur) return setErr("Введите текущий пароль");
+            if (next.length < 8 || !/\d/.test(next) || !/\p{L}/u.test(next))
+              return setErr(
+                "Новый пароль — не короче 8 символов, буквы и цифры",
+              );
+            if (next === cur) return setErr("Новый пароль совпадает с текущим");
+            setOk(true);
+          }}
+        >
+          <div className="field">
+            <label htmlFor="p-cur">Текущий пароль</label>
+            <div className="field__box">
+              <input
+                id="p-cur"
+                type="password"
+                value={cur}
+                onChange={(e) => setCur(e.target.value)}
+                autoComplete="current-password"
+                maxLength={64}
+              />
+            </div>
+          </div>
+          <div className="field">
+            <label htmlFor="p-new">Новый пароль</label>
+            <div className="field__box">
+              <input
+                id="p-new"
+                type="password"
+                value={next}
+                onChange={(e) => setNext(e.target.value)}
+                autoComplete="new-password"
+                maxLength={64}
+              />
+            </div>
+          </div>
+          {err && (
+            <div className="field__err" role="alert">
+              {err}
+            </div>
+          )}
+          <button className="btn btn--red">Сменить</button>
+          <Link href="/reset/" className="auth__link">
+            Не помню текущий
+          </Link>
+        </form>
+      )}
+    </Modal>
+  );
+}
+
+function Toggle({
+  checked,
+  onChange,
+  label,
+  hint,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+  hint?: string;
+}) {
+  return (
+    <label className="toggle">
+      <input
+        type="checkbox"
+        role="switch"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      <span className="toggle__ui" aria-hidden />
+      <span className="toggle__text">
+        {label}
+        {hint && <small>{hint}</small>}
+      </span>
+    </label>
+  );
+}
+
+function SettingsBlock() {
+  const { adult, setAdult, notify, setNotify, logout } = useAccount();
+  const router = useRouter();
+  const [ageAsk, setAgeAsk] = useState(false);
+  const [del, setDel] = useState(false);
+
+  return (
+    <Section id="settings" title="Настройки">
+      <h3 className="cab__sub-h">Произведения 18+</h3>
+      <Toggle
+        checked={adult === "yes"}
+        label="Показывать произведения 18+"
+        hint={
+          adult === "yes"
+            ? "Возраст подтверждён"
+            : adult === "hide"
+              ? "Сейчас скрыты из каталога и баннеров"
+              : "Обложки размыты, при открытии спросим возраст"
+        }
+        onChange={(v) => (v ? setAgeAsk(true) : setAdult("hide"))}
+      />
+
+      <h3 className="cab__sub-h">
+        <IconBell size={18} /> Уведомления
+      </h3>
+      <Toggle
+        checked={notify.newBooks}
+        onChange={(v) => setNotify({ ...notify, newBooks: v })}
+        label="Новые книги и видео"
+      />
+      <Toggle
+        checked={notify.followed}
+        onChange={(v) => setNotify({ ...notify, followed: v })}
+        label="Новые главы в книгах, за которыми слежу"
+      />
+      <Toggle
+        checked={notify.subEnd}
+        onChange={(v) => setNotify({ ...notify, subEnd: v })}
+        label="Напомнить о конце подписки"
+        hint="За 3 дня до окончания"
+      />
+      <p className="cab__hint">
+        Уведомления приходят на телефон или компьютер, если сайт добавлен
+        ярлыком на экран. Заработают вместе с сервером.
+      </p>
+
+      <h3 className="cab__sub-h">Аккаунт</h3>
+      <button className="cab__danger" onClick={() => setDel(true)}>
+        Удалить аккаунт
+      </button>
+
+      {ageAsk && (
+        <Modal title="Подтвердите возраст" onClose={() => setAgeAsk(false)}>
+          <div className="agegate">
+            <div className="agegate__mark">18+</div>
+            <p>
+              В этих произведениях есть сцены и лексика для взрослых. Вам
+              исполнилось 18 лет?
+            </p>
+            <div className="agegate__btns">
+              <button
+                className="btn btn--red"
+                data-autofocus
+                onClick={() => {
+                  setAdult("yes");
+                  setAgeAsk(false);
+                }}
+              >
+                Да, мне есть 18
+              </button>
+              <button
+                className="btn btn--ghost"
+                onClick={() => setAgeAsk(false)}
+              >
+                Нет
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+      {del && (
+        <Modal title="Удалить аккаунт?" onClose={() => setDel(false)}>
+          <div className="auth auth--sent">
+            <p>
+              Удалятся профиль, сохранённые места в книгах и настройки. Это
+              нельзя отменить.
+            </p>
+            <button
+              className="btn btn--red"
+              onClick={() => {
+                logout();
+                router.push("/");
+              }}
+            >
+              Удалить навсегда
+            </button>
+            <button
+              className="btn btn--ghost"
+              onClick={() => setDel(false)}
+              data-autofocus
+            >
+              Отмена
+            </button>
+          </div>
+        </Modal>
+      )}
+    </Section>
+  );
+}

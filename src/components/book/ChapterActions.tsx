@@ -80,7 +80,7 @@ export default function ChapterActions({ work, chapter }: { work: Work; chapter:
               : "Всё творчество целиком — по подписке."}
           </div>
           {need === "register" ? (
-            <Link href="/register/" className="btn btn--outline btn--sm">
+            <Link href={`/register/?next=${encodeURIComponent(`/book/${work.slug}/${chapter.slug}/`)}`} className="btn btn--outline btn--sm">
               Регистрация
             </Link>
           ) : (

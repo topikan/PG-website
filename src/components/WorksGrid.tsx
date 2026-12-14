@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { works, type Format } from "@/data/works";
 import { workFormats } from "@/lib/format";
 import WorkCard from "./WorkCard";
+import { useAccount } from "./RoleProvider";
 import { IconClose } from "./Icons";
 
 /*
@@ -134,9 +135,11 @@ export default function WorksGrid({ title = "Произведения", pageSize
     });
   const reset = () => set(DEFAULT);
 
+  const { adult } = useAccount();
   const list = useMemo(() => {
     const out = works.filter(
       (w) =>
+        (adult !== "hide" || !w.adult) &&
         (f.format === "all" || workFormats(w).includes(f.format)) &&
         (f.access === "all" || w.access === f.access) &&
         (f.age === "all" || (f.age === "adult" ? !!w.adult : !w.adult)) &&
@@ -145,7 +148,7 @@ export default function WorksGrid({ title = "Произведения", pageSize
     if (f.sort === "title")
       out.sort((a, b) => `${a.title} ${a.part || ""}`.localeCompare(`${b.title} ${b.part || ""}`, "ru"));
     return out;
-  }, [f]);
+  }, [f, adult]);
 
   // активные фильтры — чипсами, каждый можно снять крестиком
   const active = (Object.keys(DEFAULT) as (keyof F)[])

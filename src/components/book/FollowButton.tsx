@@ -1,0 +1,23 @@
+"use client";
+
+import Link from "next/link";
+import { useAccount } from "../RoleProvider";
+import { IconBell } from "../Icons";
+
+// «Следить за книгой» — уведомление о новых главах. Гостю предлагаем зарегистрироваться.
+export default function FollowButton({ slug }: { slug: string }) {
+  const { ready, account, follows, toggleFollow } = useAccount();
+  if (!ready) return <span className="follow follow--ph" aria-hidden />;
+  if (!account)
+    return (
+      <Link href={`/register/?next=${encodeURIComponent(`/book/${slug}/`)}`} className="follow" title="Нужна регистрация">
+        <IconBell size={18} /> Следить за новыми главами
+      </Link>
+    );
+  const on = follows.includes(slug);
+  return (
+    <button className={`follow ${on ? "is-on" : ""}`} onClick={() => toggleFollow(slug)} aria-pressed={on}>
+      <IconBell size={18} /> {on ? "Вы следите — пришлём новые главы" : "Следить за новыми главами"}
+    </button>
+  );
+}

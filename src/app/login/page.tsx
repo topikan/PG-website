@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
-import { Placeholder } from "@/components/Blocks";
+import AuthPage from "@/components/auth/AuthPage";
+import { LoginForm } from "@/components/auth/AuthForms";
 
 export const metadata: Metadata = { title: "Вход" };
 
 export default function LoginPage() {
-  return <Placeholder title="Вход" stage="Этап 5" />;
+  return (
+    <AuthPage title="Вход">
+      <LoginForm />
+    </AuthPage>
+  );
 }

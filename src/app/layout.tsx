@@ -19,6 +19,7 @@ export const metadata: Metadata = {
   description: "Аудиофильмы, книги и видео Паля Городенского, писателя-декламатора.",
   // Прототип: закрыт от поисковиков
   robots: { index: false, follow: false },
+  manifest: asset("/manifest.webmanifest"),
   icons: {
     icon: [
       { url: asset("/icons/icon-32.png"), sizes: "32x32", type: "image/png" },

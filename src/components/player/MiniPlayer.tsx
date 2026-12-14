@@ -108,7 +108,7 @@ export default function MiniPlayer() {
         <div className="player__gate">
           <span>Ознакомительный фрагмент закончился.</span>
           {needs(role, t.access) === "register" ? (
-            <Link href="/register/" className="btn btn--red btn--sm">
+            <Link href={`/register/?next=${encodeURIComponent(`/book/${t.workSlug}/${t.chapterSlug}/`)}`} className="btn btn--red btn--sm">
               Зарегистрироваться бесплатно
             </Link>
           ) : (

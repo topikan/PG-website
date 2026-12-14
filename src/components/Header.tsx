@@ -7,7 +7,10 @@ import { asset } from "@/lib/asset";
 import { nav } from "@/data/nav";
 import { stats } from "@/data/works";
 import Slider from "./Hero";
-import { IconClose, IconInstall, IconMenu, IconSearch } from "./Icons";
+import { IconClose, IconMenu, IconSearch } from "./Icons";
+import InstallButton from "./InstallButton";
+import Avatar from "./account/Avatar";
+import { useAccount } from "./RoleProvider";
 
 const fmt = (n: number) => n.toLocaleString("ru-RU");
 
@@ -15,7 +18,8 @@ const fmt = (n: number) => n.toLocaleString("ru-RU");
 // под ними меню по центру. Меню закрепляется при прокрутке (постоянная шапка).
 export default function Header() {
   const pathname = usePathname();
-    const [open, setOpen] = useState(false);
+  const { ready, account, role } = useAccount();
+  const [open, setOpen] = useState(false);
   const [stuck, setStuck] = useState(false);
   const sentinel = useRef<HTMLDivElement>(null);
 
@@ -67,8 +71,18 @@ export default function Header() {
         </div>
 
         <div className="top__auth">
-          <Link href="/register/">Регистрация</Link>
-          <Link href="/login/">Вход</Link>
+          <InstallButton className="top__install" />
+          {!ready ? null : account ? (
+            <Link href="/account/" className="top__me" aria-label="Личный кабинет">
+              <Avatar account={account} sub={role === "subscriber"} size={28} />
+              <span>{account.name}</span>
+            </Link>
+          ) : (
+            <>
+              <Link href="/register/">Регистрация</Link>
+              <Link href="/login/">Вход</Link>
+            </>
+          )}
         </div>
       </header>
 
@@ -95,9 +109,11 @@ export default function Header() {
             <button className="icon-btn" aria-label="Поиск" title="Поиск">
               <IconSearch />
             </button>
-            <Link href="/subscribe/" className="btn btn--outline btn--sm navbar__sub">
-              Подписка
-            </Link>
+            {role !== "subscriber" && (
+              <Link href="/subscribe/" className="btn btn--outline btn--sm navbar__sub">
+                Подписка
+              </Link>
+            )}
             <button className="icon-btn navbar__burger" aria-label="Открыть меню" onClick={() => setOpen(true)}>
               <IconMenu size={26} />
             </button>
@@ -126,20 +142,27 @@ export default function Header() {
             ))}
           </nav>
           <div className="drawer__actions">
-            <Link href="/subscribe/" className="btn btn--red">
-              Подписка — 300 ₽/мес
-            </Link>
-            <div className="drawer__auth">
-              <Link href="/login/" className="btn btn--ghost">
-                Вход
+            {role !== "subscriber" && (
+              <Link href="/subscribe/" className="btn btn--red">
+                Подписка — 300 ₽/мес
               </Link>
-              <Link href="/register/" className="btn btn--ghost">
-                Регистрация
+            )}
+            {account ? (
+              <Link href="/account/" className="btn btn--ghost drawer__me">
+                <Avatar account={account} sub={role === "subscriber"} size={26} />
+                <span>{account.name}</span>
               </Link>
-            </div>
-            <button className="btn btn--ghost">
-              <IconInstall size={18} /> Добавить на экран «Домой»
-            </button>
+            ) : (
+              <div className="drawer__auth">
+                <Link href="/login/" className="btn btn--ghost">
+                  Вход
+                </Link>
+                <Link href="/register/" className="btn btn--ghost">
+                  Регистрация
+                </Link>
+              </div>
+            )}
+            <InstallButton className="btn btn--ghost" label="Ярлык на экран «Домой»" />
           </div>
         </div>
       </div>

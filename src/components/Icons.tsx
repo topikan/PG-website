@@ -153,3 +153,41 @@ export const IconMute = ({ size, className }: P) => (
     <path d="m16 9 5 6M21 9l-5 6" />
   </svg>
 );
+
+// Знак ВКонтакте — простая заливка буквами «VK»
+export const IconVK = ({ size = 22 }: P) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+    <path
+      fill="currentColor"
+      d="M12.8 18c-6 0-9.5-4.1-9.6-11h3c.1 5 2.3 7.2 4.1 7.6V7h2.8v4.4c1.7-.2 3.6-2.2 4.2-4.4h2.8c-.5 2.7-2.4 4.7-3.8 5.5 1.4.7 3.6 2.4 4.4 5.5h-3.1c-.7-2.1-2.3-3.7-4.5-3.9V18h-.3Z"
+    />
+  </svg>
+);
+
+export const IconMail = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <path d="m4 7 8 6 8-6" />
+  </svg>
+);
+
+export const IconEye = ({ size, className, off }: P & { off?: boolean }) => (
+  <svg {...base(size)} className={className}>
+    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+    <circle cx="12" cy="12" r="3" />
+    {off && <path d="M4 4l16 16" />}
+  </svg>
+);
+
+export const IconBell = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" />
+    <path d="M10 21h4" />
+  </svg>
+);
+
+export const IconCheck = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <path d="m5 12 5 5 9-10" />
+  </svg>
+);

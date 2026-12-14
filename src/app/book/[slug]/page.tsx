@@ -7,6 +7,8 @@ import CoverZoom from "@/components/CoverZoom";
 import ChapterList from "@/components/book/ChapterList";
 import { StartButtons } from "@/components/book/ChapterActions";
 import { Placeholder } from "@/components/Blocks";
+import AdultGate from "@/components/AdultGate";
+import FollowButton from "@/components/book/FollowButton";
 
 export function generateStaticParams() {
   return works.map((w) => ({ slug: w.slug }));
@@ -29,6 +31,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
 
   return (
     <div className="container page">
+      <AdultGate adult={!!w.adult} />
       <nav className="crumbs" aria-label="Навигация">
         <Link href="/#works">Произведения</Link>
         <span>/</span>
@@ -62,6 +65,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
         <div className="book__body">
           <p className="book__short">{w.annotation || w.short}</p>
           <StartButtons work={w} />
+          <FollowButton slug={w.slug} />
         </div>
       </div>
 
