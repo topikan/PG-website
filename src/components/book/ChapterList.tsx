@@ -68,7 +68,11 @@ export default function ChapterList({ work, current, title }: { work: Work; curr
             );
           else
             action = (
-              <Link href={href} className="chapters__play" aria-label={format === "video" ? "Смотреть" : "Читать"}>
+              <Link
+                href={format === "text" ? `/book/${work.slug}/${c.slug}/read/` : href}
+                className="chapters__play"
+                aria-label={format === "video" ? "Смотреть" : "Читать"}
+              >
                 {formatIcon(format)}
               </Link>
             );

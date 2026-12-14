@@ -226,8 +226,8 @@ const chaptersBySlug: Record<string, Chapter[]> = {
   ],
   // Сборник рассказов: у каждого рассказа своя страница
   "istorii-so-vkusom": [
-    { ...ch(1, "История со вкусом реальности", "4:36", "free"), slug: "vkus-realnosti", label: "Рассказ" },
-    { ...ch(2, "История со вкусом культуры", "9:00", "free"), slug: "vkus-kultury", label: "Рассказ" },
+    { ...ch(1, "История со вкусом реальности", "4:36", "free"), slug: "vkus-realnosti", label: "Рассказ", formats: ["audio", "text"] },
+    { ...ch(2, "История со вкусом культуры", "9:00", "free"), slug: "vkus-kultury", label: "Рассказ", formats: ["audio", "text"] },
   ],
   // пример книги, где видео есть только у одной главы
   "lyudi-nelyudi-2": [

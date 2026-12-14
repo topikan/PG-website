@@ -49,7 +49,7 @@ export default function ChapterActions({ work, chapter }: { work: Work; chapter:
       )}
       {state !== "locked" && format === "text" && (
         <div className="actions__row">
-          <Link href="/read/" className="btn btn--red btn--lg">
+          <Link href={`/book/${work.slug}/${chapter.slug}/read/`} className="btn btn--red btn--lg">
             <IconText size={18} /> {state === "part" ? "Читать начало" : "Читать"}
           </Link>
         </div>
@@ -102,7 +102,11 @@ export function StartButtons({ work }: { work: Work }) {
             </button>
           );
         return (
-          <Link key={f} href={`/book/${work.slug}/${first.slug}/?format=${f}`} className={cls}>
+          <Link
+            key={f}
+            href={f === "text" ? `/book/${work.slug}/${first.slug}/read/` : `/book/${work.slug}/${first.slug}/?format=${f}`}
+            className={cls}
+          >
             {f === "video" ? <IconPlay size={16} /> : <IconText size={18} />} {formatStart[f]}
           </Link>
         );
