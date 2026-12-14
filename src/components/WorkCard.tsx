@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { asset } from "@/lib/asset";
+import { asset, coverSrc } from "@/lib/asset";
 import type { Work } from "@/data/works";
 import { IconHeadphones, IconPlay, IconText } from "./Icons";
 
@@ -17,7 +17,7 @@ export function Cover({ work, large = false }: { work: Work; large?: boolean }) 
       // eslint-disable-next-line @next/next/no-img-element
       <img
         className="cover__img"
-        src={asset(`${work.cover}-${large ? 1200 : 600}.webp`)}
+        src={coverSrc(work.cover, large ? 1200 : 600)}
         alt={`${work.title}${work.part ? `. ${work.part}` : ""}`}
         loading={large ? "eager" : "lazy"}
         decoding="async"

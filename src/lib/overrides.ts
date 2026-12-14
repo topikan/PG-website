@@ -22,6 +22,7 @@ let hydrated = false;
 export const markHydrated = () => {
   hydrated = true;
 };
+export const isHydrated = () => hydrated;
 
 export function getOverrides(): Overrides {
   if (typeof window === "undefined" || !hydrated) return {};

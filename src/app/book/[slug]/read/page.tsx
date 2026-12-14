@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { getWork, works } from "@/data/works";
-import { testParagraphs } from "@/lib/testText";
-import Reader from "@/components/reader/Reader";
-import AdultGate from "@/components/AdultGate";
+import ReadView from "@/components/views/ReadView";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -22,15 +19,5 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function ReadBookPage({ params }: Params) {
   const { slug } = await params;
-  const w = getWork(slug);
-  if (!w || !hasText(slug)) notFound();
-  const texts = Object.fromEntries(
-    (w.chapters || []).filter((c) => c.formats.includes("text")).map((c) => [c.slug, testParagraphs(`${w.slug}/${c.slug}`)]),
-  );
-  return (
-    <>
-      <Reader work={w} texts={texts} />
-      <AdultGate adult={!!w.adult || !!w.chapters?.some((c) => c.adult)} />
-    </>
-  );
+  return <ReadView slug={slug} />;
 }

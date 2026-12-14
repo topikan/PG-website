@@ -1,8 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { getChapter, getWork } from "@/data/works";
-import { asset } from "@/lib/asset";
+import { findChapter as getChapter, findWork as getWork } from "@/lib/catalog";
+import { asset, coverSrc } from "@/lib/asset";
 import { audioLimit, levelOf, type Level } from "@/lib/access";
 import { useRole } from "../RoleProvider";
 
@@ -252,8 +252,8 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
       album: track.subtitle,
       artwork: track.cover
         ? [
-            { src: asset(`${track.cover}-600.webp`), sizes: "600x900", type: "image/webp" },
-            { src: asset(`${track.cover}-1200.webp`), sizes: "1200x1800", type: "image/webp" },
+            { src: coverSrc(track.cover, 600), sizes: "600x900" },
+            { src: coverSrc(track.cover, 1200), sizes: "1200x1800" },
           ]
         : [{ src: asset("/icons/icon-512.png"), sizes: "512x512", type: "image/png" }],
     });

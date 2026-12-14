@@ -7,23 +7,38 @@ export function AdBanner({
   cta,
   href,
   hidden,
+  image,
 }: {
   title: string;
   text: string;
   cta: string;
   href: string;
   hidden?: boolean;
+  image?: string;
 }) {
   if (hidden) return null;
+  const external = /^https?:\/\//.test(href);
+  const safe = external || href.startsWith("/") ? href : "/";
   return (
-    <aside className="ad block" aria-label="Реклама">
+    <aside className={`ad block ${image ? "ad--img" : ""}`} aria-label="Реклама">
+      {image && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className="ad__img" src={image} alt="" />
+      )}
       <div className="ad__text">
         <div className="ad__title">{title}</div>
         <p>{text}</p>
       </div>
-      <Link href={href} className="btn btn--red">
-        {cta}
-      </Link>
+      {cta &&
+        (external ? (
+          <a href={safe} className="btn btn--red" target="_blank" rel="noopener noreferrer">
+            {cta}
+          </a>
+        ) : (
+          <Link href={safe} className="btn btn--red">
+            {cta}
+          </Link>
+        ))}
     </aside>
   );
 }

@@ -1,0 +1,97 @@
+"use client";
+
+import Link from "next/link";
+import { useAccount } from "@/components/RoleProvider";
+import { catalog, findWork, useCatalogVersion } from "@/lib/catalog";
+import WorkCard from "@/components/WorkCard";
+import CoverZoom from "@/components/CoverZoom";
+import Episodes, { StartButtons } from "@/components/book/Episodes";
+import AdultGate from "@/components/AdultGate";
+import FollowButton from "@/components/book/FollowButton";
+import RichText from "@/components/RichText";
+import Comments from "@/components/comments/Comments";
+import { Placeholder } from "@/components/Blocks";
+
+const unitShort: Record<string, string> = { глава: "гл.", рассказ: "расск.", серия: "сер.", эпизод: "эпиз." };
+
+// Страница произведения. Данные — из каталога, который автор правит в админке.
+export default function BookView({ slug }: { slug: string }) {
+  const { ready } = useAccount();
+  useCatalogVersion(ready);
+  const w = findWork(slug);
+  if (!w || (w.draft && ready && !localStorage.getItem("pg-admin")))
+    return <Placeholder title="Произведение не найдено" stage="404" />;
+  const sameSeries = w.series ? catalog().filter((x) => x.series === w.series && x.slug !== w.slug) : [];
+  const count = w.chapters?.filter((c) => c.label).length || 0; // «Вместо пролога» не считаем главой
+  const name = `${w.title}${w.part ? ` (${w.part.toLowerCase()})` : ""}`;
+
+  return (
+    <div className="container page">
+      <AdultGate adult={!!w.adult || !!w.chapters?.some((c) => c.adult)} />
+      <nav className="crumbs" aria-label="Навигация">
+        <Link href="/#works">Произведения</Link>
+        <span>/</span>
+        <span>{name}</span>
+      </nav>
+
+      <div className="book">
+        <div className="book__cover">
+          <CoverZoom work={w} />
+        </div>
+        <div className="book__head">
+          <h1 className="book__title">
+            {w.title}
+            {w.part && <span className="book__part">{w.part}</span>}
+          </h1>
+          {w.authors && <div className="book__authors">{w.authors}</div>}
+          <div className="book__meta">
+            <span>{w.short}</span>
+            {count > 0 && (
+              <span>
+                {count} {unitShort[w.unit || "глава"]}
+              </span>
+            )}
+            {w.duration && <span>{w.duration}</span>}
+          </div>
+        </div>
+        <div className="book__body">
+          {w.about ? (
+            <div className="book__about">
+              {w.about.map((p, i) => (
+                <p key={i}>
+                  <RichText text={p} />
+                </p>
+              ))}
+            </div>
+          ) : (
+            <p className="book__short">{w.annotation || w.short}</p>
+          )}
+          {w.notice && <p className="book__notice">{w.notice}</p>}
+          <StartButtons work={w} />
+          <FollowButton slug={w.slug} />
+        </div>
+      </div>
+
+      <Episodes work={w} />
+
+      <Comments slug={w.slug} />
+
+      {sameSeries.length > 0 && (
+        <section className="block">
+          <div className="block__head">
+            <h2 className="block__title">Другие книги серии</h2>
+          </div>
+          <div className="grid">
+            {sameSeries.map((x) => (
+              <WorkCard key={x.slug} work={x} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <Link href="/#works" className="btn btn--ghost back-btn">
+        ← Ко всем произведениям
+      </Link>
+    </div>
+  );
+}

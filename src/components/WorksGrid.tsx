@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { works, type Format } from "@/data/works";
+import type { Format } from "@/data/works";
+import { catalog, useCatalogVersion } from "@/lib/catalog";
 import { workFormats } from "@/lib/format";
 import WorkCard from "./WorkCard";
 import { useAccount } from "./RoleProvider";
@@ -45,7 +46,6 @@ const OPTIONS = {
 } as const;
 
 const GROUP_LABEL = { format: "Формат", age: "Возраст", series: "Серия", sort: "Порядок" };
-const seriesList = Array.from(new Set(works.map((w) => w.series).filter(Boolean))) as string[];
 
 function readUrl(): F {
   try {
@@ -59,7 +59,7 @@ function readUrl(): F {
       format: pick("format") as F["format"],
       age: pick("age") as F["age"],
       sort: pick("sort") as F["sort"],
-      series: s && seriesList.includes(s) ? s : "all",
+      series: s && catalog().some((w) => w.series === s) ? s : "all",
     };
   } catch {
     return DEFAULT;
@@ -130,9 +130,12 @@ export default function WorksGrid({ title = "Произведения", pageSize
   const reset = () => set(DEFAULT);
 
   const { adult, ready } = useAccount();
+  const ver = useCatalogVersion(ready);
+  const works = catalog();
+  const seriesList = Array.from(new Set(works.map((w) => w.series).filter(Boolean))) as string[];
   const list = useMemo(() => {
     // порядок в ленте задаёт автор в админке
-    const out = applyOrder(works, ready ? getOverrides().order : undefined).filter(
+    const out = applyOrder(catalog(), ready ? getOverrides().order : undefined).filter(
       (w) =>
         (adult !== "hide" || !w.adult) &&
         (f.format === "all" || workFormats(w).includes(f.format)) &&
@@ -142,7 +145,7 @@ export default function WorksGrid({ title = "Произведения", pageSize
     if (f.sort === "title")
       out.sort((a, b) => `${a.title} ${a.part || ""}`.localeCompare(`${b.title} ${b.part || ""}`, "ru"));
     return out;
-  }, [f, adult, ready]);
+  }, [f, adult, ready, ver]);
 
   // активные фильтры — чипсами, каждый можно снять крестиком
   const active = (Object.keys(DEFAULT) as (keyof F)[])

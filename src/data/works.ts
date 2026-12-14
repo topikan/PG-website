@@ -18,6 +18,9 @@ export interface Chapter {
   open?: Partial<Record<Format, Level>>; // кому открыта каждая версия (см. lib/access.ts)
   tag?: string; // пометка возле названия («Скоро ранний доступ для платных подписчиков»)
   note?: string; // пояснение под надписью доступа, пока эпизод закрыт
+  text?: string; // текст главы (из админки; абзацы через пустую строку)
+  files?: Partial<Record<Format, string>>; // имена загруженных файлов (сами файлы — на сервере)
+  addedAt?: number; // когда добавлена — для баннера «Новая глава»
 }
 
 export interface Work {
@@ -41,6 +44,8 @@ export interface Work {
   warning?: string; // надпись внизу обложки (для 18+)
   unit?: string; // как называются части: «глава», «рассказ», «серия», «эпизод»
   chapters?: Chapter[];
+  addedAt?: number; // когда добавлено — для баннера «Новая книга»
+  draft?: boolean; // черновик: на сайте не показывается
 }
 
 export const works: Work[] = [

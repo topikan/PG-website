@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { chName, getChapter, getWork, type Work } from "@/data/works";
+import { chName, type Work } from "@/data/works";
+import { findChapter as getChapter, findWork as getWork } from "@/lib/catalog";
 import { Cover } from "../WorkCard";
 import Modal from "../Modal";
 import Avatar from "./Avatar";

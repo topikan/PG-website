@@ -1,5 +1,5 @@
-import { Placeholder } from "@/components/Blocks";
+import NotFoundView from "@/components/views/NotFoundView";
 
 export default function NotFound() {
-  return <Placeholder title="Страница не найдена" stage="404" />;
+  return <NotFoundView />;
 }

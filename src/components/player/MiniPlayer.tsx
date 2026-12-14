@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { asset } from "@/lib/asset";
+import { asset, coverSrc } from "@/lib/asset";
 import { useRole } from "../RoleProvider";
 import { usePlayer } from "./PlayerProvider";
 import { needs } from "@/lib/access";
@@ -50,7 +50,7 @@ export default function MiniPlayer() {
         <Link href={`/book/${t.workSlug}/?format=audio`} className="player__info">
           {t.cover ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={asset(`${t.cover}-600.webp`)} alt="" className="player__cover" />
+            <img src={coverSrc(t.cover)} alt="" className="player__cover" />
           ) : (
             <span className="player__cover player__cover--ph" />
           )}

@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { chName, works, slides, type Format, type Work } from "@/data/works";
-import { banners } from "@/data/banners";
-import { levelOf, type Level } from "@/lib/access";
-import { getOverrides, saveOverrides, applyOrder, type Overrides } from "@/lib/overrides";
+import { allWorks } from "@/lib/catalog";
+import WorksEditor from "./WorksEditor";
+import BannersEditor from "./BannersEditor";
 import { load as loadComments, saveComments, type C } from "@/lib/comments";
 import { ADMINS, loadAdmin, saveAdmin, type AdminData, type AdminId, type APay, type AUser } from "@/lib/adminData";
 import { months, rub } from "@/data/payment";
@@ -13,7 +12,7 @@ import { methodName } from "../sub/Subscribe";
 import { useAccount } from "../RoleProvider";
 import Avatar from "../account/Avatar";
 import Modal from "../Modal";
-import { IconBooks, IconChat, IconCheck, IconChevron, IconCrown, IconGear, IconGrid, IconImage, IconUser } from "../Icons";
+import { IconBooks, IconChat, IconCheck, IconCrown, IconGear, IconGrid, IconImage, IconUser } from "../Icons";
 
 /*
   Админка (этап 8). Для автора и супруги: подтверждение оплат, пользователи, комментарии,
@@ -108,7 +107,7 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
   useEffect(() => {
     setData(loadAdmin());
     const all: Record<string, C[]> = {};
-    for (const w of works) all[w.slug] = loadComments(w.slug);
+    for (const w of allWorks()) all[w.slug] = loadComments(w.slug);
     setComments(all);
   }, []);
 
@@ -220,8 +219,8 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
           {tab === "payments" && <Payments pays={allPays} onDecide={decide} />}
           {tab === "users" && <Users users={users} pays={allPays} bans={data.bans} onSub={setSub} onBan={toggleBan} myRole={role} />}
           {tab === "comments" && <Comments list={flatComments} onPatch={patchComment} />}
-          {tab === "works" && <WorksAdmin />}
-          {tab === "banners" && <Banners />}
+          {tab === "works" && <WorksEditor />}
+          {tab === "banners" && <BannersEditor />}
           {tab === "settings" && <Settings data={data} onSave={(s) => save(log({ ...data, settings: s }, "Изменил(а) настройки"))} />}
         </div>
       </div>
@@ -512,7 +511,7 @@ function Comments({ list, onPatch }: { list: (C & { slug: string })[]; onPatch: 
     .filter((c) => (f === "all" ? true : f === "hidden" ? c.hidden : (c.reports?.length || 0) > 0 && !c.hidden))
     .sort((a, b) => b.created - a.created);
   const title = (slug: string) => {
-    const w = works.find((x) => x.slug === slug);
+    const w = allWorks().find((x) => x.slug === slug);
     return w ? `${w.title}${w.part ? ` (${w.part.toLowerCase()})` : ""}` : slug;
   };
   const rep = list.filter((c) => (c.reports?.length || 0) > 0 && !c.hidden && !c.deleted).length;
@@ -581,204 +580,6 @@ function Comments({ list, onPatch }: { list: (C & { slug: string })[]; onPatch: 
 }
 
 // коротко, чтобы помещалось на телефоне; цвет рамки — как у надписей на сайте
-const LEVELS: [Level, string][] = [
-  ["guest", "Всем"],
-  ["user", "Регистрация"],
-  ["sub", "Подписка"],
-  ["paper", "Только бумага"],
-];
-const fmtName: Record<Format, string> = { text: "Текст", audio: "Аудио", video: "Видео" };
-
-function WorksAdmin() {
-  const [o, setO] = useState<Overrides>({});
-  const [open, setOpen] = useState<string | null>(null);
-  useEffect(() => setO(getOverrides()), []);
-  const upd = (next: Overrides) => {
-    setO(next);
-    saveOverrides(next);
-  };
-  const ordered = applyOrder(works, o.order);
-  const move = (i: number, dir: -1 | 1) => {
-    const list = ordered.map((w) => w.slug);
-    const j = i + dir;
-    if (j < 0 || j >= list.length) return;
-    [list[i], list[j]] = [list[j], list[i]];
-    upd({ ...o, order: list });
-  };
-
-  return (
-    <Sec title="Произведения">
-      <p className="cab__hint">
-        Порядок здесь — это порядок на главной. Нажмите на произведение, чтобы поменять доступ к эпизодам: «Всем», «Регистрация» (после бесплатной регистрации), «Подписка» или «Только бумага». Надписи под эпизодами на сайте поменяются сами.
-      </p>
-      <ol className="aworks">
-        {ordered.map((w, i) => {
-          const edited = Object.keys(o.access || {}).some((k) => k.startsWith(`${w.slug}/`));
-          return (
-            <li key={w.slug} className={`awork ${open === w.slug ? "is-open" : ""}`}>
-              <div className="awork__row">
-                <span className="awork__n">{i + 1}</span>
-                <button className="awork__name" onClick={() => setOpen(open === w.slug ? null : w.slug)} aria-expanded={open === w.slug}>
-                  {w.title}
-                  {w.part ? ` (${w.part.toLowerCase()})` : ""}
-                  {w.adult && <span className="awork__tag">18+</span>}
-                  {edited && <span className="awork__tag awork__tag--ed">доступ изменён</span>}
-                </button>
-                <div className="awork__move">
-                  <button onClick={() => move(i, -1)} disabled={i === 0} aria-label="Выше">
-                    <IconChevron dir="up" size={18} />
-                  </button>
-                  <button onClick={() => move(i, 1)} disabled={i === ordered.length - 1} aria-label="Ниже">
-                    <IconChevron dir="down" size={18} />
-                  </button>
-                </div>
-              </div>
-              {open === w.slug && <AccessEditor w={w} o={o} onChange={upd} />}
-            </li>
-          );
-        })}
-      </ol>
-      {o.order && (
-        <button className="btn btn--ghost btn--sm" onClick={() => upd({ ...o, order: undefined })}>
-          Вернуть исходный порядок
-        </button>
-      )}
-    </Sec>
-  );
-}
-
-function AccessEditor({ w, o, onChange }: { w: Work; o: Overrides; onChange: (o: Overrides) => void }) {
-  const chapters = w.chapters || [];
-  const formats = (["text", "audio", "video"] as Format[]).filter((f) => chapters.some((c) => c.formats.includes(f)));
-  if (!chapters.length) return <p className="cab__empty awork__body">Эпизодов пока нет.</p>;
-  const set = (slug: string, f: Format, v: Level) => {
-    const k = `${w.slug}/${slug}`;
-    onChange({ ...o, access: { ...(o.access || {}), [k]: { ...(o.access?.[k] || {}), [f]: v } } });
-  };
-  const reset = () => {
-    const access = { ...(o.access || {}) };
-    for (const k of Object.keys(access)) if (k.startsWith(`${w.slug}/`)) delete access[k];
-    onChange({ ...o, access });
-  };
-  return (
-    <div className="awork__body">
-      <div className="aacc" style={{ ["--cols" as string]: formats.length }}>
-        <div className="aacc__row aacc__row--head">
-          <span>Эпизод</span>
-          {formats.map((f) => (
-            <span key={f}>{fmtName[f]}</span>
-          ))}
-        </div>
-        {chapters.map((c) => (
-          <div key={c.slug} className="aacc__row">
-            <span className="aacc__name">{chName(c)}</span>
-            {formats.map((f) =>
-              c.formats.includes(f) ? (
-                <select
-                  key={f}
-                  value={levelOf(w, c, f)}
-                  onChange={(e) => set(c.slug, f, e.target.value as Level)}
-                  className={`aacc__sel lv-${levelOf(w, c, f)}`}
-                  aria-label={`${chName(c)} — ${fmtName[f]}`}
-                >
-                  {LEVELS.map(([v, l]) => (
-                    <option key={v} value={v}>
-                      {l}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <span key={f} className="aacc__none">
-                  нет
-                </span>
-              ),
-            )}
-          </div>
-        ))}
-      </div>
-      <div className="awork__foot">
-        <Link href={`/book/${w.slug}/`} className="btn btn--ghost btn--sm">
-          Открыть на сайте
-        </Link>
-        <button className="btn btn--ghost btn--sm" onClick={reset}>
-          Вернуть доступ как в документе
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function Banners() {
-  const [o, setO] = useState<Overrides>({});
-  useEffect(() => setO(getOverrides()), []);
-  const upd = (next: Overrides) => {
-    setO(next);
-    saveOverrides(next);
-  };
-  const slideOn = (slug: string) => !(o.slidesOff || []).includes(slug);
-  const bannerOn = (id: string, hidden?: boolean) => (hidden ? (o.bannersOn || []).includes(id) : !(o.bannersOff || []).includes(id));
-  return (
-    <>
-      <Sec title="Слайдер в шапке">
-        <p className="cab__hint">Хотя бы один слайд остаётся включённым.</p>
-        <div className="abans">
-          {slides.map((s) => (
-            <label key={s.slug} className="toggle">
-              <input
-                type="checkbox"
-                role="switch"
-                checked={slideOn(s.slug)}
-                onChange={(e) => {
-                  const off = new Set(o.slidesOff || []);
-                  if (e.target.checked) off.delete(s.slug);
-                  else if (slides.length - off.size > 1) off.add(s.slug);
-                  upd({ ...o, slidesOff: [...off] });
-                }}
-              />
-              <span className="toggle__ui" aria-hidden />
-              <span className="toggle__text">
-                {s.kicker}: {s.title}
-              </span>
-            </label>
-          ))}
-        </div>
-      </Sec>
-      <Sec title="Баннеры на главной">
-        <div className="abans">
-          {banners.map((b) => (
-            <label key={b.id} className="toggle">
-              <input
-                type="checkbox"
-                role="switch"
-                checked={bannerOn(b.id, b.hidden)}
-                onChange={(e) => {
-                  if (b.hidden) {
-                    const on = new Set(o.bannersOn || []);
-                    if (e.target.checked) on.add(b.id);
-                    else on.delete(b.id);
-                    upd({ ...o, bannersOn: [...on] });
-                  } else {
-                    const off = new Set(o.bannersOff || []);
-                    if (e.target.checked) off.delete(b.id);
-                    else off.add(b.id);
-                    upd({ ...o, bannersOff: [...off] });
-                  }
-                }}
-              />
-              <span className="toggle__ui" aria-hidden />
-              <span className="toggle__text">
-                {b.title}
-                <small>{b.text}</small>
-              </span>
-            </label>
-          ))}
-        </div>
-        <p className="cab__hint">Новые баннеры с картинками добавим вместе с загрузкой файлов на сервере.</p>
-      </Sec>
-    </>
-  );
-}
-
 function Settings({ data, onSave }: { data: AdminData; onSave: (s: AdminData["settings"]) => void }) {
   const [s, setS] = useState(data.settings);
   const [saved, setSaved] = useState(false);

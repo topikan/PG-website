@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { slides, works } from "@/data/works";
-import { asset } from "@/lib/asset";
+import { catalog, useCatalogVersion } from "@/lib/catalog";
+import { liveSlides, loadBanners, useBannersVersion } from "@/lib/banners";
+import { asset, coverSrc } from "@/lib/asset";
 import { IconChevron } from "./Icons";
 import { useAccount } from "./RoleProvider";
-import { getOverrides } from "@/lib/overrides";
 
 // Баннер новинок в шапке (на макете автора — справа от логотипа).
 // Фон — заглушка, пока автор не пришлёт баннеры 1920×800.
@@ -14,10 +14,11 @@ export default function Slider() {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const { adult, ready } = useAccount();
-  const off = ready ? getOverrides().slidesOff || [] : [];
-  // выключенные в админке слайды не показываем; кто скрыл 18+ — не видит их и в баннере
-  const on = slides.filter((x) => !off.includes(x.slug));
-  const list0 = on.length ? on : slides;
+  useCatalogVersion(ready);
+  useBannersVersion();
+  const works = catalog();
+  // новинки (сами, из каталога) + слайды автора; кто скрыл 18+ — не видит их и в баннере
+  const list0 = liveSlides(works, loadBanners());
   const list = adult === "hide" ? list0.filter((x) => !works.find((w) => w.slug === x.slug)?.adult) : list0;
   const n = list.length;
 
@@ -31,7 +32,10 @@ export default function Slider() {
   if (!n) return <div className="slider" aria-hidden />;
   const s = list[i % n];
   const work = works.find((w) => w.slug === s.slug);
-  const cover = work?.cover;
+  const cover = s.image || work?.cover;
+  // своя ссылка — только адрес сайта или https://, иначе на главную
+  const href = s.slug ? `/book/${s.slug}/` : s.href && (/^https?:\/\//.test(s.href) || s.href.startsWith("/")) ? s.href : "/";
+  const external = /^https?:\/\//.test(href);
 
   return (
     <div
@@ -47,18 +51,32 @@ export default function Slider() {
           // eslint-disable-next-line @next/next/no-img-element
           <img
             className="slider__art"
-            src={asset(`${cover}-1200.webp`)}
-            srcSet={`${asset(`${cover}-600.webp`)} 600w, ${asset(`${cover}-1200.webp`)} 1200w`}
+            src={coverSrc(cover, 1200)}
+            srcSet={cover.startsWith("data:") ? undefined : `${coverSrc(cover, 600)} 600w, ${coverSrc(cover, 1200)} 1200w`}
             sizes="(max-width: 640px) 100vw, 60vw"
-            style={work?.bannerPos ? { objectPosition: work.bannerPos } : undefined}
+            style={!s.image && work?.bannerPos ? { objectPosition: work.bannerPos } : undefined}
             alt=""
           />
         )}
       </div>
-      <Link href={`/book/${s.slug}/`} className="slider__content" key={`c${i}`}>
-        <div className="slider__kicker">{s.kicker}</div>
-        <div className="slider__title">{s.title}</div>
-      </Link>
+      {(() => {
+        const inner = (
+          <>
+            <div className="slider__kicker">{s.kicker}</div>
+            <div className="slider__title">{s.title}</div>
+            {s.text && <div className="slider__text">{s.text}</div>}
+          </>
+        );
+        return external ? (
+          <a href={href} className="slider__content" key={`c${i}`} target="_blank" rel="noopener noreferrer">
+            {inner}
+          </a>
+        ) : (
+          <Link href={href} className="slider__content" key={`c${i}`}>
+            {inner}
+          </Link>
+        );
+      })()}
       <button className="slider__arrow slider__arrow--prev" aria-label="Назад" onClick={() => setI((i - 1 + n) % n)}>
         <IconChevron dir="left" size={30} />
       </button>

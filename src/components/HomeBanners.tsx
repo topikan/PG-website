@@ -1,21 +1,19 @@
 "use client";
 
-import { banners } from "@/data/banners";
-import { getOverrides } from "@/lib/overrides";
+import { loadBanners, useBannersVersion } from "@/lib/banners";
 import { AdBanner } from "./Blocks";
 import { useAccount } from "./RoleProvider";
 
-// Баннеры на главной: какие показывать, решает автор в админке
+// Баннеры на главной: какие показывать и что в них написано, решает автор в админке
 export default function HomeBanners() {
   const { ready } = useAccount();
-  const o = ready ? getOverrides() : {};
+  useBannersVersion();
+  const ads = loadBanners().ads.filter((a) => !a.off);
   return (
     <>
-      {banners
-        .filter((b) => (b.hidden ? o.bannersOn?.includes(b.id) : !o.bannersOff?.includes(b.id)))
-        .map((b) => (
-          <AdBanner key={b.id} title={b.title} text={b.text} cta={b.cta} href={b.href} />
-        ))}
+      {ads.map((a) => (
+        <AdBanner key={`${a.id}-${ready}`} title={a.title} text={a.text} cta={a.cta} href={a.href} image={a.image} />
+      ))}
     </>
   );
 }
