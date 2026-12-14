@@ -18,11 +18,21 @@ export function Badge({ access }: { access: Work["access"] }) {
   );
 }
 
-// Заглушка обложки, пока автор не пришлёт настоящие (1200×1800)
-export function Cover({ work }: { work: Work }) {
+// Обложка: настоящая (WebP 600 или 1200 px), а пока её нет — заглушка в стиле сайта
+export function Cover({ work, large = false }: { work: Work; large?: boolean }) {
   if (work.cover) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img className="cover__img" src={asset(work.cover)} alt={work.title} loading="lazy" />;
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        className="cover__img"
+        src={asset(`${work.cover}-${large ? 1200 : 600}.webp`)}
+        alt={`${work.title}${work.part ? `. ${work.part}` : ""}`}
+        loading={large ? "eager" : "lazy"}
+        decoding="async"
+        width={large ? 1200 : 600}
+        height={large ? 1800 : 900}
+      />
+    );
   }
   return (
     <div className="cover__ph" style={{ ["--tint" as string]: work.tint }}>

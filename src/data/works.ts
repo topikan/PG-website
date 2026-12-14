@@ -13,11 +13,13 @@ export interface Work {
   access: Access;
   duration?: string; // «12 ч 47 мин»
   adult?: boolean; // 18+
-  cover?: string; // путь к обложке 1200×1800, когда автор пришлёт
+  cover?: string; // обложка: /covers/<имя>, на сайте лежат версии -600.webp и -1200.webp
+  authors?: string; // соавторы, если есть
   tint: string; // цвет заглушки обложки
 }
 
 export const works: Work[] = [
+  // Описания, форматы и доступ — пока тестовые, заменим на настоящие от автора
   {
     slug: "poslednie-vremena-1",
     title: "Последние времена",
@@ -43,23 +45,6 @@ export const works: Work[] = [
     tint: "#3d1010",
   },
   {
-    slug: "dezaktivatsiya",
-    title: "Дезактивация",
-    short: "Опасная зона. Борьба за выживание.",
-    formats: ["text"],
-    access: "free",
-    tint: "#2a2f2a",
-  },
-  {
-    slug: "gorod",
-    title: "Город",
-    short: "История о том, как всё начиналось.",
-    formats: ["audio"],
-    access: "free",
-    duration: "1 ч 20 мин",
-    tint: "#2b2b30",
-  },
-  {
     slug: "lyudi-nelyudi-1",
     title: "Люди-нелюди",
     part: "Том 1",
@@ -67,7 +52,7 @@ export const works: Work[] = [
     short: "Сборник постапокалиптических рассказов.",
     formats: ["audio"],
     access: "sub",
-    duration: "9 ч 14 мин",
+    cover: "/covers/lyudi-nelyudi-1",
     tint: "#1f2430",
   },
   {
@@ -78,8 +63,38 @@ export const works: Work[] = [
     short: "Новые истории из мира после катастрофы.",
     formats: ["audio", "video"],
     access: "free",
-    duration: "8 ч 32 мин",
+    cover: "/covers/lyudi-nelyudi-2",
     tint: "#26202a",
+  },
+  {
+    slug: "lyudi-nelyudi-3",
+    title: "Люди-нелюди",
+    part: "Том 3",
+    series: "Люди-нелюди",
+    short: "Описание появится позже.",
+    formats: ["audio"],
+    access: "sub",
+    cover: "/covers/lyudi-nelyudi-3",
+    tint: "#26202a",
+  },
+  {
+    slug: "dezaktivatsiya",
+    title: "Дезактивация",
+    authors: "Паль Городенский, Валентин Шешиков",
+    short: "Опасная зона. Борьба за выживание.",
+    formats: ["text"],
+    access: "free",
+    cover: "/covers/dezaktivatsiya",
+    tint: "#2a2f2a",
+  },
+  {
+    slug: "gorod",
+    title: "Город",
+    short: "История о том, как всё начиналось.",
+    formats: ["audio"],
+    access: "free",
+    cover: "/covers/gorod",
+    tint: "#2b2b30",
   },
   {
     slug: "igry-bogov",
@@ -87,8 +102,43 @@ export const works: Work[] = [
     short: "Фэнтези в мире древних богов.",
     formats: ["audio", "text"],
     access: "sub",
-    duration: "3 ч 05 мин",
+    cover: "/covers/igry-bogov",
     tint: "#3a2a14",
+  },
+  {
+    slug: "istorii-so-vkusom",
+    title: "Истории со вкусом",
+    short: "Сатирические рассказы.",
+    formats: ["audio"],
+    access: "free",
+    cover: "/covers/istorii-so-vkusom",
+    tint: "#3a2414",
+  },
+  {
+    slug: "nad-urovnem-morya",
+    title: "Над уровнем моря",
+    short: "Описание появится позже.",
+    formats: ["audio"],
+    access: "sub",
+    cover: "/covers/nad-urovnem-morya",
+    tint: "#123a34",
+  },
+  {
+    slug: "posleslovie",
+    title: "Послесловие",
+    short: "Описание появится позже.",
+    formats: ["audio"],
+    access: "sub",
+    cover: "/covers/posleslovie",
+    tint: "#14203a",
+  },
+  {
+    slug: "drugie-miry",
+    title: "Другие миры",
+    short: "Описание появится позже.",
+    formats: ["audio"],
+    access: "sub",
+    tint: "#24143a",
   },
   {
     slug: "ya-svoboden",
@@ -117,11 +167,11 @@ export const slides = [
     access: "sub" as Access,
   },
   {
-    kicker: "Сериал",
-    title: "Я свободен",
-    text: "Анимационный сериал. Первые серии бесплатно.",
-    slug: "ya-svoboden",
-    access: "free" as Access,
+    kicker: "Новая книга",
+    title: "Над уровнем моря",
+    text: "",
+    slug: "nad-urovnem-morya",
+    access: "sub" as Access,
   },
 ];
 

@@ -33,7 +33,7 @@ export default function CoverZoom({ work }: { work: Work }) {
             <IconClose size={28} />
           </button>
           <div className="lightbox__img">
-            <Cover work={work} />
+            <Cover work={work} large />
           </div>
         </div>,
           document.body,

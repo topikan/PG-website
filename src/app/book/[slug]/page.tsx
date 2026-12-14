@@ -30,6 +30,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
             {w.title}
             {w.part && <span className="book__part">{w.part}</span>}
           </h1>
+          {w.authors && <div className="book__authors">{w.authors}</div>}
           <div className="book__meta">
             <Badge access={w.access} />
             {w.adult && <span className="badge badge--adult">18+</span>}

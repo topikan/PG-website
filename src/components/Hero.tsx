@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { slides } from "@/data/works";
+import { slides, works } from "@/data/works";
+import { asset } from "@/lib/asset";
 import { IconChevron } from "./Icons";
 
 // Баннер новинок в шапке (на макете автора — справа от логотипа).
@@ -19,6 +20,7 @@ export default function Slider() {
   }, [paused, n]);
 
   const s = slides[i];
+  const cover = works.find((w) => w.slug === s.slug)?.cover;
 
   return (
     <div
@@ -27,7 +29,17 @@ export default function Slider() {
       onMouseLeave={() => setPaused(false)}
       aria-roledescription="карусель"
     >
-      <div className="slider__bg" key={i} />
+      <div className="slider__bg" key={i}>
+        {/* пока нет баннеров 1920×800 — фоном служит размытая обложка книги, справа сама обложка */}
+        {cover && (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="slider__blur" src={asset(`${cover}-600.webp`)} alt="" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="slider__thumb" src={asset(`${cover}-600.webp`)} alt="" />
+          </>
+        )}
+      </div>
       <Link href={`/book/${s.slug}/`} className="slider__content" key={`c${i}`}>
         <div className="slider__kicker">{s.kicker}</div>
         <div className="slider__title">{s.title}</div>
