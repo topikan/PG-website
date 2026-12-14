@@ -3,7 +3,15 @@ import { IconStar } from "../Icons";
 
 // Кружок с фото или первой буквой имени. У подписчика — красная обводка и звезда
 // (та же отметка будет в комментариях).
-export default function Avatar({ account, sub, size = 36 }: { account: Account; sub?: boolean; size?: number }) {
+export default function Avatar({
+  account,
+  sub,
+  size = 36,
+}: {
+  account: Pick<Account, "name" | "hue" | "avatar">;
+  sub?: boolean;
+  size?: number;
+}) {
   const tick = Math.round(Math.max(16, size * 0.36));
   const letter = (account.name.trim()[0] || "?").toUpperCase();
   return (

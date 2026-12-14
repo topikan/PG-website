@@ -5,7 +5,7 @@ import { getWork, works } from "@/data/works";
 import WorkCard from "@/components/WorkCard";
 import CoverZoom from "@/components/CoverZoom";
 import Episodes, { StartButtons } from "@/components/book/Episodes";
-import { Placeholder } from "@/components/Blocks";
+import Comments from "@/components/comments/Comments";
 import AdultGate from "@/components/AdultGate";
 import FollowButton from "@/components/book/FollowButton";
 import RichText from "@/components/RichText";
@@ -80,14 +80,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
 
       <Episodes work={w} />
 
-      <section className="block">
-        <div className="block__head">
-          <h2 className="block__title">Комментарии</h2>
-        </div>
-        <Placeholder title="" stage="Этап 7" inline>
-          <p>Комментировать можно после регистрации. Новые комментарии — сверху, у подписчиков звезда на аватаре.</p>
-        </Placeholder>
-      </section>
+      <Comments slug={w.slug} />
 
       {sameSeries.length > 0 && (
         <section className="block">

@@ -4186,6 +4186,253 @@ button.video--locked span {
   }
 }
 
+
+/* ===== Комментарии ===== */
+.cmts__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 30px;
+  height: 26px;
+  margin-left: 8px;
+  padding: 0 8px;
+  border-radius: 13px;
+  background: rgba(209, 26, 26, 0.25);
+  color: #fff;
+  font-size: 15px;
+  vertical-align: 5px;
+}
+.cmts__guest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  margin-bottom: 18px;
+  border: 1px solid #2c2c2c;
+  background: rgba(14, 14, 14, 0.92);
+}
+.cmts__guest p {
+  margin: 0;
+  color: #cfccc7;
+}
+.cmts__demo {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: #8f8b87;
+}
+.cmts__empty {
+  color: var(--muted);
+}
+.cmts__list,
+.cmts__replies {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cmts__list {
+  border: 1px solid #262626;
+  background: rgba(14, 14, 14, 0.92);
+}
+.cmts__list > li {
+  padding: 16px 18px;
+  border-bottom: 1px solid #1f1f1f;
+}
+.cmts__list > li:last-child {
+  border-bottom: 0;
+}
+.cmts__replies {
+  display: grid;
+  gap: 14px;
+  margin: 14px 0 0 52px;
+  padding-left: 16px;
+  border-left: 2px solid #2a2a2a;
+}
+.cmts__more {
+  margin-top: 14px;
+}
+.composer {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 16px 18px;
+  border: 1px solid #2c2c2c;
+  background: rgba(14, 14, 14, 0.92);
+}
+.composer--reply {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.composer__body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+.composer textarea,
+.cmt__edit textarea {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  background: #0b0b0b;
+  border: 1px solid #3a3a3a;
+  border-radius: 4px;
+  color: #fff;
+  font: inherit;
+  line-height: 1.5;
+  resize: none;
+}
+.cmt__edit textarea {
+  resize: vertical;
+}
+.composer textarea:focus,
+.cmt__edit textarea:focus {
+  outline: none;
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px rgba(209, 26, 26, 0.25);
+}
+.composer__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 34px;
+}
+.composer__count {
+  font-size: 12px;
+  color: #77736f;
+}
+.composer__count.is-warn {
+  color: #e0b030;
+}
+.composer__btns {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.cmt {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+}
+.cmt.is-hidden {
+  opacity: 0.55;
+}
+.cmt--deleted p {
+  margin: 0;
+  color: #77736f;
+  font-style: italic;
+}
+.cmt__body {
+  flex: 1;
+  min-width: 0;
+}
+.cmt__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.cmt__name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.cmt__sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--red-hi);
+}
+.cmt__time {
+  font-size: 13px;
+  color: #77736f;
+}
+.cmt__flag {
+  display: inline-block;
+  margin-top: 6px;
+  margin-right: 6px;
+  padding: 2px 8px;
+  border: 1px solid #6b5a1f;
+  border-radius: 3px;
+  font-size: 12px;
+  color: #e0b030;
+}
+.cmt__text {
+  margin: 6px 0 0;
+  color: #e5e2de;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cmt__edit {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.cmt__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 8px;
+}
+.cmt__actions button {
+  padding: 0;
+  font-size: 13px;
+  color: #8f8b87;
+}
+.cmt__actions button:hover:not(:disabled) {
+  color: #fff;
+}
+.cmt__actions button:disabled {
+  cursor: default;
+}
+.cmt__actions .is-danger {
+  color: #ff7b7b;
+}
+.cmt__confirm {
+  font-size: 13px;
+  color: #cfccc7;
+}
+.demo-role__mod {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #333;
+  font-size: 13px;
+  cursor: pointer;
+}
+.demo-role__mod input {
+  accent-color: var(--red);
+}
+@media (pointer: coarse) {
+  .cmt__actions {
+    gap: 4px 18px;
+  }
+  .cmt__actions button {
+    min-height: 32px;
+  }
+}
+@media (max-width: 640px) {
+  .cmts__list > li {
+    padding: 14px 12px;
+  }
+  .cmts__replies {
+    margin-left: 12px;
+    padding-left: 12px;
+  }
+  .composer {
+    padding: 12px;
+  }
+  .composer .avatar {
+    display: none;
+  }
+}
+
 /* печать текста запрещена */
 @media print {
   .rd__flow {

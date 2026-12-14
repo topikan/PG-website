@@ -275,6 +275,24 @@ export default function RoleProvider({ children }: { children: React.ReactNode }
 export function RoleSwitcher() {
   const { role, setRole } = useRole();
   const [open, setOpen] = useState(false);
+  const [mod, setMod] = useState(false);
+  useEffect(() => {
+    try {
+      setMod(localStorage.getItem("pg-demo-mod") === "1");
+    } catch {}
+  }, []);
+  // закрывается по Esc и по клику мимо
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const click = (e: MouseEvent) => !(e.target as Element).closest?.(".demo-role") && setOpen(false);
+    document.addEventListener("keydown", key);
+    document.addEventListener("mousedown", click);
+    return () => {
+      document.removeEventListener("keydown", key);
+      document.removeEventListener("mousedown", click);
+    };
+  }, [open]);
   return (
     <div className={`demo-role ${open ? "is-open" : ""}`}>
       <button className="demo-role__toggle" onClick={() => setOpen(!open)} aria-expanded={open}>
@@ -297,6 +315,20 @@ export function RoleSwitcher() {
               {roleLabel[r]}
             </button>
           ))}
+          <label className="demo-role__mod">
+            <input
+              type="checkbox"
+              checked={mod}
+              onChange={(e) => {
+                setMod(e.target.checked);
+                try {
+                  localStorage.setItem("pg-demo-mod", e.target.checked ? "1" : "0");
+                } catch {}
+                window.dispatchEvent(new Event("pg-mod"));
+              }}
+            />
+            Модератор комментариев
+          </label>
         </div>
       )}
     </div>
