@@ -1,0 +1,80 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import Modal from "../Modal";
+import { useAccount } from "../RoleProvider";
+import { LoginForm, RegisterForm } from "./AuthForms";
+import { PRICE, rub } from "@/data/payment";
+
+/*
+  Одно окно «Регистрация / Вход / Подписка» — открывается по нажатию на надпись доступа под эпизодом.
+  У каждого действия есть и своя страница (/register/, /login/, /subscribe/).
+*/
+type Tab = "register" | "login" | "subscribe";
+
+export default function AccessModal({ initial, onClose }: { initial: "register" | "subscribe"; onClose: () => void }) {
+  const { account } = useAccount();
+  const [tab, setTab] = useState<Tab>(account ? "subscribe" : initial === "subscribe" ? "register" : initial);
+  const [justIn, setJustIn] = useState(false);
+  const tabs: [Tab, string][] = account
+    ? [["subscribe", "Подписка"]]
+    : [
+        ["register", "Регистрация"],
+        ["login", "Вход"],
+        ["subscribe", "Подписка"],
+      ];
+
+  // вошли, а нужна была подписка — сразу показываем её; нужна была только регистрация — закрываем
+  const done = () => {
+    if (initial === "subscribe") {
+      setJustIn(true);
+      setTab("subscribe");
+    } else onClose();
+  };
+
+  return (
+    <Modal title={account && !justIn ? "Подписка" : "Доступ к произведениям"} onClose={onClose} className="modal--access">
+      {tabs.length > 1 && (
+        <div className="atabs" role="tablist">
+          {tabs.map(([id, label]) => (
+            <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "is-on" : ""} onClick={() => setTab(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {tab === "register" && <RegisterForm onDone={done} onSwitch={() => setTab("login")} />}
+      {tab === "login" && <LoginForm onDone={done} onSwitch={() => setTab("register")} />}
+      {tab === "subscribe" && (
+        <div className="asub">
+          {justIn && <p className="asub__ok">Вы вошли. Осталось оформить подписку.</p>}
+          <div className="asub__price">
+            {rub(PRICE)} <span>в месяц</span>
+          </div>
+          <ul className="auth__perks">
+            <li>Все книги, аудиофильмы и видео целиком</li>
+            <li>Новые произведения — сразу по выходу</li>
+            <li>Звезда подписчика у аватара в комментариях</li>
+            <li>Без автосписаний: оплата переводом</li>
+          </ul>
+          {account ? (
+            <Link href="/subscribe/" className="btn btn--red auth__submit" onClick={onClose}>
+              Оформить подписку
+            </Link>
+          ) : (
+            <>
+              <p className="auth__muted">Подписка привязывается к аккаунту — сначала зарегистрируйтесь или войдите.</p>
+              <button className="btn btn--red auth__submit" onClick={() => setTab("register")}>
+                Зарегистрироваться
+              </button>
+              <button className="btn btn--ghost auth__submit" onClick={() => setTab("login")}>
+                У меня есть аккаунт
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </Modal>
+  );
+}

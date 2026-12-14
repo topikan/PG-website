@@ -1,64 +1,66 @@
-import type { Access, Chapter, Work } from "@/data/works";
+import type { Chapter, Format, Work } from "@/data/works";
 
 export type Role = "guest" | "user" | "subscriber";
 
+// Статусы посетителя — как их называет автор
 export const roleLabel: Record<Role, string> = {
   guest: "Гость",
-  user: "Зарегистрирован",
+  user: "Посетитель",
   subscriber: "Подписчик",
 };
 
-// Полный доступ (правила из ТЗ):
-// - гость — только ознакомительное, даже у бесплатного;
-// - зарегистрированный — бесплатное целиком, платное — только ознакомительное;
-// - подписчик — всё.
-export function hasFullAccess(role: Role, access: Access): boolean {
-  if (role === "subscriber") return true;
-  if (role === "user") return access === "free";
-  return false;
-}
-
 /*
-  Ознакомительная часть — по правилам автора:
-  - большие книги: первые две главы целиком (и аудио, и текст), остальные главы закрыты;
-  - рассказы (сборники): первые 10 минут аудио и первые 5 страниц текста;
-  - видео: бесплатные серии открыты, остальные закрыты (какие бесплатные — автор решает сам).
+  Доступ задаётся отдельно для каждой главы / рассказа / серии и для каждой версии (текст, аудио, видео):
+  - guest — открыто всем, даже без регистрации;
+  - user  — откроется после бесплатной регистрации;
+  - sub   — откроется после оформления подписки;
+  - paper — только в бумажной версии (на сайте не открывается никому).
+  Ознакомительных обрезков больше нет: эпизод либо открыт целиком, либо закрыт.
 */
-export type Preview =
-  | { kind: "whole" } // глава доступна целиком как ознакомительная
-  | { kind: "part"; seconds: number; pages: number } // начало: минуты аудио и страницы текста
-  | { kind: "none" }; // без доступа не открывается
+export type Level = "guest" | "user" | "sub" | "paper";
 
-export const STORY_PREVIEW = { seconds: 10 * 60, pages: 5 };
+const rank: Record<Role, number> = { guest: 0, user: 1, subscriber: 2 };
+const need: Record<Exclude<Level, "paper">, number> = { guest: 0, user: 1, sub: 2 };
 
-export function previewOf(work: Work, chapter: Chapter): Preview {
-  const list = work.chapters || [];
-  const index = list.findIndex((c) => c.slug === chapter.slug);
-  if (work.unit === "рассказ") return { kind: "part", ...STORY_PREVIEW };
-  if (work.unit === "серия") return chapter.access === "free" ? { kind: "whole" } : { kind: "none" };
-  return index < 2 ? { kind: "whole" } : { kind: "none" };
+export function levelOf(work: Work, c: Chapter, format: Format): Level {
+  const set = c.open?.[format];
+  if (set) return set;
+  // пока автор не прислал правила книги: первые две главы открыты всем, дальше — по старой пометке книги
+  const i = (work.chapters || []).findIndex((x) => x.slug === c.slug);
+  if (i < 2) return "guest";
+  return c.access === "free" ? "user" : "sub";
 }
 
-// Что человек может открыть в главе прямо сейчас
-export function canOpen(role: Role, work: Work, chapter: Chapter): "full" | "whole-preview" | "part" | "locked" {
-  if (hasFullAccess(role, chapter.access)) return "full";
-  const p = previewOf(work, chapter);
-  if (p.kind === "whole") return "whole-preview";
-  if (p.kind === "part") return "part";
-  return "locked";
+export function isOpen(role: Role, level: Level): boolean {
+  return level !== "paper" && rank[role] >= need[level];
 }
 
-// Сколько секунд аудио можно слушать (Infinity — без ограничения, 0 — нельзя)
-export function audioLimit(role: Role, work: Work, chapter: Chapter): number {
-  const s = canOpen(role, work, chapter);
-  if (s === "full" || s === "whole-preview") return Infinity;
-  if (s === "part") return STORY_PREVIEW.seconds;
-  return 0;
+export function canOpen(role: Role, work: Work, c: Chapter, format: Format): "full" | "locked" {
+  return isOpen(role, levelOf(work, c, format)) ? "full" : "locked";
 }
 
-// Что не хватает для полного доступа
-export function needs(role: Role, access: Access): "register" | "subscribe" | null {
-  if (hasFullAccess(role, access)) return null;
-  if (role === "guest" && access === "free") return "register";
+// Сколько секунд аудио можно слушать: всё или ничего
+export function audioLimit(role: Role, work: Work, c: Chapter): number {
+  return canOpen(role, work, c, "audio") === "full" ? Infinity : 0;
+}
+
+// Чего не хватает, чтобы открыть
+export function needs(role: Role, level: Level): "register" | "subscribe" | "paper" | null {
+  if (isOpen(role, level)) return null;
+  if (level === "paper") return "paper";
+  if (role === "guest" && level === "user") return "register";
   return "subscribe";
+}
+
+// Надпись под эпизодом — слова автора
+export function accessText(role: Role, level: Level, format: Format): { text: string; kind: "open" | "register" | "subscribe" | "paper" } {
+  const n = needs(role, level);
+  if (!n)
+    return {
+      kind: "open",
+      text: format === "audio" ? "Открыт для прослушивания" : format === "text" ? "Открыт для чтения" : "Открыт для просмотра",
+    };
+  if (n === "register") return { kind: n, text: "Откроется после бесплатной регистрации на сайте" };
+  if (n === "subscribe") return { kind: n, text: "Откроется после оформления платной ежемесячной подписки" };
+  return { kind: n, text: "Можно ознакомиться только в бумажной версии сборника" };
 }

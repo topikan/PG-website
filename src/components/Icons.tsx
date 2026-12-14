@@ -247,3 +247,9 @@ export const IconUpload = ({ size, className }: P) => (
     <path d="M12 16V4M7 9l5-5 5 5M4 20h16" />
   </svg>
 );
+
+export const IconStar = ({ size = 16, className }: P) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" className={className} aria-hidden>
+    <path fill="currentColor" d="m12 2.8 2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" />
+  </svg>
+);

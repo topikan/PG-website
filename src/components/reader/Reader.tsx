@@ -8,8 +8,7 @@ import "@fontsource/pt-serif/400.css";
 import "@fontsource/pt-serif/400-italic.css";
 import "@fontsource/pt-serif/700.css";
 import type { Chapter, Work } from "@/data/works";
-import { canOpen, needs, STORY_PREVIEW } from "@/lib/access";
-import { PAGE_CHARS } from "@/lib/testText";
+import { canOpen, levelOf, needs } from "@/lib/access";
 import { useRole } from "../RoleProvider";
 import { IconChevron, IconClose, IconLock, IconMenu } from "../Icons";
 
@@ -84,41 +83,26 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
   const blocks = useMemo(() => {
     const out: Block[] = [];
     for (const [i, c] of textChapters.entries()) {
-      const state = canOpen(role, work, c);
-      const need = needs(role, c.access);
-      const cta = need === "register" ? "Зарегистрироваться бесплатно" : "Оформить подписку — 300 ₽";
-      const href = need === "register" ? `/register/?next=${encodeURIComponent(`/book/${work.slug}/read/`)}` : "/subscribe/";
+      const level = levelOf(work, c, "text");
+      const need = needs(role, level);
       out.push({ kind: "chapter", chapter: c, first: i === 0 });
-      if (state === "locked") {
+      if (need) {
+        const back = encodeURIComponent(`/book/${work.slug}/read/`);
         out.push({
           kind: "gate",
           locked: true,
-          cta,
-          href,
-          text: `Дальше книга откроется после ${need === "register" ? "бесплатной регистрации" : "оформления подписки"}. Для ознакомления открыты первые две главы.`,
+          cta: need === "register" ? "Зарегистрироваться бесплатно" : need === "subscribe" ? "Оформить подписку — 300 ₽" : "Заказать бумажную книгу",
+          href: need === "register" ? `/register/?next=${back}` : need === "subscribe" ? "/subscribe/" : `/shop/${work.slug}/`,
+          text:
+            need === "register"
+              ? "Этот эпизод откроется после бесплатной регистрации на сайте."
+              : need === "subscribe"
+                ? "Дальше — после оформления платной ежемесячной подписки."
+                : "С этим эпизодом можно ознакомиться только в бумажной версии сборника.",
         });
         break; // дальше закрыто — книга на этом останавливается
       }
-      const paras = texts[c.slug] || [];
-      let n = 0;
-      const limit = state === "part" ? STORY_PREVIEW.pages * PAGE_CHARS : Infinity;
-      let cut = false;
-      for (const p of paras) {
-        if (n >= limit) {
-          cut = true;
-          break;
-        }
-        out.push(p === "* * *" ? { kind: "break" } : { kind: "p", text: p });
-        n += p.length;
-      }
-      if (cut)
-        out.push({
-          kind: "gate",
-          locked: false,
-          cta,
-          href,
-          text: `Это первые ${STORY_PREVIEW.pages} страниц. Целиком — ${need === "register" ? "после бесплатной регистрации" : "по подписке"}.`,
-        });
+      for (const p of texts[c.slug] || []) out.push(p === "* * *" ? { kind: "break" } : { kind: "p", text: p });
     }
     return out;
   }, [textChapters, texts, role, work]);
@@ -435,7 +419,7 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
         <div className="rd__toc" role="dialog" aria-label="Оглавление">
           <ol>
             {textChapters.map((c) => {
-              const locked = canOpen(role, work, c) === "locked";
+              const locked = canOpen(role, work, c, "text") === "locked";
               const reachable = c.slug in chapterPages || mode === "scroll";
               return (
                 <li key={c.slug} className={currentChapter?.slug === c.slug ? "is-current" : ""}>

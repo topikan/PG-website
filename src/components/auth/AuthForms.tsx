@@ -110,7 +110,7 @@ function Divider() {
   );
 }
 
-export function LoginForm() {
+export function LoginForm({ onDone, onSwitch }: { onDone?: () => void; onSwitch?: () => void } = {}) {
   const { saveAccount, account } = useAccount();
   const router = useRouter();
   const next = useNext();
@@ -120,7 +120,8 @@ export function LoginForm() {
 
   const done = (via: LoginVia, extra = {}) => {
     saveAccount({ ...demoAccount(via, extra), subUntil: account?.subUntil });
-    router.push(next);
+    if (onDone) onDone();
+    else router.push(next);
   };
 
   const submit = (e: React.FormEvent) => {
@@ -154,14 +155,21 @@ export function LoginForm() {
         <button className="btn btn--red auth__submit">Войти</button>
       </form>
       <p className="auth__switch">
-        Нет аккаунта? <Link href={`/register/${next !== "/account/" ? `?next=${encodeURIComponent(next)}` : ""}`}>Зарегистрироваться</Link>
+        Нет аккаунта?{" "}
+        {onSwitch ? (
+          <button type="button" className="auth__inline" onClick={onSwitch}>
+            Зарегистрироваться
+          </button>
+        ) : (
+          <Link href={`/register/${next !== "/account/" ? `?next=${encodeURIComponent(next)}` : ""}`}>Зарегистрироваться</Link>
+        )}
       </p>
       <DemoNote />
     </div>
   );
 }
 
-export function RegisterForm() {
+export function RegisterForm({ onDone, onSwitch }: { onDone?: () => void; onSwitch?: () => void } = {}) {
   const { saveAccount, account } = useAccount();
   const router = useRouter();
   const next = useNext();
@@ -172,9 +180,10 @@ export function RegisterForm() {
   const [err, setErr] = useState<{ name?: string; email?: string; pass?: string; agree?: string }>({});
   const [sent, setSent] = useState<string | null>(null);
 
+  const go = () => (onDone ? onDone() : router.push(next));
   const social = (via: LoginVia) => {
     saveAccount(demoAccount(via));
-    router.push(next);
+    go();
   };
 
   const submit = (e: React.FormEvent) => {
@@ -206,12 +215,12 @@ export function RegisterForm() {
           className="btn btn--red"
           onClick={() => {
             if (account) saveAccount({ ...account, emailConfirmed: true });
-            router.push(next);
+            go();
           }}
         >
           Прототип: открыть письмо
         </button>
-        <button className="btn btn--ghost" onClick={() => router.push(next)}>
+        <button className="btn btn--ghost" onClick={go}>
           Подтвержу позже
         </button>
       </div>
@@ -220,8 +229,8 @@ export function RegisterForm() {
   return (
     <div className="auth">
       <ul className="auth__perks">
-        <li>Бесплатные книги, аудио и видео — целиком</li>
-        <li>Комментарии к бесплатным произведениям</li>
+        <li>Эпизоды, которые открываются после регистрации</li>
+        <li>Комментарии ко всем произведениям</li>
         <li>Место, где остановились, сохраняется</li>
         <li>Уведомления о новых главах</li>
       </ul>
@@ -254,7 +263,14 @@ export function RegisterForm() {
         <button className="btn btn--red auth__submit">Зарегистрироваться</button>
       </form>
       <p className="auth__switch">
-        Уже есть аккаунт? <Link href="/login/">Войти</Link>
+        Уже есть аккаунт?{" "}
+        {onSwitch ? (
+          <button type="button" className="auth__inline" onClick={onSwitch}>
+            Войти
+          </button>
+        ) : (
+          <Link href="/login/">Войти</Link>
+        )}
       </p>
       <DemoNote />
     </div>

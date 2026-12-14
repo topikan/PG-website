@@ -1,9 +1,9 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { getChapter, getWork, type Access } from "@/data/works";
+import { getChapter, getWork } from "@/data/works";
 import { asset } from "@/lib/asset";
-import { audioLimit } from "@/lib/access";
+import { audioLimit, levelOf, type Level } from "@/lib/access";
 import { useRole } from "../RoleProvider";
 
 /*
@@ -20,7 +20,7 @@ export interface Track {
   chapterSlug: string;
   title: string; // название главы
   subtitle: string; // книга
-  access: Access;
+  level: Level;
   cover?: string;
 }
 
@@ -200,7 +200,7 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
         chapterSlug: n.slug,
         title: `${n.label}. ${n.title}`,
         subtitle: `${w.title}${w.part ? `. ${w.part}` : ""}`,
-        access: n.access,
+        level: levelOf(w, n, "audio"),
         cover: n.cover || w.cover,
       });
   }, [track, play, role]);

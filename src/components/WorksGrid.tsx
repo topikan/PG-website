@@ -12,19 +12,18 @@ import { IconClose } from "./Icons";
   Каталог произведений на главной.
   Фильтры сочетаются между собой: формат + доступ + 18+ + серия, плюс сортировка.
   На ПК — панель над сеткой, на телефоне — кнопка «Фильтры» и шторка снизу.
-  Выбранные фильтры попадают в адрес (?format=audio&access=free...), так что ссылкой можно поделиться.
+  Выбранные фильтры попадают в адрес (?format=audio&age=safe...), так что ссылкой можно поделиться.
   Показываем порциями по 12, «Показать ещё» догружает ниже.
   Когда будет сервер, фильтры и порции будут считаться в базе.
 */
 
 type F = {
   format: "all" | Format;
-  access: "all" | "free" | "sub";
   age: "all" | "adult" | "safe";
   series: string; // "all" или название серии
   sort: "default" | "title";
 };
-const DEFAULT: F = { format: "all", access: "all", age: "all", series: "all", sort: "default" };
+const DEFAULT: F = { format: "all", age: "all", series: "all", sort: "default" };
 
 const OPTIONS = {
   format: [
@@ -32,11 +31,6 @@ const OPTIONS = {
     ["audio", "Аудио"],
     ["text", "Текст"],
     ["video", "Видео"],
-  ],
-  access: [
-    ["all", "Все"],
-    ["free", "Бесплатно"],
-    ["sub", "По подписке"],
   ],
   age: [
     ["all", "Все"],
@@ -49,7 +43,7 @@ const OPTIONS = {
   ],
 } as const;
 
-const GROUP_LABEL = { format: "Формат", access: "Доступ", age: "Возраст", series: "Серия", sort: "Порядок" };
+const GROUP_LABEL = { format: "Формат", age: "Возраст", series: "Серия", sort: "Порядок" };
 const seriesList = Array.from(new Set(works.map((w) => w.series).filter(Boolean))) as string[];
 
 function readUrl(): F {
@@ -62,7 +56,6 @@ function readUrl(): F {
     const s = q.get("series");
     return {
       format: pick("format") as F["format"],
-      access: pick("access") as F["access"],
       age: pick("age") as F["age"],
       sort: pick("sort") as F["sort"],
       series: s && seriesList.includes(s) ? s : "all",
@@ -83,7 +76,7 @@ function writeUrl(f: F) {
   } catch {}
 }
 
-function Segmented<K extends "format" | "access" | "age" | "sort">({
+function Segmented<K extends "format" | "age" | "sort">({
   k,
   value,
   onChange,
@@ -141,7 +134,6 @@ export default function WorksGrid({ title = "Произведения", pageSize
       (w) =>
         (adult !== "hide" || !w.adult) &&
         (f.format === "all" || workFormats(w).includes(f.format)) &&
-        (f.access === "all" || w.access === f.access) &&
         (f.age === "all" || (f.age === "adult" ? !!w.adult : !w.adult)) &&
         (f.series === "all" || w.series === f.series),
     );
@@ -157,14 +149,13 @@ export default function WorksGrid({ title = "Произведения", pageSize
       const label =
         k === "series"
           ? f.series
-          : (OPTIONS[k as "format" | "access" | "age"] as readonly (readonly string[])[]).find((o) => o[0] === f[k])?.[1];
+          : (OPTIONS[k as "format" | "age"] as readonly (readonly string[])[]).find((o) => o[0] === f[k])?.[1];
       return { k, label: `${GROUP_LABEL[k]}: ${label}` };
     });
 
   const controls = (
     <>
       <Segmented k="format" value={f.format} onChange={(v) => set({ format: v as F["format"] })} />
-      <Segmented k="access" value={f.access} onChange={(v) => set({ access: v as F["access"] })} />
       <Segmented k="age" value={f.age} onChange={(v) => set({ age: v as F["age"] })} />
       <label className="fgroup">
         <span className="fgroup__label">{GROUP_LABEL.series}</span>

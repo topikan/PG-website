@@ -10,14 +10,6 @@ const formatIcon = {
 };
 const formatText = { audio: "Аудио", text: "Текст", video: "Видео" };
 
-export function Badge({ access }: { access: Work["access"] }) {
-  return access === "free" ? (
-    <span className="badge badge--free">Бесплатно</span>
-  ) : (
-    <span className="badge badge--sub">По подписке</span>
-  );
-}
-
 // Обложка: настоящая (WebP 600 или 1200 px), а пока её нет — заглушка в стиле сайта
 export function Cover({ work, large = false }: { work: Work; large?: boolean }) {
   if (work.cover) {
@@ -51,10 +43,11 @@ export default function WorkCard({ work }: { work: Work }) {
     <Link href={`/book/${work.slug}/`} className={`card ${work.adult ? "card--adult" : ""}`}>
       <div className="card__cover">
         <Cover work={work} />
-        <div className="card__badges">
-          <Badge access={work.access} />
-          {work.adult && <span className="badge badge--adult">18+</span>}
-        </div>
+        {work.adult && (
+          <div className="card__badges">
+            <span className="badge badge--adult">18+</span>
+          </div>
+        )}
       </div>
       {/* элементы карточки выровнены по строкам общей сетки: заголовки, описания и форматы на одной высоте */}
       <h3 className="card__title">

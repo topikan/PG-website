@@ -50,7 +50,7 @@ function useContinue(): Cont[] {
               work: w,
               kind: "audio",
               label: `${c.label}. ${c.title}`,
-              href: `/book/${w.slug}/${c.slug}/?format=audio`,
+              href: `/book/${w.slug}/?format=audio`,
             });
         }
         if (key.startsWith("pg-book:")) {
@@ -143,7 +143,7 @@ function CabinetView({
             <div>
               <div className="cab__name">{account.name}</div>
               <div className={`cab__status ${sub ? "is-sub" : ""}`}>
-                {sub ? "Подписчик" : "Бесплатный аккаунт"}
+                {sub ? "Подписчик" : "Посетитель"}
               </div>
             </div>
           </div>
@@ -350,7 +350,7 @@ function SubBlock({ account, sub }: { account: Account; sub: boolean }) {
         <div className="subcard">
           <div>
             <div className="subcard__state">{expired ? `Закончилась ${date(account.subUntil!)}` : "Подписки нет"}</div>
-            <p>{rub(PRICE)} в месяц — все книги, аудио и видео целиком, комментарии везде и отметка подписчика у аватара.</p>
+            <p>{rub(PRICE)} в месяц — все книги, аудио и видео целиком и звезда подписчика у аватара.</p>
           </div>
           <Link href="/subscribe/" className="btn btn--red">
             {expired ? "Продлить" : "Оформить"}

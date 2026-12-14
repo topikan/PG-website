@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Placeholder } from "@/components/Blocks";
+import Faq from "@/components/faq/Faq";
 
-export const metadata: Metadata = { title: "FAQ" };
+export const metadata: Metadata = { title: "Вопросы и ответы" };
 
 export default function FaqPage() {
-  return <Placeholder title="FAQ" stage="Этап 9" />;
+  return <Faq />;
 }

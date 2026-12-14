@@ -47,7 +47,7 @@ export default function MiniPlayer() {
         />
       </div>
       <div className="container player__row">
-        <Link href={`/book/${t.workSlug}/${t.chapterSlug}/`} className="player__info">
+        <Link href={`/book/${t.workSlug}/?format=audio`} className="player__info">
           {t.cover ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={asset(`${t.cover}-600.webp`)} alt="" className="player__cover" />
@@ -107,8 +107,8 @@ export default function MiniPlayer() {
       {p.previewEnded && (
         <div className="player__gate">
           <span>Ознакомительный фрагмент закончился.</span>
-          {needs(role, t.access) === "register" ? (
-            <Link href={`/register/?next=${encodeURIComponent(`/book/${t.workSlug}/${t.chapterSlug}/`)}`} className="btn btn--red btn--sm">
+          {needs(role, t.level) === "register" ? (
+            <Link href={`/register/?next=${encodeURIComponent(`/book/${t.workSlug}/`)}`} className="btn btn--red btn--sm">
               Зарегистрироваться бесплатно
             </Link>
           ) : (

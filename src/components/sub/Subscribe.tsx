@@ -44,8 +44,7 @@ export default function Subscribe() {
           </h1>
           <ul className="subhero__perks">
             <li>Все книги, аудиофильмы и видео целиком — уже вышедшие и новые</li>
-            <li>Комментарии ко всем произведениям</li>
-            <li>Отметка подписчика у аватара</li>
+            <li>Звезда подписчика у аватара в комментариях</li>
             <li>Без автосписаний: платите переводом, когда удобно. За 3 дня до конца напомним</li>
           </ul>
         </div>
@@ -111,20 +110,20 @@ export default function Subscribe() {
 
 function Compare() {
   const rows: [string, string, string, string][] = [
-    ["Ознакомительные фрагменты", "✓", "✓", "✓"],
-    ["Бесплатные произведения целиком", "—", "✓", "✓"],
-    ["Платные произведения целиком", "—", "—", "✓"],
-    ["Комментарии", "—", "к бесплатным", "ко всем"],
-    ["Отметка подписчика", "—", "—", "✓"],
+    ["Открытые эпизоды", "✓", "✓", "✓"],
+    ["Эпизоды после регистрации", "—", "✓", "✓"],
+    ["Эпизоды по подписке", "—", "—", "✓"],
+    ["Комментарии", "—", "✓", "✓"],
+    ["Звезда подписчика", "—", "—", "✓"],
   ];
   return (
     <div className="compare" role="table" aria-label="Что даёт подписка">
       <div className="compare__row compare__row--head" role="row">
         <span role="columnheader" />
         <span role="columnheader">Гость</span>
-        <span role="columnheader">Регистрация</span>
+        <span role="columnheader">Посетитель</span>
         <span role="columnheader" className="is-sub">
-          Подписка
+          Подписчик
         </span>
       </div>
       {rows.map((r) => (

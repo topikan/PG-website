@@ -1,7 +1,7 @@
 import type { Account } from "../RoleProvider";
-import { IconCheck } from "../Icons";
+import { IconStar } from "../Icons";
 
-// Кружок с первой буквой имени. У подписчика — красная обводка и галочка
+// Кружок с фото или первой буквой имени. У подписчика — красная обводка и звезда
 // (та же отметка будет в комментариях).
 export default function Avatar({ account, sub, size = 36 }: { account: Account; sub?: boolean; size?: number }) {
   const tick = Math.round(Math.max(16, size * 0.36));
@@ -19,13 +19,13 @@ export default function Avatar({ account, sub, size = 36 }: { account: Account; 
         letter
       )}
       {sub && (
-        // на маленьком аватаре (в шапке) галочка не меньше 16 px, иначе её не видно
+        // на маленьком аватаре (в шапке) звезда не меньше 16 px, иначе её не видно
         <span
           className="avatar__tick"
           title="Подписчик"
           style={{ width: tick, height: tick, borderWidth: size < 40 ? 1.5 : 2, right: -tick * 0.3, bottom: -tick * 0.3 }}
         >
-          <IconCheck size={Math.round(tick * 0.72)} />
+          <IconStar size={Math.round(tick * 0.78)} />
         </span>
       )}
     </span>
