@@ -3,6 +3,19 @@
 export type Format = "audio" | "text" | "video";
 export type Access = "free" | "sub";
 
+// Глава большой книги, рассказ сборника или серия сериала — у каждой своя страница
+export interface Chapter {
+  slug: string; // glava-1, epilog, seriya-1
+  label: string; // «Глава 1», «Эпизод II», «Эпилог», «Серия 1»
+  title: string;
+  annotation: string;
+  duration?: string; // «1:35:31»
+  formats: Format[];
+  access: Access;
+  adult?: boolean;
+  cover?: string; // своя обложка главы; если нет — берётся обложка книги
+}
+
 export interface Work {
   slug: string;
   title: string;
@@ -17,6 +30,9 @@ export interface Work {
   authors?: string; // соавторы, если есть
   bannerPos?: string; // какую часть обложки показывать в баннере (CSS object-position)
   tint: string; // цвет заглушки обложки
+  annotation?: string; // аннотация на странице книги
+  unit?: string; // как называются части: «глава», «рассказ», «серия», «эпизод»
+  chapters?: Chapter[];
 }
 
 export const works: Work[] = [
@@ -152,6 +168,91 @@ export const works: Work[] = [
     tint: "#1a2a2a",
   },
 ];
+
+// ---- Главы (тестовые аннотации; названия и длительности глав — с YouTube-канала автора) ----
+
+const ANNOT = "Аннотация главы появится позже. Здесь будет короткое описание без спойлеров.";
+
+function ch(
+  n: number | string,
+  title: string,
+  duration: string,
+  access: Access,
+  opts: Partial<Chapter> = {},
+): Chapter {
+  const isNum = typeof n === "number";
+  return {
+    slug: isNum ? `glava-${n}` : String(n),
+    label: isNum ? `Глава ${n}` : "Эпилог",
+    title,
+    annotation: ANNOT,
+    duration,
+    formats: ["audio"],
+    access,
+    ...opts,
+  };
+}
+
+const chaptersBySlug: Record<string, Chapter[]> = {
+  // По правилу автора: у больших книг первые две главы бесплатно, остальные по подписке
+  "poslednie-vremena-1": [
+    ch(1, "Не друг, не враг, не трус", "1:35:31", "free"),
+    ch(2, "Затишье перед бурей", "1:14:46", "free"),
+    ch(3, "Свои среди чужих", "1:17:22", "sub"),
+    ch(4, "Чужие среди своих", "1:19:07", "sub"),
+    ch(5, "Любой ценой", "1:20:30", "sub"),
+    ch(6, "Беда не приходит одна", "1:21:15", "sub"),
+    ch(7, "Слишком много крови", "1:30:40", "sub"),
+    ch(8, "Никто не умрёт", "1:37:03", "sub"),
+    ch(9, "Пока гибнет мир", "1:11:12", "sub"),
+    ch(10, "Мой дом — моя крепость", "1:20:49", "sub"),
+    ch(11, "За всё приходится платить", "1:21:42", "sub"),
+    ch(12, "Это только начало", "1:26:54", "sub"),
+    ch("epilog", "Эпилог", "20:13", "sub"),
+  ],
+  "poslednie-vremena-2": [
+    ch(1, "Не друг, не враг, не брат", "1:21:52", "free"),
+    ch(2, "Серый человек", "1:20:00", "free"),
+  ],
+  "lyudi-nelyudi-3": [
+    { ...ch(1, "Эпизод I", "1:20:00", "free"), slug: "epizod-1", label: "Эпизод I", title: "Название появится позже" },
+    { ...ch(2, "Это всё, что у нас осталось", "1:32:19", "sub"), slug: "epizod-2", label: "Эпизод II" },
+    { ...ch(3, "Глубина", "1:19:49", "sub"), slug: "epizod-3", label: "Эпизод III" },
+  ],
+  "igry-bogov": [
+    { ...ch(1, "Название появится позже", "1:10:00", "free"), formats: ["audio", "text"] },
+    { ...ch(2, "Первый наставник", "1:15:05", "free"), formats: ["audio", "text"] },
+    { ...ch(3, "Название появится позже", "1:12:00", "sub"), formats: ["audio", "text"] },
+  ],
+  // Сборник рассказов: у каждого рассказа своя страница
+  "istorii-so-vkusom": [
+    { ...ch(1, "История со вкусом реальности", "4:36", "free"), slug: "vkus-realnosti", label: "Рассказ" },
+    { ...ch(2, "История со вкусом культуры", "9:00", "free"), slug: "vkus-kultury", label: "Рассказ" },
+  ],
+  "ya-svoboden": [1, 2, 3, 4, 5].map((n) => ({
+    slug: `seriya-${n}`,
+    label: `Серия ${n}`,
+    title: "Название появится позже",
+    annotation: ANNOT,
+    duration: "0:12",
+    formats: ["video"] as Format[],
+    access: (n <= 2 ? "free" : "sub") as Access, // две первые серии бесплатно
+  })),
+};
+
+// Для книг без списка глав — несколько тестовых глав, чтобы было что показать
+for (const w of works) {
+  w.chapters =
+    chaptersBySlug[w.slug] ??
+    [1, 2, 3, 4].map((n) => ({
+      ...ch(n, "Название появится позже", "1:00:00", n <= 2 ? "free" : "sub"),
+      formats: w.formats,
+    }));
+  w.unit = w.slug === "ya-svoboden" ? "серия" : w.slug === "istorii-so-vkusom" ? "рассказ" : "глава";
+}
+
+export const getWork = (slug: string) => works.find((w) => w.slug === slug);
+export const getChapter = (w: Work, slug: string) => w.chapters?.find((c) => c.slug === slug);
 
 export const slides = [
   {

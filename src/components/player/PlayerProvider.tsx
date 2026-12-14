@@ -1,0 +1,225 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { getWork, type Access } from "@/data/works";
+import { asset } from "@/lib/asset";
+import { hasFullAccess, PREVIEW_SECONDS } from "@/lib/access";
+import { useRole } from "../RoleProvider";
+
+/*
+  Общий аудиоплеер сайта. Живёт в общем каркасе страницы, поэтому звук
+  не обрывается при переходах между страницами. Умеет:
+  - ознакомительный фрагмент для тех, у кого нет полного доступа;
+  - запоминать, где человек остановился в каждой главе;
+  - управление с экрана блокировки телефона и с клавиш мультимедиа (Media Session).
+  В прототипе у всех глав один тестовый звук.
+*/
+
+export interface Track {
+  workSlug: string;
+  chapterSlug: string;
+  title: string; // название главы
+  subtitle: string; // книга
+  access: Access;
+  cover?: string;
+}
+
+interface PlayerState {
+  track: Track | null;
+  playing: boolean;
+  time: number;
+  duration: number;
+  rate: number;
+  full: boolean; // есть ли полный доступ к текущей главе
+  previewEnded: boolean;
+  play: (t: Track) => void;
+  toggle: () => void;
+  seek: (s: number) => void;
+  skip: (d: number) => void;
+  cycleRate: () => void;
+  next: () => void;
+  close: () => void;
+}
+
+const Ctx = createContext<PlayerState | null>(null);
+export const usePlayer = () => useContext(Ctx)!;
+
+const TEST_SRC = "/media/test-audio.mp3";
+const RATES = [1, 1.25, 1.5, 1.75, 2, 0.75];
+const posKey = (t: Track) => `pg-pos:${t.workSlug}/${t.chapterSlug}`;
+
+export default function PlayerProvider({ children }: { children: React.ReactNode }) {
+  const { role } = useRole();
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const [track, setTrack] = useState<Track | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [rate, setRate] = useState(1);
+  const [previewEnded, setPreviewEnded] = useState(false);
+
+  const full = track ? hasFullAccess(role, track.access) : false;
+  const limit = full ? Infinity : PREVIEW_SECONDS;
+
+  // один <audio> на весь сайт
+  useEffect(() => {
+    const a = new Audio();
+    a.preload = "metadata";
+    audio.current = a;
+    const onTime = () => setTime(a.currentTime);
+    const onMeta = () => setDuration(a.duration || 0);
+    const onPlay = () => setPlaying(true);
+    const onPause = () => setPlaying(false);
+    a.addEventListener("timeupdate", onTime);
+    a.addEventListener("loadedmetadata", onMeta);
+    a.addEventListener("play", onPlay);
+    a.addEventListener("pause", onPause);
+    return () => {
+      a.pause();
+      a.removeEventListener("timeupdate", onTime);
+      a.removeEventListener("loadedmetadata", onMeta);
+      a.removeEventListener("play", onPlay);
+      a.removeEventListener("pause", onPause);
+    };
+  }, []);
+
+  // конец ознакомительного фрагмента
+  useEffect(() => {
+    const a = audio.current;
+    if (!a || !track) return;
+    if (time >= limit) {
+      a.pause(); // просто останавливаем на границе фрагмента, без перемотки
+      setPreviewEnded(true);
+    }
+  }, [time, limit, track]);
+
+  // если доступ появился (например, оформили подписку) — снимаем ограничение
+  useEffect(() => {
+    if (full) setPreviewEnded(false);
+  }, [full]);
+
+  // запоминаем место, где остановились
+  useEffect(() => {
+    if (!track || !full) return;
+    const id = setInterval(() => {
+      try {
+        if (audio.current) localStorage.setItem(posKey(track), String(Math.floor(audio.current.currentTime)));
+      } catch {}
+    }, 4000);
+    return () => clearInterval(id);
+  }, [track, full]);
+
+  const play = useCallback(
+    (t: Track) => {
+      const a = audio.current;
+      if (!a) return;
+      const same = track && track.workSlug === t.workSlug && track.chapterSlug === t.chapterSlug;
+      if (same) {
+        if (!previewEnded) a.play().catch(() => {});
+        return;
+      }
+      setTrack(t);
+      setPreviewEnded(false);
+      a.src = asset(TEST_SRC);
+      a.playbackRate = rate;
+      let start = 0;
+      try {
+        start = Number(localStorage.getItem(posKey(t)) || 0);
+      } catch {}
+      a.currentTime = hasFullAccess(role, t.access) ? start : 0;
+      a.play().catch(() => {});
+    },
+    [track, previewEnded, rate, role],
+  );
+
+  const toggle = useCallback(() => {
+    const a = audio.current;
+    if (!a || !track) return;
+    if (a.paused) {
+      if (previewEnded) return;
+      a.play().catch(() => {});
+    } else a.pause();
+  }, [track, previewEnded]);
+
+  const seek = useCallback(
+    (s: number) => {
+      const a = audio.current;
+      if (!a) return;
+      const max = Math.min(limit, a.duration || limit);
+      a.currentTime = Math.max(0, Math.min(s, max));
+      if (s < limit) setPreviewEnded(false);
+    },
+    [limit],
+  );
+
+  const skip = useCallback((d: number) => seek((audio.current?.currentTime || 0) + d), [seek]);
+
+  const cycleRate = useCallback(() => {
+    const r = RATES[(RATES.indexOf(rate) + 1) % RATES.length];
+    setRate(r);
+    if (audio.current) audio.current.playbackRate = r;
+  }, [rate]);
+
+  const next = useCallback(() => {
+    if (!track) return;
+    const w = getWork(track.workSlug);
+    const list = w?.chapters?.filter((c) => c.formats.includes("audio")) || [];
+    const i = list.findIndex((c) => c.slug === track.chapterSlug);
+    const n = list[i + 1];
+    if (w && n)
+      play({
+        workSlug: w.slug,
+        chapterSlug: n.slug,
+        title: `${n.label}. ${n.title}`,
+        subtitle: `${w.title}${w.part ? `. ${w.part}` : ""}`,
+        access: n.access,
+        cover: n.cover || w.cover,
+      });
+  }, [track, play]);
+
+  const close = useCallback(() => {
+    audio.current?.pause();
+    setTrack(null);
+  }, []);
+
+  // следующая глава после окончания
+  useEffect(() => {
+    const a = audio.current;
+    if (!a) return;
+    const onEnd = () => full && next();
+    a.addEventListener("ended", onEnd);
+    return () => a.removeEventListener("ended", onEnd);
+  }, [next, full]);
+
+  // экран блокировки и клавиши мультимедиа
+  useEffect(() => {
+    if (!("mediaSession" in navigator) || !track) return;
+    const ms = navigator.mediaSession;
+    ms.metadata = new MediaMetadata({
+      title: track.title,
+      artist: "Паль Городенский",
+      album: track.subtitle,
+      artwork: track.cover
+        ? [
+            { src: asset(`${track.cover}-600.webp`), sizes: "600x900", type: "image/webp" },
+            { src: asset(`${track.cover}-1200.webp`), sizes: "1200x1800", type: "image/webp" },
+          ]
+        : [{ src: asset("/icons/icon-512.png"), sizes: "512x512", type: "image/png" }],
+    });
+    ms.setActionHandler("play", () => toggle());
+    ms.setActionHandler("pause", () => toggle());
+    ms.setActionHandler("seekbackward", () => skip(-15));
+    ms.setActionHandler("seekforward", () => skip(15));
+    ms.setActionHandler("nexttrack", () => next());
+    try {
+      ms.setActionHandler("seekto", (d) => d.seekTime != null && seek(d.seekTime));
+    } catch {}
+  }, [track, toggle, skip, next, seek]);
+
+  const value = useMemo(
+    () => ({ track, playing, time, duration, rate, full, previewEnded, play, toggle, seek, skip, cycleRate, next, close }),
+    [track, playing, time, duration, rate, full, previewEnded, play, toggle, seek, skip, cycleRate, next, close],
+  );
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}

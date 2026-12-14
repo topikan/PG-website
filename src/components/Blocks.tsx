@@ -45,7 +45,25 @@ export function SubscribeBanner() {
 }
 
 // Заглушка для разделов, которые будут готовы на следующих этапах
-export function Placeholder({ title, stage, children }: { title: string; stage: string; children?: React.ReactNode }) {
+export function Placeholder({
+  title,
+  stage,
+  children,
+  inline,
+}: {
+  title: string;
+  stage: string;
+  children?: React.ReactNode;
+  inline?: boolean;
+}) {
+  // inline — небольшой блок внутри страницы, без заголовка и кнопки «На главную»
+  if (inline)
+    return (
+      <div className="placeholder">
+        <div className="placeholder__stage">{stage}</div>
+        {children}
+      </div>
+    );
   return (
     <div className="container page">
       <h1 className="page__title">{title}</h1>

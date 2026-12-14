@@ -5,7 +5,7 @@ import { AdBanner, SubscribeBanner } from "@/components/Blocks";
 export default function Home() {
   return (
     <div className="container">
-      <WorksGrid />
+      <WorksGrid homeLimit={12} />
 
       {/* Рекламные баннеры (управляются из админки; скрытые не показываются) */}
       <AdBanner

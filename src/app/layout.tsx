@@ -9,6 +9,9 @@ import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Smoke from "@/components/Smoke";
+import RoleProvider, { RoleSwitcher } from "@/components/RoleProvider";
+import PlayerProvider from "@/components/player/PlayerProvider";
+import MiniPlayer from "@/components/player/MiniPlayer";
 import { asset } from "@/lib/asset";
 
 export const metadata: Metadata = {
@@ -35,10 +38,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ru">
       <body>
-        <Smoke />
-        <Header />
-        <main className="main">{children}</main>
-        <Footer />
+        <RoleProvider>
+          <PlayerProvider>
+            <Smoke />
+            <Header />
+            <main className="main">{children}</main>
+            <Footer />
+            {/* плеер живёт в общем каркасе — звук не прерывается при переходах */}
+            <MiniPlayer />
+            <RoleSwitcher />
+          </PlayerProvider>
+        </RoleProvider>
       </body>
     </html>
   );

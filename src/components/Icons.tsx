@@ -98,3 +98,44 @@ export const IconBoosty = ({ size = 22 }: P) => (
     />
   </svg>
 );
+
+export const IconPause = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none" />
+    <rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none" />
+  </svg>
+);
+
+export const IconBack15 = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <path d="M4 12a8 8 0 1 0 2.3-5.7" />
+    <path d="M4 4v4h4" />
+    <text x="12" y="15.5" textAnchor="middle" fontSize="7.5" fill="currentColor" stroke="none" fontFamily="Arial" fontWeight="700">
+      15
+    </text>
+  </svg>
+);
+
+export const IconFwd15 = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <path d="M20 12a8 8 0 1 1-2.3-5.7" />
+    <path d="M20 4v4h-4" />
+    <text x="12" y="15.5" textAnchor="middle" fontSize="7.5" fill="currentColor" stroke="none" fontFamily="Arial" fontWeight="700">
+      15
+    </text>
+  </svg>
+);
+
+export const IconNext = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <path d="M6 5v14l10-7z" fill="currentColor" stroke="none" />
+    <path d="M18 5v14" />
+  </svg>
+);
+
+export const IconLock = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <rect x="5" y="11" width="14" height="10" rx="2" />
+    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  </svg>
+);
