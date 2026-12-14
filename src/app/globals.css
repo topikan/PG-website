@@ -1853,6 +1853,21 @@ body.has-player {
   outline: none;
   box-shadow: 0 0 0 3px rgba(209, 26, 26, 0.35);
 }
+.rd__undo {
+  position: absolute;
+  left: 50%;
+  bottom: 62px;
+  transform: translateX(-50%);
+  z-index: 6;
+  padding: 10px 18px;
+  background: var(--r-bar);
+  color: var(--r-text);
+  border: 1px solid var(--red);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  font-size: 14px;
+  white-space: nowrap;
+  animation: fadeIn 0.2s ease;
+}
 .rd__bar {
   flex: 1;
   height: 4px;

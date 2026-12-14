@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useRouter } from "next/navigation";
 import "@fontsource/pt-serif/400.css";
 import "@fontsource/pt-serif/400-italic.css";
 import "@fontsource/pt-serif/700.css";
@@ -54,6 +55,9 @@ function loadPrefs() {
 
 export default function Reader({ work, texts }: { work: Work; texts: Record<string, string[]> }) {
   const { role } = useRole();
+  const router = useRouter();
+  const [closing, setClosing] = useState(false);
+  const [undo, setUndo] = useState<number | null>(null); // страница, куда можно вернуться после прыжка
   const [size, setSize] = useState(20);
   const [theme, setTheme] = useState<Theme>("dark");
   const [mode, setMode] = useState<Mode>("pages");
@@ -134,6 +138,27 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
       document.body.style.overflow = "";
     };
   }, []);
+
+  // страницу книги загружаем заранее — тогда закрытие мгновенное даже на медленном интернете
+  useEffect(() => {
+    router.prefetch(`/book/${work.slug}/`);
+  }, [router, work.slug]);
+
+  const close = () => {
+    setClosing(true); // читалка исчезает сразу, не дожидаясь загрузки страницы
+    document.body.style.overflow = "";
+    const fromSite = document.referrer.startsWith(window.location.origin) && window.history.length > 1;
+    if (fromSite) router.back();
+    else router.push(`/book/${work.slug}/`);
+  };
+
+  // прыжок по оглавлению или ползунку — с возможностью вернуться
+  const jump = (p: number) => {
+    if (Math.abs(p - pageRef.current) > 1) {
+      setUndo(pageRef.current);
+    }
+    go(p);
+  };
 
   const savePrefs = (next: Partial<{ size: number; theme: Theme; mode: Mode }>) => {
     try {
@@ -287,6 +312,13 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
 
   const go = useCallback((p: number) => setPage(Math.min(pagesRef.current - 1, Math.max(0, p))), []);
 
+  // подсказка «Вернуться» живёт 12 секунд
+  useEffect(() => {
+    if (undo === null) return;
+    const t = setTimeout(() => setUndo(null), 12000);
+    return () => clearTimeout(t);
+  }, [undo]);
+
   // клавиши
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -328,7 +360,7 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
 
   const toChapter = (slug: string) => {
     setToc(false);
-    if (mode === "pages") go(chapterPages[slug] ?? 0);
+    if (mode === "pages") jump(chapterPages[slug] ?? 0);
     else document.getElementById(`rd-${slug}`)?.scrollIntoView({ behavior: "smooth" });
   };
 
@@ -336,13 +368,13 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
   const progress = mode === "pages" ? (pages > 1 ? page / (pages - 1) : 1) : scrollFrac;
 
   // читалка выносится прямо в body — поверх шапки, меню и плеера
-  if (!ready) return null;
+  if (!ready || closing) return null;
   return createPortal(
     <div className={`rd rd--${theme} rd--${mode}`} style={{ ["--rd-size" as string]: `${size}px` }}>
       <div className="rd__top">
-        <Link href={`/book/${work.slug}/`} className="rd__iconbtn" aria-label="Закрыть читалку">
+        <button className="rd__iconbtn" onClick={close} aria-label="Закрыть читалку">
           <IconClose size={20} />
-        </Link>
+        </button>
         <div className="rd__title">
           <span>{bookName}</span>
           <small>{currentChapter ? `${currentChapter.label}. ${currentChapter.title}` : "Чтение"}</small>
@@ -527,6 +559,18 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
         )}
       </div>
 
+      {undo !== null && mode === "pages" && (
+        <button
+          className="rd__undo"
+          onClick={() => {
+            go(undo);
+            setUndo(null);
+          }}
+        >
+          ← Вернуться на стр. {undo + 1}
+        </button>
+      )}
+
       <div className="rd__bottom">
         {mode === "pages" ? (
           <>
@@ -535,7 +579,7 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
               min={0}
               max={Math.max(0, pages - 1)}
               value={page}
-              onChange={(e) => go(Number(e.target.value))}
+              onChange={(e) => jump(Number(e.target.value))}
               aria-label="Страница"
               style={{ ["--rd-pos" as string]: `${progress * 100}%` }}
             />

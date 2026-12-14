@@ -144,6 +144,9 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
       }
       setTrack(t);
       setPreviewEnded(false);
+      try {
+        localStorage.setItem(`pg-last:${t.workSlug}`, t.chapterSlug); // для кнопки «Продолжить слушать»
+      } catch {}
       a.src = asset(TEST_SRC);
       a.playbackRate = rate;
       let start = 0;
