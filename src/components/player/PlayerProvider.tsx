@@ -136,6 +136,7 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
       try {
         start = Number(localStorage.getItem(posKey(t)) || 0);
       } catch {}
+      if (!Number.isFinite(start) || start < 0) start = 0; // испорченное сохранение не ломает плеер
       a.currentTime = limitFor(t) === Infinity ? start : 0;
       a.play().catch(() => {});
     },

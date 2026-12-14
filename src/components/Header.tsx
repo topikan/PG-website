@@ -22,6 +22,10 @@ export default function Header() {
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
   }, [open]);
   useEffect(() => {
     const el = sentinel.current;
@@ -102,7 +106,8 @@ export default function Header() {
       </nav>
 
       {/* Мобильное меню-шторка */}
-      <div className={`drawer ${open ? "is-open" : ""}`} aria-hidden={!open}>
+      {/* закрытое меню недоступно с клавиатуры и для экранных читалок (inert) */}
+      <div className={`drawer ${open ? "is-open" : ""}`} aria-hidden={!open} inert={!open}>
         <div className="drawer__backdrop" onClick={() => setOpen(false)} />
         <div className="drawer__panel" role="dialog" aria-label="Меню">
           <div className="drawer__top">

@@ -527,7 +527,17 @@ function startSmoke(canvas: HTMLCanvasElement, image: HTMLImageElement, mobile: 
   };
   document.addEventListener("visibilitychange", onVis);
 
+  // видеокарта может «отобрать» WebGL (сон ноутбука, перегрузка) — тогда просто остаётся статичный фон
+  const onLost = (e: Event) => {
+    e.preventDefault();
+    running = false;
+    cancelAnimationFrame(raf);
+    canvas.classList.remove("is-on");
+  };
+  canvas.addEventListener("webglcontextlost", onLost);
+
   return () => {
+    canvas.removeEventListener("webglcontextlost", onLost);
     running = false;
     cancelAnimationFrame(raf);
     window.removeEventListener("pointermove", onMove);

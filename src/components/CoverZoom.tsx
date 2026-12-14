@@ -29,7 +29,7 @@ export default function CoverZoom({ work }: { work: Work }) {
       {open &&
         createPortal(
         <div className="lightbox" role="dialog" aria-label={`Обложка: ${work.title}`} onClick={() => setOpen(false)}>
-          <button className="icon-btn lightbox__close" aria-label="Закрыть" onClick={() => setOpen(false)}>
+          <button className="icon-btn lightbox__close" aria-label="Закрыть" onClick={() => setOpen(false)} autoFocus>
             <IconClose size={28} />
           </button>
           <div className="lightbox__img">

@@ -32,6 +32,8 @@ body {
   display: flex;
   flex-direction: column;
   -webkit-font-smoothing: antialiased;
+  /* очень длинные слова без пробелов переносятся, а не ломают вёрстку */
+  overflow-wrap: anywhere;
 }
 
 a {
@@ -333,6 +335,11 @@ body::before {
   font-weight: 600;
   font-size: clamp(26px, 3vw, 46px);
   text-wrap: balance; /* строки названия примерно одинаковой длины */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
   line-height: 1.05;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -660,7 +667,7 @@ body::before {
 /* ===== Карточки произведений (как на макете автора) ===== */
 .grid {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   column-gap: 20px;
   row-gap: 0;
 }
@@ -714,6 +721,22 @@ body::before {
 }
 .card__part {
   display: block;
+}
+/* в карточке заголовок — не больше 3 строк, описание — не больше 3 строк */
+.card__title,
+.card__short {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+.cover__title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
 }
 .card__short {
   margin: 0;
@@ -890,7 +913,7 @@ body::before {
 }
 .book {
   display: grid;
-  grid-template-columns: 300px 1fr;
+  grid-template-columns: 300px minmax(0, 1fr);
   grid-template-areas:
     "cover head"
     "cover body";
@@ -1033,7 +1056,7 @@ body::before {
 }
 .chapters__item {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 16px;
   padding: 12px 14px;
@@ -1416,7 +1439,7 @@ body.has-player {
 .demo-role {
   position: fixed;
   right: 0;
-  top: 50%;
+  top: 68%;
   transform: translateY(-50%);
   z-index: 70;
   font-size: 13px;
@@ -1527,7 +1550,7 @@ body.has-player {
 /* ===== Адаптив ===== */
 @media (max-width: 1240px) {
   .grid {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .navbar__links a,
   .footer__nav a {
@@ -1578,17 +1601,17 @@ body.has-player {
     background: rgba(8, 8, 8, 0.9);
   }
   .grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .book {
-    grid-template-columns: 200px 1fr;
+    grid-template-columns: 200px minmax(0, 1fr);
     column-gap: 24px;
   }
 }
 
 @media (max-width: 640px) {
   .chapters__item {
-    grid-template-columns: auto 1fr;
+    grid-template-columns: auto minmax(0, 1fr);
     gap: 6px 12px;
     padding: 10px 10px;
   }
@@ -1615,6 +1638,7 @@ body.has-player {
   }
   .pager__link {
     max-width: none;
+    width: 100%;
   }
   .player__row {
     grid-template-columns: 1fr auto auto;
@@ -1662,7 +1686,7 @@ body.has-player {
     font-size: 12px;
   }
   .grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 12px;
   }
   .card {
@@ -1694,7 +1718,7 @@ body.has-player {
   }
   /* страница книги: обложка небольшая слева, название рядом, остальное ниже */
   .book {
-    grid-template-columns: 112px 1fr;
+    grid-template-columns: 112px minmax(0, 1fr);
     grid-template-areas:
       "cover head"
       "body body";
@@ -1742,6 +1766,26 @@ body.has-player {
   .footer__legal {
     justify-content: center;
     gap: 6px 16px;
+  }
+}
+
+@media (max-width: 380px) {
+  .top__stats {
+    gap: 8px;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+  }
+  .top__stats b {
+    font-size: 14px;
+  }
+  .chapters__meta {
+    flex-wrap: wrap;
+    white-space: normal;
+    row-gap: 2px;
+  }
+  .ftabs__tab {
+    padding: 8px 10px;
+    font-size: 13px;
   }
 }
 
