@@ -12,6 +12,7 @@ import Smoke from "@/components/Smoke";
 import RoleProvider, { RoleSwitcher } from "@/components/RoleProvider";
 import PlayerProvider from "@/components/player/PlayerProvider";
 import MiniPlayer from "@/components/player/MiniPlayer";
+import SubReminder from "@/components/sub/SubReminder";
 import { asset } from "@/lib/asset";
 
 export const metadata: Metadata = {
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <PlayerProvider>
             <Smoke />
             <Header />
+            <SubReminder />
             <main className="main">{children}</main>
             <Footer />
             {/* плеер живёт в общем каркасе — звук не прерывается при переходах */}

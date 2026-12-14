@@ -7,6 +7,8 @@ import { getChapter, getWork, type Work } from "@/data/works";
 import { Cover } from "../WorkCard";
 import Modal from "../Modal";
 import Avatar from "./Avatar";
+import { methodName } from "../sub/Subscribe";
+import { months, PRICE, rub } from "@/data/payment";
 import { useAccount, type Account, type LoginVia } from "../RoleProvider";
 import {
   IconBell,
@@ -325,42 +327,54 @@ function FollowBlock() {
 }
 
 function SubBlock({ account, sub }: { account: Account; sub: boolean }) {
-  const left = account.subUntil
-    ? Math.ceil((account.subUntil - Date.now()) / DAY)
-    : 0;
+  const { payments } = useAccount();
+  const left = account.subUntil ? Math.ceil((account.subUntil - Date.now()) / DAY) : 0;
+  const expired = !sub && !!account.subUntil;
   return (
     <Section title="Подписка">
       {sub && account.subUntil ? (
         <div className={`subcard ${left <= 3 ? "is-ending" : ""}`}>
           <div>
-            <div className="subcard__state">
-              Активна до {date(account.subUntil)}
-            </div>
+            <div className="subcard__state">Активна до {date(account.subUntil)}</div>
             <p>
               {left <= 3
                 ? `Осталось ${left} дн. Продлите, чтобы не потерять доступ.`
                 : `Осталось ${left} дн. За 3 дня до конца напомним.`}
             </p>
           </div>
-          <Link
-            href="/subscribe/"
-            className={`btn ${left <= 3 ? "btn--red" : "btn--outline"}`}
-          >
+          <Link href="/subscribe/" className={`btn ${left <= 3 ? "btn--red" : "btn--outline"}`}>
             Продлить
           </Link>
         </div>
       ) : (
         <div className="subcard">
           <div>
-            <div className="subcard__state">Подписки нет</div>
-            <p>
-              300 ₽ в месяц — все книги, аудио и видео целиком, комментарии
-              везде и отметка подписчика у аватара.
-            </p>
+            <div className="subcard__state">{expired ? `Закончилась ${date(account.subUntil!)}` : "Подписки нет"}</div>
+            <p>{rub(PRICE)} в месяц — все книги, аудио и видео целиком, комментарии везде и отметка подписчика у аватара.</p>
           </div>
           <Link href="/subscribe/" className="btn btn--red">
-            Оформить
+            {expired ? "Продлить" : "Оформить"}
           </Link>
+        </div>
+      )}
+
+      <h3 className="cab__sub-h">Платежи</h3>
+      {payments.length === 0 ? (
+        <p className="cab__empty">Здесь будет история оплат и их статус.</p>
+      ) : (
+        <div className="pays">
+          {payments.map((p) => (
+            <div key={p.id} className={`pays__row is-${p.status}`}>
+              <div className="pays__main">
+                <b>{rub(p.amount)}</b> за {p.months} {months(p.months)} · {methodName(p.method)}
+                <div className="pays__date">{new Date(p.created).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" }).replace(/ г\.$/, "")}</div>
+                {p.status === "rejected" && p.reason && <div className="pays__reason">{p.reason}</div>}
+              </div>
+              <span className="pays__status">
+                {p.status === "pending" ? "На проверке" : p.status === "ok" ? "Подтверждено" : "Отклонено"}
+              </span>
+            </div>
+          ))}
         </div>
       )}
     </Section>

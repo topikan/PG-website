@@ -1,0 +1,460 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { methods, months, periods, PRICE, rub, type Method } from "@/data/payment";
+import { useAccount, type Payment, type PayMethod } from "../RoleProvider";
+import { IconCard, IconCheck, IconCoin, IconCopy, IconTelegram, IconUpload, IconWallet } from "../Icons";
+
+/*
+  Страница подписки. Оплата — обычным переводом автору:
+  1) срок, 2) способ, 3) реквизиты и код для комментария, 4) «Я оплатил» — заявка уходит на проверку.
+  Подписку включает автор (или его супруга) в админке, после того как увидит перевод.
+*/
+
+const DAY = 86400000;
+const date = (t: number) => new Date(t).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" }).replace(/ г\.$/, "");
+const addMonths = (from: number, n: number) => {
+  const d = new Date(from);
+  d.setMonth(d.getMonth() + n);
+  return d.getTime();
+};
+
+const methodIcon: Record<PayMethod, React.ReactNode> = {
+  card: <IconCard size={22} />,
+  yoomoney: <IconWallet size={22} />,
+  tg: <IconTelegram size={22} />,
+  crypto: <IconCoin size={22} />,
+};
+export const methodName = (m: PayMethod) => methods.find((x) => x.id === m)?.title || m;
+
+export default function Subscribe() {
+  const { ready, account, role, payments } = useAccount();
+  const pending = payments.filter((p) => p.status === "pending");
+  const sub = role === "subscriber";
+
+  return (
+    <div className="container page subpage">
+      <section className="subhero">
+        <div className="subhero__text">
+          <div className="subhero__kicker">Подписка</div>
+          <h1 className="subhero__title">
+            Всё творчество
+            <span>{rub(PRICE)} в месяц</span>
+          </h1>
+          <ul className="subhero__perks">
+            <li>Все книги, аудиофильмы и видео целиком — уже вышедшие и новые</li>
+            <li>Комментарии ко всем произведениям</li>
+            <li>Отметка подписчика у аватара</li>
+            <li>Без автосписаний: платите переводом, когда удобно. За 3 дня до конца напомним</li>
+          </ul>
+        </div>
+        <Compare />
+      </section>
+
+      {!ready ? (
+        <div className="auth__skeleton" aria-hidden />
+      ) : !account ? (
+        <div className="paybox paybox--guest">
+          <h2>Сначала — аккаунт</h2>
+          <p>Подписка привязывается к аккаунту, чтобы открыть всё на любом устройстве. Регистрация бесплатная и займёт минуту.</p>
+          <div className="paybox__row">
+            <Link href="/register/?next=/subscribe/" className="btn btn--red">
+              Зарегистрироваться
+            </Link>
+            <Link href="/login/?next=/subscribe/" className="btn btn--ghost">
+              У меня есть аккаунт
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <>
+          {sub && account.subUntil && (
+            <div className="substatus">
+              <IconCheck size={20} />
+              <span>
+                Подписка активна до <b>{date(account.subUntil)}</b>. Можно продлить заранее — новый срок добавится к текущему.
+              </span>
+            </div>
+          )}
+          {pending.map((p) => (
+            <PendingCard key={p.id} p={p} />
+          ))}
+          <Wizard renew={sub} hasPending={pending.length > 0} />
+        </>
+      )}
+
+      <section className="subfaq">
+        <h2 className="block__title">Частые вопросы</h2>
+        <details>
+          <summary>Почему не оплата картой прямо на сайте?</summary>
+          <p>
+            Автор принимает оплату напрямую, без посредников. Поэтому это обычный перевод: вы видите, кому платите, и ничего
+            не списывается само.
+          </p>
+        </details>
+        <details>
+          <summary>Как быстро включится подписка?</summary>
+          <p>Переводы проверяются вручную, обычно в течение дня. Как только оплата найдётся — подписка включится, а вам придёт уведомление.</p>
+        </details>
+        <details>
+          <summary>Зачем код в комментарии к переводу?</summary>
+          <p>По нему автор сразу понимает, чей это перевод, и включает подписку именно вашему аккаунту.</p>
+        </details>
+        <details>
+          <summary>Забыл указать код или ошибся суммой</summary>
+          <p>Ничего страшного: в форме «Я оплатил» укажите имя отправителя и приложите снимок чека — этого достаточно.</p>
+        </details>
+      </section>
+    </div>
+  );
+}
+
+function Compare() {
+  const rows: [string, string, string, string][] = [
+    ["Ознакомительные фрагменты", "✓", "✓", "✓"],
+    ["Бесплатные произведения целиком", "—", "✓", "✓"],
+    ["Платные произведения целиком", "—", "—", "✓"],
+    ["Комментарии", "—", "к бесплатным", "ко всем"],
+    ["Отметка подписчика", "—", "—", "✓"],
+  ];
+  return (
+    <div className="compare" role="table" aria-label="Что даёт подписка">
+      <div className="compare__row compare__row--head" role="row">
+        <span role="columnheader" />
+        <span role="columnheader">Гость</span>
+        <span role="columnheader">Регистрация</span>
+        <span role="columnheader" className="is-sub">
+          Подписка
+        </span>
+      </div>
+      {rows.map((r) => (
+        <div className="compare__row" role="row" key={r[0]}>
+          {r.map((c, i) => (
+            <span key={i} role={i ? "cell" : "rowheader"} className={i === 3 ? "is-sub" : c === "—" ? "is-no" : ""}>
+              {c}
+            </span>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function PendingCard({ p }: { p: Payment }) {
+  const { decidePayment } = useAccount();
+  return (
+    <div className="pending">
+      <div className="pending__dot" aria-hidden />
+      <div className="pending__body">
+        <b>Оплата на проверке</b>
+        <p>
+          {rub(p.amount)} за {p.months} {months(p.months)} · {methodName(p.method)} · отправлено{" "}
+          {new Date(p.created).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}.
+          Обычно проверяем в течение дня — пришлём уведомление.
+        </p>
+      </div>
+      <div className="pending__demo">
+        <span>Прототип, вместо админки:</span>
+        <button className="btn btn--outline btn--sm" onClick={() => decidePayment(p.id, true)}>
+          Подтвердить
+        </button>
+        <button className="btn btn--ghost btn--sm" onClick={() => decidePayment(p.id, false, "Перевод не найден. Проверьте сумму и реквизиты.")}>
+          Отклонить
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Copy({ value, label }: { value: string; label: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button
+      type="button"
+      className={`copy ${done ? "is-done" : ""}`}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(value.replace(/\s/g, ""));
+        } catch {
+          // старые браузеры: выделяем текст, чтобы скопировать вручную
+        }
+        setDone(true);
+        setTimeout(() => setDone(false), 1800);
+      }}
+      aria-label={`Скопировать: ${label}`}
+    >
+      {done ? <IconCheck size={16} /> : <IconCopy size={16} />}
+      <span className="copy__txt">{done ? "Скопировано" : "Копировать"}</span>
+    </button>
+  );
+}
+
+function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) {
+  const { account, payCode, addPayment } = useAccount();
+  const [n, setN] = useState(1);
+  const [m, setM] = useState<Method>(methods[0]);
+  const [open, setOpen] = useState(!hasPending);
+  const [paid, setPaid] = useState(false);
+  const [sent, setSent] = useState(false);
+  const formRef = useRef<HTMLDivElement>(null);
+  const amount = PRICE * n;
+  const until = addMonths(Math.max(Date.now(), account?.subUntil || 0), n);
+
+  useEffect(() => {
+    if (paid) formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [paid]);
+
+  if (sent)
+    return (
+      <div className="paybox paybox--done">
+        <div className="paybox__ok">
+          <IconCheck size={30} />
+        </div>
+        <h2>Заявка отправлена</h2>
+        <p>Как только автор увидит перевод, подписка включится — пришлём уведомление. Обычно это занимает до суток.</p>
+        <div className="paybox__row">
+          <Link href="/account/#sub" className="btn btn--ghost">
+            Мои платежи
+          </Link>
+          <Link href="/" className="btn btn--red">
+            В каталог
+          </Link>
+        </div>
+      </div>
+    );
+
+  if (!open)
+    return (
+      <button className="btn btn--ghost subpage__more" onClick={() => setOpen(true)}>
+        Оплатить ещё
+      </button>
+    );
+
+  return (
+    <div className="paybox">
+      <h2>{renew ? "Продлить подписку" : "Оформить подписку"}</h2>
+
+      <div className="step">
+        <div className="step__num">1</div>
+        <div className="step__body">
+          <h3>Срок</h3>
+          <div className="choice choice--period" role="radiogroup" aria-label="Срок подписки">
+            {periods.map((p) => (
+              <button
+                key={p.months}
+                type="button"
+                role="radio"
+                aria-checked={n === p.months}
+                className={`choice__item ${n === p.months ? "is-on" : ""}`}
+                onClick={() => setN(p.months)}
+              >
+                <span className="choice__title">{p.label}</span>
+                <span className="choice__sub">{rub(PRICE * p.months)}</span>
+              </button>
+            ))}
+          </div>
+          <p className="step__hint">Подписка будет действовать до {date(until)}.</p>
+        </div>
+      </div>
+
+      <div className="step">
+        <div className="step__num">2</div>
+        <div className="step__body">
+          <h3>Способ оплаты</h3>
+          <div className="choice choice--method" role="radiogroup" aria-label="Способ оплаты">
+            {methods.map((x) => (
+              <button
+                key={x.id}
+                type="button"
+                role="radio"
+                aria-checked={m.id === x.id}
+                disabled={x.soon}
+                className={`choice__item ${m.id === x.id ? "is-on" : ""}`}
+                onClick={() => setM(x)}
+              >
+                <span className="choice__icon">{methodIcon[x.id]}</span>
+                <span className="choice__title">{x.title}</span>
+                <span className="choice__sub">{x.soon ? "Скоро" : x.where}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="step">
+        <div className="step__num">3</div>
+        <div className="step__body">
+          <h3>Переведите {rub(amount)}</h3>
+          {m.id === "tg" ? (
+            <div className="reqs">
+              <p className="reqs__text">
+                Откройте донат-бота автора в Telegram и выберите сумму <b>{rub(amount)}</b>. В сообщении к донату укажите
+                код ниже.
+              </p>
+              <button type="button" className="sbtn sbtn--tg reqs__tg" disabled title="Ссылка появится на настоящем сайте">
+                <IconTelegram size={20} /> Открыть донат-бота
+              </button>
+            </div>
+          ) : (
+            m.requisite && (
+              <div className="reqs">
+                <div className="req">
+                  <span className="req__label">{m.requisite.label}</span>
+                  <span className="req__value">{m.requisite.value}</span>
+                  <Copy value={m.requisite.value} label={m.requisite.label} />
+                </div>
+                <div className="req">
+                  <span className="req__label">Сумма</span>
+                  <span className="req__value">{rub(amount)}</span>
+                  <Copy value={String(amount)} label="сумма" />
+                </div>
+              </div>
+            )
+          )}
+          <div className="req req--code">
+            <span className="req__label">Комментарий к переводу — ваш код</span>
+            <span className="req__value">{payCode}</span>
+            <Copy value={payCode} label="код для комментария" />
+          </div>
+          <p className="step__hint">
+            Код помогает найти ваш перевод. Если банк не даёт написать комментарий — не страшно, просто приложите чек.
+          </p>
+          <p className="reqs__demo">Прототип: реквизиты ненастоящие, настоящие будут только на сайте автора.</p>
+        </div>
+      </div>
+
+      <div className="step" ref={formRef}>
+        <div className="step__num">4</div>
+        <div className="step__body">
+          <h3>Сообщите об оплате</h3>
+          {!paid ? (
+            <button className="btn btn--red btn--lg" onClick={() => setPaid(true)}>
+              Я оплатил
+            </button>
+          ) : (
+            <PaidForm
+              method={m.id}
+              onSubmit={(data) => {
+                addPayment({ months: n, amount, method: m.id, ...data });
+                setSent(true);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// чек сжимаем до 1200 px по большей стороне, чтобы не хранить тяжёлые фото
+async function shrink(file: File): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, fail) => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = () => fail(new Error("bad"));
+      i.src = url;
+    });
+    const k = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * k);
+    c.height = Math.round(img.naturalHeight * k);
+    const ctx = c.getContext("2d")!;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.75);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function PaidForm({
+  method,
+  onSubmit,
+}: {
+  method: PayMethod;
+  onSubmit: (d: { sender: string; note?: string; receipt?: string }) => void;
+}) {
+  const [sender, setSender] = useState("");
+  const [note, setNote] = useState("");
+  const [receipt, setReceipt] = useState<string>();
+  const [err, setErr] = useState<{ sender?: string; file?: string }>({});
+  const [busy, setBusy] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+  const senderLabel = method === "tg" ? "Ваш ник в Telegram" : "Имя отправителя или последние 4 цифры карты";
+
+  const pick = async (f?: File) => {
+    if (!f) return;
+    setErr((e) => ({ ...e, file: undefined }));
+    if (!/^image\/(jpeg|png|webp|heic|heif)$/.test(f.type)) return setErr((e) => ({ ...e, file: "Нужен снимок экрана или фото: JPG, PNG, WebP" }));
+    if (f.size > 10 * 1024 * 1024) return setErr((e) => ({ ...e, file: "Файл больше 10 МБ" }));
+    setBusy(true);
+    try {
+      setReceipt(await shrink(f));
+    } catch {
+      setErr((e) => ({ ...e, file: "Не удалось открыть этот файл" }));
+    } finally {
+      setBusy(false);
+      if (file.current) file.current.value = "";
+    }
+  };
+
+  return (
+    <form
+      className="auth__form paidform"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        const s = sender.trim();
+        if (s.length < 2) return setErr({ sender: "Напишите, как подписан перевод — так его быстрее найдут" });
+        onSubmit({ sender: s.slice(0, 80), note: note.trim().slice(0, 300) || undefined, receipt });
+      }}
+    >
+      <div className={`field ${err.sender ? "has-error" : ""}`}>
+        <label htmlFor="pf-sender">{senderLabel}</label>
+        <div className="field__box">
+          <input id="pf-sender" value={sender} onChange={(e) => setSender(e.target.value)} maxLength={80} aria-invalid={!!err.sender} />
+        </div>
+        {err.sender && (
+          <div className="field__err" role="alert">
+            {err.sender}
+          </div>
+        )}
+      </div>
+
+      <div className="field">
+        <span className="field__label">Чек или снимок экрана (по желанию)</span>
+        {receipt ? (
+          <div className="receipt">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={receipt} alt="Чек" />
+            <button type="button" className="ways__btn" onClick={() => setReceipt(undefined)}>
+              Убрать
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="drop" onClick={() => file.current?.click()} disabled={busy}>
+            <IconUpload size={20} /> {busy ? "Загружаю…" : "Приложить чек"}
+          </button>
+        )}
+        {err.file && (
+          <div className="field__err" role="alert">
+            {err.file}
+          </div>
+        )}
+        <input ref={file} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
+      </div>
+
+      <div className="field">
+        <label htmlFor="pf-note">Комментарий (по желанию)</label>
+        <textarea id="pf-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} rows={2} />
+      </div>
+
+      <button className="btn btn--red auth__submit">Отправить на проверку</button>
+    </form>
+  );
+}

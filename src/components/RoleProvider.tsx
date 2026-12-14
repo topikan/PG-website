@@ -22,7 +22,23 @@ export type Account = {
   created: number;
   subUntil?: number; // до какого момента оплачена подписка
   hue: number; // цвет кружка-аватара, пока нет фото
+  code?: string; // номер для комментария к переводу, по нему находят оплату
   avatar?: string; // фото 256×256 (в прототипе — внутри браузера)
+};
+
+export type PayMethod = "card" | "yoomoney" | "tg" | "crypto";
+export type Payment = {
+  id: string;
+  months: number;
+  amount: number;
+  method: PayMethod;
+  sender: string; // как подписан перевод: имя / последние цифры карты / ник
+  note?: string;
+  receipt?: string; // снимок чека (сжатый)
+  created: number;
+  status: "pending" | "ok" | "rejected";
+  reason?: string; // почему отклонено
+  decided?: number;
 };
 
 export type Notify = { newBooks: boolean; followed: boolean; subEnd: boolean };
@@ -43,6 +59,10 @@ type Ctx = {
   toggleFollow: (slug: string) => void;
   notify: Notify;
   setNotify: (n: Notify) => void;
+  payments: Payment[];
+  addPayment: (p: Omit<Payment, "id" | "created" | "status">) => void;
+  decidePayment: (id: string, ok: boolean, reason?: string) => void;
+  payCode: string;
 };
 
 const DAY = 86400000;
@@ -61,6 +81,10 @@ const AccountCtx = createContext<Ctx>({
   toggleFollow: () => {},
   notify: defaultNotify,
   setNotify: () => {},
+  payments: [],
+  addPayment: () => {},
+  decidePayment: () => {},
+  payCode: "",
 });
 
 export const useAccount = () => useContext(AccountCtx);
@@ -92,6 +116,8 @@ const isAccount = (v: unknown): v is Account =>
   // фото — только картинка, сделанная самим сайтом
   ((v as Account).avatar === undefined || /^data:image\/(webp|jpeg|png);base64,/.test(String((v as Account).avatar)));
 const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string");
+const isPayments = (v: unknown): v is Payment[] =>
+  Array.isArray(v) && v.every((p) => p && typeof p.id === "string" && typeof p.months === "number");
 const isNotify = (v: unknown): v is Notify => !!v && typeof v === "object" && "newBooks" in (v as object);
 
 export function roleOf(a: Account | null): Role {
@@ -117,6 +143,7 @@ export default function RoleProvider({ children }: { children: React.ReactNode }
   const [adult, setAdultState] = useState<AdultPref>("unknown");
   const [follows, setFollows] = useState<string[]>([]);
   const [notify, setNotifyState] = useState<Notify>(defaultNotify);
+  const [payments, setPayments] = useState<Payment[]>([]);
 
   useEffect(() => {
     let a = read("pg-account", isAccount);
@@ -135,6 +162,7 @@ export default function RoleProvider({ children }: { children: React.ReactNode }
     setAccount(a);
     setFollows(read("pg-follow", isStrings) || []);
     setNotifyState(read("pg-notify", isNotify) || defaultNotify);
+    setPayments(read("pg-payments", isPayments) || []);
     setReady(true);
   }, []);
 
@@ -143,7 +171,11 @@ export default function RoleProvider({ children }: { children: React.ReactNode }
     write("pg-account", a);
   }, []);
 
-  const logout = useCallback(() => saveAccount(null), [saveAccount]);
+  const logout = useCallback(() => {
+    saveAccount(null);
+    setPayments([]);
+    write("pg-payments", null);
+  }, [saveAccount]);
 
   // переключатель прототипа: меняет аккаунт так, чтобы получилась нужная роль
   const setRole = useCallback(
@@ -177,6 +209,38 @@ export default function RoleProvider({ children }: { children: React.ReactNode }
     });
   }, []);
 
+  // у каждого аккаунта постоянный код для комментария к переводу
+  useEffect(() => {
+    if (account && !account.code) saveAccount({ ...account, code: `PG-${1000 + Math.floor(Math.random() * 9000)}` });
+  }, [account, saveAccount]);
+
+  const addPayment = useCallback((p: Omit<Payment, "id" | "created" | "status">) => {
+    setPayments((list) => {
+      const next = [{ ...p, id: Math.random().toString(36).slice(2, 10), created: Date.now(), status: "pending" as const }, ...list];
+      write("pg-payments", next);
+      return next;
+    });
+  }, []);
+
+  // в прототипе вместо админки: подтвердить или отклонить оплату
+  const decidePayment = useCallback(
+    (id: string, ok: boolean, reason?: string) => {
+      const p = payments.find((x) => x.id === id);
+      if (!p || p.status !== "pending") return;
+      const next = payments.map((x) => (x.id === id ? { ...x, status: ok ? ("ok" as const) : ("rejected" as const), reason, decided: Date.now() } : x));
+      setPayments(next);
+      write("pg-payments", next);
+      if (ok && account) {
+        // продление считается от конца текущей подписки, а не от сегодняшнего дня
+        const from = Math.max(Date.now(), account.subUntil || 0);
+        const d = new Date(from);
+        d.setMonth(d.getMonth() + p.months);
+        saveAccount({ ...account, subUntil: d.getTime() });
+      }
+    },
+    [payments, account, saveAccount],
+  );
+
   const setNotify = useCallback((n: Notify) => {
     setNotifyState(n);
     write("pg-notify", n);
@@ -197,6 +261,10 @@ export default function RoleProvider({ children }: { children: React.ReactNode }
         toggleFollow,
         notify,
         setNotify,
+        payments,
+        addPayment,
+        decidePayment,
+        payCode: account?.code || "",
       }}
     >
       {children}
