@@ -30,6 +30,10 @@ interface PlayerState {
   time: number;
   duration: number;
   rate: number;
+  volume: number; // 0..1
+  muted: boolean;
+  setVolume: (v: number) => void;
+  toggleMute: () => void;
   full: boolean; // можно ли слушать главу целиком
   limit: number; // сколько секунд можно слушать (Infinity — без ограничения)
   previewEnded: boolean;
@@ -57,6 +61,8 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [rate, setRate] = useState(1);
+  const [volume, setVolumeState] = useState(1);
+  const [muted, setMuted] = useState(false);
   const [previewEnded, setPreviewEnded] = useState(false);
 
   // сколько можно слушать — по правилам доступа и ознакомительных фрагментов автора
@@ -75,6 +81,14 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
   useEffect(() => {
     const a = new Audio();
     a.preload = "metadata";
+    // громкость запоминается между визитами
+    try {
+      const v = Number(localStorage.getItem("pg-volume"));
+      if (Number.isFinite(v) && v >= 0 && v <= 1 && localStorage.getItem("pg-volume") !== null) {
+        a.volume = v;
+        setVolumeState(v);
+      }
+    } catch {}
     audio.current = a;
     const onTime = () => setTime(a.currentTime);
     const onMeta = () => setDuration(a.duration || 0);
@@ -188,6 +202,29 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
       });
   }, [track, play, role]);
 
+  const setVolume = useCallback((v: number) => {
+    const a = audio.current;
+    const val = Math.min(1, Math.max(0, v));
+    setVolumeState(val);
+    setMuted(val === 0);
+    if (a) {
+      a.volume = val;
+      a.muted = val === 0;
+    }
+    try {
+      localStorage.setItem("pg-volume", String(val));
+    } catch {}
+  }, []);
+
+  const toggleMute = useCallback(() => {
+    const a = audio.current;
+    if (!a) return;
+    // если громкость стояла на нуле — «включить звук» возвращает её на половину
+    if (muted && volume === 0) return setVolume(0.5);
+    a.muted = !muted;
+    setMuted(!muted);
+  }, [muted, volume, setVolume]);
+
   const close = useCallback(() => {
     audio.current?.pause();
     setTrack(null);
@@ -228,8 +265,8 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
   }, [track, toggle, skip, next, seek]);
 
   const value = useMemo(
-    () => ({ track, playing, time, duration, rate, full, limit, previewEnded, play, toggle, seek, skip, cycleRate, next, close }),
-    [track, playing, time, duration, rate, full, limit, previewEnded, play, toggle, seek, skip, cycleRate, next, close],
+    () => ({ track, playing, time, duration, rate, volume, muted, setVolume, toggleMute, full, limit, previewEnded, play, toggle, seek, skip, cycleRate, next, close }),
+    [track, playing, time, duration, rate, volume, muted, setVolume, toggleMute, full, limit, previewEnded, play, toggle, seek, skip, cycleRate, next, close],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

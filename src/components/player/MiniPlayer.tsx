@@ -6,7 +6,7 @@ import { asset } from "@/lib/asset";
 import { useRole } from "../RoleProvider";
 import { usePlayer } from "./PlayerProvider";
 import { needs } from "@/lib/access";
-import { IconBack15, IconClose, IconFwd15, IconNext, IconPause, IconPlay } from "../Icons";
+import { IconBack15, IconClose, IconFwd15, IconMute, IconNext, IconPause, IconPlay, IconVolume } from "../Icons";
 
 export const fmtTime = (s: number) => {
   if (!isFinite(s) || s < 0) s = 0;
@@ -79,6 +79,22 @@ export default function MiniPlayer() {
           <span className="player__time">
             {fmtTime(p.time)} / {fmtTime(p.duration)}
           </span>
+          {/* громкость: на телефонах её регулируют кнопки телефона, поэтому там ползунка нет */}
+          <div className="player__vol">
+            <button className="icon-btn" onClick={p.toggleMute} aria-label={p.muted ? "Включить звук" : "Выключить звук"}>
+              {p.muted || p.volume === 0 ? <IconMute size={20} /> : <IconVolume size={20} />}
+            </button>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={p.muted ? 0 : p.volume}
+              onChange={(e) => p.setVolume(Number(e.target.value))}
+              aria-label="Громкость"
+              style={{ ["--vol" as string]: `${(p.muted ? 0 : p.volume) * 100}%` }}
+            />
+          </div>
           <button className="player__rate" onClick={p.cycleRate} aria-label="Скорость">
             {p.rate}×
           </button>

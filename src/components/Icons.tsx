@@ -139,3 +139,17 @@ export const IconLock = ({ size, className }: P) => (
     <path d="M8 11V8a4 4 0 0 1 8 0v3" />
   </svg>
 );
+
+export const IconVolume = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none" />
+    <path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" />
+  </svg>
+);
+
+export const IconMute = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none" />
+    <path d="m16 9 5 6M21 9l-5 6" />
+  </svg>
+);
