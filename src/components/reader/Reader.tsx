@@ -174,7 +174,7 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
       const r = el.getBoundingClientRect();
       const padX = r.width < 640 ? 20 : 48;
       const w = Math.min(680, Math.floor(r.width - padX * 2));
-      const h = Math.floor(r.height - (r.width < 640 ? 28 : 48));
+      const h = Math.floor(r.height - (r.height < 400 ? 12 : r.width < 640 ? 28 : 48));
       setBox((b) => {
         if (b.w === w && b.h === h) return b;
         // при изменении окна запоминаем абзац; при самом первом измерении — нечего запоминать

@@ -1944,7 +1944,7 @@ body.has-player {
   break-before: column;
   -webkit-column-break-before: always;
   text-align: center;
-  padding: 2.2em 0 1.6em;
+  padding: min(2.2em, 7vh) 0 min(1.6em, 5vh); /* на низких экранах заголовок главы компактнее */
   break-after: avoid;
 }
 .rd__chapter.is-first {
@@ -2116,6 +2116,23 @@ body.has-player {
   }
   .rd__themes {
     margin: 0;
+  }
+}
+/* низкий экран (телефон боком): тоньше панели, больше места тексту */
+@media (max-height: 500px) {
+  .rd__top {
+    height: 44px;
+    flex-wrap: nowrap;
+    padding: 0 10px;
+  }
+  .rd__bottom {
+    height: 38px;
+  }
+  .rd__tools {
+    width: auto;
+  }
+  .rd__book {
+    margin-bottom: 0.5em;
   }
 }
 /* печать текста запрещена */

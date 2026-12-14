@@ -28,7 +28,7 @@ export default function ChapterActions({ work, chapter }: { work: Work; chapter:
     try {
       const pos = Number(localStorage.getItem(`pg-pos:${work.slug}/${chapter.slug}`) || 0);
       const book = JSON.parse(localStorage.getItem(`pg-book:${work.slug}`) || "null");
-      setStarted({ audio: pos > 5, text: book?.ch === chapter.slug });
+      setStarted({ audio: Number.isFinite(pos) && pos > 5, text: book?.ch === chapter.slug && typeof book?.i === "number" });
     } catch {}
   }, [work.slug, chapter.slug]);
 
@@ -107,10 +107,12 @@ export function StartButtons({ work }: { work: Work }) {
   const [readStarted, setReadStarted] = useState(false);
   useEffect(() => {
     try {
-      setLastAudio(localStorage.getItem(`pg-last:${work.slug}`));
-      setReadStarted(!!localStorage.getItem(`pg-book:${work.slug}`));
+      const last = localStorage.getItem(`pg-last:${work.slug}`);
+      setLastAudio(chapters.some((c) => c.slug === last) ? last : null);
+      const saved = JSON.parse(localStorage.getItem(`pg-book:${work.slug}`) || "null");
+      setReadStarted(!!saved && typeof saved.i === "number" && chapters.some((c) => c.slug === saved.ch));
     } catch {}
-  }, [work.slug, p.track]);
+  }, [work.slug, p.track, chapters]);
 
   return (
     <div className="book__actions">
