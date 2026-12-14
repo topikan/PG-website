@@ -37,7 +37,7 @@ export default async function ChapterPage({ params }: Params) {
   return (
     <div className="container page">
       <nav className="crumbs" aria-label="Навигация">
-        <Link href="/works/">Произведения</Link>
+        <Link href="/#works">Произведения</Link>
         <span>/</span>
         <Link href={`/book/${w.slug}/`}>{bookName}</Link>
         <span>/</span>

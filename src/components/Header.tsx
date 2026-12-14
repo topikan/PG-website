@@ -31,7 +31,9 @@ export default function Header() {
     return () => io.disconnect();
   }, []);
 
-  const isActive = (href: string) => pathname?.startsWith(href);
+  // «Произведения» — это главная (каталог), остальные пункты — по адресу раздела
+  const isActive = (href: string) =>
+    href.startsWith("/#") ? pathname === "/" || pathname?.startsWith("/book") : pathname?.startsWith(href);
 
   return (
     <>

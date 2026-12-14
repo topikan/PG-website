@@ -1015,6 +1015,9 @@ body::before {
 .back-btn {
   margin-top: 10px;
 }
+.works {
+  scroll-margin-top: 70px; /* при переходе по «Произведения» каталог не прячется под меню */
+}
 .more {
   display: flex;
   justify-content: center;

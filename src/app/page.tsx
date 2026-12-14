@@ -1,11 +1,11 @@
 import WorksGrid from "@/components/WorksGrid";
 import { AdBanner, SubscribeBanner } from "@/components/Blocks";
 
-// Главная по макету автора: под шапкой сразу лента всех произведений
+// Главная — это и есть каталог: под шапкой все произведения порциями по 12, с выбором формата
 export default function Home() {
   return (
     <div className="container">
-      <WorksGrid homeLimit={12} />
+      <WorksGrid title="Произведения" withTabs pageSize={12} />
 
       {/* Рекламные баннеры (управляются из админки; скрытые не показываются) */}
       <AdBanner

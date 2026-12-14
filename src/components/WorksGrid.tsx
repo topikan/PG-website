@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { works, type Format } from "@/data/works";
 import WorkCard from "./WorkCard";
@@ -14,22 +13,20 @@ const tabs: { id: "all" | Format; label: string }[] = [
 
 // На главной — просто лента обложек, как на макете автора.
 // На странице «Произведения» сверху добавляются вкладки по формату.
-// Порции: на главной — первые 12 и ссылка на все, в каталоге — по 18 с кнопкой «Показать ещё».
+// Каталог произведений на главной: порциями по 12, кнопка «Показать ещё» догружает следующие ниже.
 // Когда будет сервер, порции будут запрашиваться у базы, а не фильтроваться в браузере.
 export default function WorksGrid({
   title,
   withTabs = false,
-  pageSize = 18,
-  homeLimit,
+  pageSize = 12,
 }: {
   title?: string;
   withTabs?: boolean;
   pageSize?: number;
-  homeLimit?: number;
 }) {
   const [format, setFormat] = useState<"all" | Format>("all");
-  const [shown, setShown] = useState(homeLimit ?? pageSize);
-  useEffect(() => setShown(homeLimit ?? pageSize), [format, homeLimit, pageSize]);
+  const [shown, setShown] = useState(pageSize);
+  useEffect(() => setShown(pageSize), [format, pageSize]);
 
   const list = useMemo(
     () => works.filter((w) => format === "all" || w.formats.includes(format)),
@@ -37,10 +34,10 @@ export default function WorksGrid({
   );
 
   return (
-    <section className="block" aria-label={title || "Произведения"}>
+    <section className="block works" id="works" aria-label={title || "Произведения"}>
       {(title || withTabs) && (
         <div className="block__head">
-          {title && <h1 className="block__title">{title}</h1>}
+          {title && <h2 className="block__title">{title}</h2>}
           {withTabs && (
             <div className="tabs" role="tablist" aria-label="Формат">
               {tabs.map((t) => (
@@ -67,15 +64,9 @@ export default function WorksGrid({
 
       {list.length > shown && (
         <div className="more">
-          {homeLimit ? (
-            <Link href="/works/" className="btn btn--outline">
-              Все произведения ({list.length}) →
-            </Link>
-          ) : (
-            <button className="btn btn--outline" onClick={() => setShown((n) => n + pageSize)}>
-              Показать ещё
-            </button>
-          )}
+          <button className="btn btn--outline" onClick={() => setShown((n) => n + pageSize)}>
+            Показать ещё ({list.length - shown})
+          </button>
         </div>
       )}
     </section>

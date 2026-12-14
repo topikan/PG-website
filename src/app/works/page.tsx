@@ -1,12 +1,13 @@
-import type { Metadata } from "next";
-import WorksGrid from "@/components/WorksGrid";
+"use client";
 
-export const metadata: Metadata = { title: "Произведения" };
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
-export default function WorksPage() {
-  return (
-    <div className="container page">
-      <WorksGrid title="Все произведения" withTabs />
-    </div>
-  );
+// Каталог переехал на главную. Старая ссылка /works/ просто ведёт туда.
+export default function WorksRedirect() {
+  const router = useRouter();
+  useEffect(() => {
+    router.replace("/#works");
+  }, [router]);
+  return null;
 }

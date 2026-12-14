@@ -30,7 +30,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
   return (
     <div className="container page">
       <nav className="crumbs" aria-label="Навигация">
-        <Link href="/works/">Произведения</Link>
+        <Link href="/#works">Произведения</Link>
         <span>/</span>
         <span>
           {w.title}
@@ -89,7 +89,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
         </section>
       )}
 
-      <Link href="/works/" className="btn btn--ghost back-btn">
+      <Link href="/#works" className="btn btn--ghost back-btn">
         ← Ко всем произведениям
       </Link>
     </div>
