@@ -1,38 +1,32 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { asset } from "@/lib/asset";
-import { PREVIEW_SECONDS } from "@/lib/access";
 import { usePlayer } from "../player/PlayerProvider";
+import { IconLock } from "../Icons";
 
-// Видео главы/серии. Без полного доступа — только начало.
-// В прототипе тестовый ролик 12 секунд, фрагмент — первые 6.
-export default function VideoPlayer({ full }: { full: boolean }) {
+// Видео серии. Бесплатные серии открыты всем, платные без доступа закрыты (правило автора).
+// В прототипе — тестовый ролик 12 секунд.
+export default function VideoPlayer({ open }: { open: boolean }) {
   const v = useRef<HTMLVideoElement>(null);
-  const [ended, setEnded] = useState(false);
   const player = usePlayer();
-  const limit = full ? Infinity : Math.min(PREVIEW_SECONDS, 6);
 
   useEffect(() => {
     const el = v.current;
     if (!el) return;
-    const onTime = () => {
-      if (el.currentTime >= limit) {
-        el.pause();
-        setEnded(true);
-      }
-    };
     // включили видео — ставим аудиоплеер на паузу
     const onPlay = () => player.playing && player.toggle();
-    el.addEventListener("timeupdate", onTime);
     el.addEventListener("play", onPlay);
-    return () => {
-      el.removeEventListener("timeupdate", onTime);
-      el.removeEventListener("play", onPlay);
-    };
-  }, [limit, player]);
+    return () => el.removeEventListener("play", onPlay);
+  }, [player]);
 
-  useEffect(() => setEnded(false), [full]);
+  if (!open)
+    return (
+      <div className="video video--locked">
+        <IconLock size={34} />
+        <span>Серия закрыта</span>
+      </div>
+    );
 
   return (
     <div className="video">
@@ -46,7 +40,6 @@ export default function VideoPlayer({ full }: { full: boolean }) {
         preload="metadata"
         onContextMenu={(e) => e.preventDefault()}
       />
-      {ended && <div className="video__gate">Ознакомительный фрагмент закончился</div>}
     </div>
   );
 }

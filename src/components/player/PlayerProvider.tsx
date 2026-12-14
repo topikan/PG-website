@@ -1,18 +1,18 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { getWork, type Access } from "@/data/works";
+import { getChapter, getWork, type Access } from "@/data/works";
 import { asset } from "@/lib/asset";
-import { hasFullAccess, PREVIEW_SECONDS } from "@/lib/access";
+import { audioLimit } from "@/lib/access";
 import { useRole } from "../RoleProvider";
 
 /*
   Общий аудиоплеер сайта. Живёт в общем каркасе страницы, поэтому звук
   не обрывается при переходах между страницами. Умеет:
-  - ознакомительный фрагмент для тех, у кого нет полного доступа;
+  - ознакомительные фрагменты по правилам автора (см. lib/access.ts);
   - запоминать, где человек остановился в каждой главе;
   - управление с экрана блокировки телефона и с клавиш мультимедиа (Media Session).
-  В прототипе у всех глав один тестовый звук.
+  В прототипе у всех глав один тестовый звук (60 секунд).
 */
 
 export interface Track {
@@ -30,7 +30,8 @@ interface PlayerState {
   time: number;
   duration: number;
   rate: number;
-  full: boolean; // есть ли полный доступ к текущей главе
+  full: boolean; // можно ли слушать главу целиком
+  limit: number; // сколько секунд можно слушать (Infinity — без ограничения)
   previewEnded: boolean;
   play: (t: Track) => void;
   toggle: () => void;
@@ -58,8 +59,17 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
   const [rate, setRate] = useState(1);
   const [previewEnded, setPreviewEnded] = useState(false);
 
-  const full = track ? hasFullAccess(role, track.access) : false;
-  const limit = full ? Infinity : PREVIEW_SECONDS;
+  // сколько можно слушать — по правилам доступа и ознакомительных фрагментов автора
+  const limitFor = useCallback(
+    (t: Track) => {
+      const w = getWork(t.workSlug);
+      const c = w && getChapter(w, t.chapterSlug);
+      return w && c ? audioLimit(role, w, c) : 0;
+    },
+    [role],
+  );
+  const limit = track ? limitFor(track) : Infinity;
+  const full = limit === Infinity;
 
   // один <audio> на весь сайт
   useEffect(() => {
@@ -112,7 +122,7 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
   const play = useCallback(
     (t: Track) => {
       const a = audio.current;
-      if (!a) return;
+      if (!a || limitFor(t) === 0) return; // закрытая глава не играет
       const same = track && track.workSlug === t.workSlug && track.chapterSlug === t.chapterSlug;
       if (same) {
         if (!previewEnded) a.play().catch(() => {});
@@ -126,10 +136,10 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
       try {
         start = Number(localStorage.getItem(posKey(t)) || 0);
       } catch {}
-      a.currentTime = hasFullAccess(role, t.access) ? start : 0;
+      a.currentTime = limitFor(t) === Infinity ? start : 0;
       a.play().catch(() => {});
     },
-    [track, previewEnded, rate, role],
+    [track, previewEnded, rate, limitFor],
   );
 
   const toggle = useCallback(() => {
@@ -166,7 +176,7 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
     const list = w?.chapters?.filter((c) => c.formats.includes("audio")) || [];
     const i = list.findIndex((c) => c.slug === track.chapterSlug);
     const n = list[i + 1];
-    if (w && n)
+    if (w && n && audioLimit(role, w, n) > 0)
       play({
         workSlug: w.slug,
         chapterSlug: n.slug,
@@ -175,7 +185,7 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
         access: n.access,
         cover: n.cover || w.cover,
       });
-  }, [track, play]);
+  }, [track, play, role]);
 
   const close = useCallback(() => {
     audio.current?.pause();
@@ -217,8 +227,8 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
   }, [track, toggle, skip, next, seek]);
 
   const value = useMemo(
-    () => ({ track, playing, time, duration, rate, full, previewEnded, play, toggle, seek, skip, cycleRate, next, close }),
-    [track, playing, time, duration, rate, full, previewEnded, play, toggle, seek, skip, cycleRate, next, close],
+    () => ({ track, playing, time, duration, rate, full, limit, previewEnded, play, toggle, seek, skip, cycleRate, next, close }),
+    [track, playing, time, duration, rate, full, limit, previewEnded, play, toggle, seek, skip, cycleRate, next, close],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

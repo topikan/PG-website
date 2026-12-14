@@ -1148,6 +1148,26 @@ body::before {
   aspect-ratio: 16 / 9;
   background: #000;
 }
+.video--locked {
+  aspect-ratio: 16 / 9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #c9a3a3;
+  font-family: var(--font-head);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: radial-gradient(ellipse at center, #2a0c0c, #050505 70%);
+}
+.chapters__item.is-locked .chapters__title {
+  color: #a9a6a2;
+}
+.chapters__play--locked {
+  color: #c9a3a3;
+  border-style: dashed;
+}
 .video__gate {
   position: absolute;
   inset: 0 0 48px;

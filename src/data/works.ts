@@ -194,7 +194,7 @@ function ch(
 }
 
 const chaptersBySlug: Record<string, Chapter[]> = {
-  // По правилу автора: у больших книг первые две главы бесплатно, остальные по подписке
+  // Доступ глав берётся от книги; ознакомительная часть считается по правилам автора (см. lib/access.ts)
   "poslednie-vremena-1": [
     ch(1, "Не друг, не враг, не трус", "1:35:31", "free"),
     ch(2, "Затишье перед бурей", "1:14:46", "free"),
@@ -242,13 +242,12 @@ const chaptersBySlug: Record<string, Chapter[]> = {
 
 // Для книг без списка глав — несколько тестовых глав, чтобы было что показать
 for (const w of works) {
-  w.chapters =
-    chaptersBySlug[w.slug] ??
-    [1, 2, 3, 4].map((n) => ({
-      ...ch(n, "Название появится позже", "1:00:00", n <= 2 ? "free" : "sub"),
-      formats: w.formats,
-    }));
   w.unit = w.slug === "ya-svoboden" ? "серия" : w.slug === "istorii-so-vkusom" ? "рассказ" : "глава";
+  const list =
+    chaptersBySlug[w.slug] ??
+    [1, 2, 3, 4].map((n) => ({ ...ch(n, "Название появится позже", "1:00:00", w.access), formats: w.formats }));
+  // у сериала бесплатность задаётся по сериям, у книг — одна на всю книгу
+  w.chapters = w.unit === "серия" ? list : list.map((c) => ({ ...c, access: w.access }));
 }
 
 export const getWork = (slug: string) => works.find((w) => w.slug === slug);

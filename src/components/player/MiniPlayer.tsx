@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { asset } from "@/lib/asset";
 import { useRole } from "../RoleProvider";
 import { usePlayer } from "./PlayerProvider";
-import { PREVIEW_SECONDS } from "@/lib/access";
+import { needs } from "@/lib/access";
 import { IconBack15, IconClose, IconFwd15, IconNext, IconPause, IconPlay } from "../Icons";
 
 export const fmtTime = (s: number) => {
@@ -29,7 +29,7 @@ export default function MiniPlayer() {
   const t = p.track;
   const total = p.duration || 1;
   const pct = Math.min(100, (p.time / total) * 100);
-  const previewPct = p.full ? 100 : Math.min(100, (PREVIEW_SECONDS / total) * 100);
+  const previewPct = p.full ? 100 : Math.min(100, (p.limit / total) * 100);
 
   return (
     <div className="player" role="region" aria-label="Плеер">
@@ -91,7 +91,7 @@ export default function MiniPlayer() {
       {p.previewEnded && (
         <div className="player__gate">
           <span>Ознакомительный фрагмент закончился.</span>
-          {role === "guest" && t.access === "free" ? (
+          {needs(role, t.access) === "register" ? (
             <Link href="/register/" className="btn btn--red btn--sm">
               Зарегистрироваться бесплатно
             </Link>
