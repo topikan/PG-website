@@ -3911,6 +3911,38 @@ a.mini:hover {
     margin-left: 48px;
   }
 }
+.eps__versions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: -6px 0 16px;
+}
+.eps__versions-label {
+  font-family: var(--font-head);
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.eps__versions .ftabs__tab {
+  padding: 11px 22px;
+  font-size: 16px;
+}
+@media (max-width: 640px) {
+  .eps__versions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .eps__versions .ftabs {
+    display: flex;
+  }
+  .eps__versions .ftabs__tab {
+    flex: 1;
+    justify-content: center;
+    padding: 12px 10px;
+  }
+}
 /* надписи доступа — цвета из документа автора */
 .acc {
   justify-self: start;

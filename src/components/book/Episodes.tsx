@@ -54,8 +54,15 @@ export default function Episodes({ work }: { work: Work }) {
     <section className="block eps">
       <div className="block__head">
         <h2 className="block__title">{unitTitle[work.unit || "глава"]}</h2>
-        <FormatTabs formats={formats} value={format} onChange={setFormat} />
       </div>
+
+      {/* версии — слева и крупно, чтобы сразу было видно, что их можно переключать */}
+      {formats.length > 1 && (
+        <div className="eps__versions">
+          <span className="eps__versions-label">Версия:</span>
+          <FormatTabs formats={formats} value={format} onChange={setFormat} />
+        </div>
+      )}
 
       {format === "audio" && (
         <p className="eps__note">
