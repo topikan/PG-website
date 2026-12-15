@@ -3,11 +3,11 @@ import { getOverrides } from "./overrides";
 
 export type Role = "guest" | "user" | "subscriber";
 
-// Статусы посетителя — как их называет автор
+// Статусы — как их называет автор: в два слова, чтобы сразу было понятно
 export const roleLabel: Record<Role, string> = {
-  guest: "Гость",
-  user: "Посетитель",
-  subscriber: "Подписчик",
+  guest: "Гость сайта",
+  user: "Зарегистрированный пользователь",
+  subscriber: "Платный подписчик",
 };
 
 /*
@@ -40,6 +40,7 @@ export function isOpen(role: Role, level: Level): boolean {
 }
 
 export function canOpen(role: Role, work: Work, c: Chapter, format: Format): "full" | "locked" {
+  if (c.soon) return "locked"; // ещё не вышла — закрыта для всех
   return isOpen(role, levelOf(work, c, format)) ? "full" : "locked";
 }
 

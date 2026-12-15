@@ -17,6 +17,13 @@ const fmt = (n: number) => n.toLocaleString("ru-RU");
 
 // Шапка по макету автора: сверху большой логотип и баннер новинок,
 // под ними меню по центру. Меню закрепляется при прокрутке (постоянная шапка).
+// 1 платный подписчик, 2 платных подписчика, 5 платных подписчиков
+const plural = (n: number, one: string, few: string, many: string) => {
+  const a = n % 10,
+    b = n % 100;
+  return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many;
+};
+
 export default function Header() {
   const pathname = usePathname();
   const { ready, account, role } = useAccount();
@@ -65,11 +72,11 @@ export default function Header() {
           </Link>
           <div className="top__stats">
             <span>
-              <b>{fmt(stats.registered)}</b> зарегистрировано
+              <b>{fmt(stats.registered)}</b> {plural(stats.registered, "зарегистрированный пользователь", "зарегистрированных пользователя", "зарегистрированных пользователей")}
             </span>
             <span className="top__sep" />
             <span>
-              <b>{fmt(stats.subscribers)}</b> подписчиков
+              <b>{fmt(stats.subscribers)}</b> {plural(stats.subscribers, "платный подписчик", "платных подписчика", "платных подписчиков")}
             </span>
           </div>
         </div>

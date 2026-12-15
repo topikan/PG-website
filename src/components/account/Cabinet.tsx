@@ -144,7 +144,7 @@ function CabinetView({
             <div>
               <div className="cab__name">{account.name}</div>
               <div className={`cab__status ${sub ? "is-sub" : ""}`}>
-                {sub ? "Подписчик" : "Посетитель"}
+                {sub ? "Платный подписчик" : "Зарегистрированный пользователь"}
               </div>
             </div>
           </div>
@@ -809,7 +809,7 @@ function SettingsBlock() {
             ? "Возраст подтверждён"
             : adult === "hide"
               ? "Сейчас скрыты из каталога и баннеров"
-              : "Обложки размыты, при открытии спросим возраст"
+              : "При открытии такой книги спросим возраст"
         }
         onChange={(v) => (v ? setAgeAsk(true) : setAdult("hide"))}
       />
@@ -822,6 +822,7 @@ function SettingsBlock() {
         onChange={(v) => setNotify({ ...notify, newBooks: v })}
         label="Новые книги и видео"
       />
+      <Toggle checked={!!notify.news} onChange={(v) => setNotify({ ...notify, news: v })} label="Новости автора" hint="О каждой новой записи в «Новостях»" />
       <Toggle
         checked={notify.followed}
         onChange={(v) => setNotify({ ...notify, followed: v })}

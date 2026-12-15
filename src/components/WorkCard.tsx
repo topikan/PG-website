@@ -36,15 +36,11 @@ export function Cover({ work, large = false }: { work: Work; large?: boolean }) 
   );
 }
 
-// 18+ на самой обложке и предупреждение внизу (как просил автор) — в каталоге и на странице книги
+// 18+ на самой обложке (в каталоге и на странице книги). Предупреждение «Есть жестокие сцены…» —
+// только на странице книги, под подписью (см. BookView)
 export function AdultMark({ work }: { work: Work }) {
   if (!work.adult) return null;
-  return (
-    <>
-      <span className="cover18">18+</span>
-      {work.warning && <span className="coverwarn">{work.warning}</span>}
-    </>
-  );
+  return <span className="cover18">18+</span>;
 }
 
 // Карточка как на макете автора: вся карточка — одна ссылка на страницу книги.

@@ -5,6 +5,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { allWorks } from "@/lib/catalog";
 import WorksEditor from "./WorksEditor";
 import BannersEditor from "./BannersEditor";
+import NewsEditor from "./NewsEditor";
+import { loadNews } from "@/lib/news";
 import { load as loadComments, saveComments, type C } from "@/lib/comments";
 import { ADMINS, loadAdmin, saveAdmin, type AdminData, type AdminId, type APay, type AUser } from "@/lib/adminData";
 import { months, rub } from "@/data/payment";
@@ -12,7 +14,7 @@ import { methodName } from "../sub/Subscribe";
 import { useAccount } from "../RoleProvider";
 import Avatar from "../account/Avatar";
 import Modal from "../Modal";
-import { IconBooks, IconChat, IconCheck, IconCrown, IconGear, IconGrid, IconImage, IconUser } from "../Icons";
+import { IconBell, IconBooks, IconChat, IconCheck, IconCrown, IconGear, IconGrid, IconImage, IconUser } from "../Icons";
 
 /*
   Админка (этап 8). Для автора и супруги: подтверждение оплат, пользователи, комментарии,
@@ -33,6 +35,7 @@ const TABS = [
   { id: "overview", label: "Обзор" },
   { id: "payments", label: "Оплаты" },
   { id: "users", label: "Пользователи" },
+  { id: "news", label: "Новости" },
   { id: "comments", label: "Комментарии" },
   { id: "works", label: "Произведения" },
   { id: "banners", label: "Баннеры" },
@@ -108,6 +111,7 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
     setData(loadAdmin());
     const all: Record<string, C[]> = {};
     for (const w of allWorks()) all[w.slug] = loadComments(w.slug);
+    for (const n of loadNews()) all[`news-${n.id}`] = loadComments(`news-${n.id}`, false);
     setComments(all);
   }, []);
 
@@ -174,6 +178,7 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
   const icons: Partial<Record<Tab, React.ReactNode>> = {
     overview: <IconGrid size={18} />,
     comments: <IconChat size={18} />,
+    news: <IconBell size={18} />,
     banners: <IconImage size={18} />,
     payments: <IconCrown size={18} />,
     users: <IconUser size={18} />,
@@ -221,6 +226,7 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
           {tab === "comments" && <Comments list={flatComments} onPatch={patchComment} />}
           {tab === "works" && <WorksEditor />}
           {tab === "banners" && <BannersEditor />}
+          {tab === "news" && <NewsEditor />}
           {tab === "settings" && <Settings data={data} onSave={(s) => save(log({ ...data, settings: s }, "Изменил(а) настройки"))} />}
         </div>
       </div>
@@ -456,8 +462,8 @@ function Users({
           {(
             [
               ["all", "Все"],
-              ["sub", "Подписчики"],
-              ["free", "Посетители"],
+              ["sub", "Платные подписчики"],
+              ["free", "Зарегистрированные"],
             ] as const
           ).map(([id, l]) => (
             <button key={id} role="tab" aria-selected={f === id} className={f === id ? "is-on" : ""} onClick={() => setF(id)}>
@@ -485,7 +491,7 @@ function Users({
               </div>
               <div className="auser__status">
                 <span className={isSub ? "is-sub" : u.subUntil ? "is-ended" : ""}>
-                  {isSub ? `Подписчик до ${d(u.subUntil!)}` : u.subUntil ? `Подписка закончилась ${d(u.subUntil)}` : "Посетитель"}
+                  {isSub ? `Платный подписчик до ${d(u.subUntil!)}` : u.subUntil ? `Подписка закончилась ${d(u.subUntil)}` : "Зарегистрированный пользователь"}
                 </span>
                 <div className="auser__btns">
                   <button onClick={() => onSub(u, addMonths(Math.max(now, u.subUntil || 0), 1), `Продлил(а) подписку на месяц: ${u.name}`)}>+1 месяц</button>
@@ -511,6 +517,7 @@ function Comments({ list, onPatch }: { list: (C & { slug: string })[]; onPatch: 
     .filter((c) => (f === "all" ? true : f === "hidden" ? c.hidden : (c.reports?.length || 0) > 0 && !c.hidden))
     .sort((a, b) => b.created - a.created);
   const title = (slug: string) => {
+    if (slug.startsWith("news-")) return `новости «${loadNews().find((n) => `news-${n.id}` === slug)?.title || "…"}»`;
     const w = allWorks().find((x) => x.slug === slug);
     return w ? `${w.title}${w.part ? ` (${w.part.toLowerCase()})` : ""}` : slug;
   };
@@ -541,7 +548,7 @@ function Comments({ list, onPatch }: { list: (C & { slug: string })[]; onPatch: 
                 <b>{c.name}</b>
                 {c.sub && <span className="cmt__sub">★ подписчик</span>}
                 <span className="acmt__where">
-                  к <Link href={`/book/${c.slug}/#comments`}>{title(c.slug)}</Link> · {dt(c.created)}
+                  к <Link href={c.slug.startsWith("news-") ? `/news/#${c.slug.slice(5)}` : `/book/${c.slug}/#comments`}>{title(c.slug)}</Link> · {dt(c.created)}
                 </span>
               </div>
               <p className="cmt__text">{c.text}</p>

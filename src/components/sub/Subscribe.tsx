@@ -121,10 +121,10 @@ function Compare() {
     <div className="compare" role="table" aria-label="Что даёт подписка">
       <div className="compare__row compare__row--head" role="row">
         <span role="columnheader" />
-        <span role="columnheader">Гость</span>
-        <span role="columnheader">Посетитель</span>
+        <span role="columnheader">Гость сайта</span>
+        <span role="columnheader">Зарегистрированный пользователь</span>
         <span role="columnheader" className="is-sub">
-          Подписчик
+          Платный подписчик
         </span>
       </div>
       {rows.map((r) => (

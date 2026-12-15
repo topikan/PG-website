@@ -46,6 +46,7 @@ export default function BookView({ slug }: { slug: string }) {
           {w.authors && <div className="book__authors">{w.authors}</div>}
           <div className="book__meta">
             <span>{w.short}</span>
+            {w.adult && w.warning && <span className="book__warn">{w.warning}</span>}
             {count > 0 && (
               <span>
                 {count} {unitShort[w.unit || "глава"]}

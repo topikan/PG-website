@@ -84,11 +84,11 @@ export default function BannersEditor() {
       <section className="cab__sec">
         <div className="adm__head">
           <h2 className="cab__h">Слайды в шапке</h2>
-          <button className="btn btn--red btn--sm" onClick={() => setSlideEdit({ id: `s-${Date.now()}`, kicker: "Новая книга", title: "" })}>
+          <button className="btn btn--red btn--sm" onClick={() => setSlideEdit({ id: `s-${Date.now()}`, kicker: "", title: "" })}>
             + Добавить слайд
           </button>
         </div>
-        <p className="cab__hint">Показываются после новинок. Картинка — 1920×800; всё важное держите ближе к центру.</p>
+        <p className="cab__hint">Баннер — это просто картинка 1920×800, которая ведёт на книгу (или по своей ссылке). Надписи рисуйте прямо на картинке. Показываются после новинок.</p>
         <ol className="alist">
           {b.slides.map((s, i) => (
             <li key={s.id} className={s.off ? "is-off" : ""}>
@@ -101,8 +101,8 @@ export default function BannersEditor() {
                 )}
               </span>
               <span className="alist__text">
-                <small>{s.kicker}</small>
-                <b>{s.title || "без заголовка"}</b>
+                <b>{s.title || works.find((w) => w.slug === s.slug)?.title || "без подписи"}</b>
+                <small>{s.slug ? `→ книга: ${works.find((w) => w.slug === s.slug)?.title || s.slug}` : s.href}</small>
               </span>
               <span className="alist__btns">
                 <button onClick={() => upd({ ...b, slides: b.slides.map((x) => (x.id === s.id ? { ...x, off: !x.off } : x)) })}>{s.off ? "Включить" : "Выключить"}</button>
@@ -245,26 +245,13 @@ function SlideForm({ s: init, works, onCancel, onSave }: { s: Slide; works: Work
       className="aform"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!s.title.trim()) return setErr("Напишите заголовок");
+        if (!s.image && !s.slug) return setErr("Загрузите картинку или выберите книгу — тогда возьмём кадр из обложки");
         if (!s.slug && !(s.href && okHref(s.href.trim()))) return setErr("Ссылка должна начинаться с https:// или /");
         onSave({ ...s, title: s.title.trim(), kicker: s.kicker.trim(), text: s.text?.trim() || undefined, href: s.slug ? undefined : s.href?.trim() });
       }}
     >
       <h3 className="cab__sub-h">{init.title ? "Изменить слайд" : "Новый слайд"}</h3>
-      <div className="aed__two">
-        <label className="field">
-          <span className="field__label">Надпись сверху</span>
-          <input value={s.kicker} onChange={(e) => setS({ ...s, kicker: e.target.value })} maxLength={40} placeholder="Новая книга" />
-        </label>
-        <label className="field">
-          <span className="field__label">Заголовок *</span>
-          <input value={s.title} onChange={(e) => setS({ ...s, title: e.target.value })} maxLength={60} />
-        </label>
-      </div>
-      <label className="field">
-        <span className="field__label">Подзаголовок</span>
-        <input value={s.text || ""} onChange={(e) => setS({ ...s, text: e.target.value })} maxLength={90} />
-      </label>
+      <ImagePick label="Картинка 1920×800 — показывается целиком, без надписей и затемнений" value={s.image} onChange={(image) => setS({ ...s, image })} w={1600} h={667} />
       <div className="aed__two">
         <label className="field">
           <span className="field__label">Куда ведёт</span>
@@ -289,7 +276,10 @@ function SlideForm({ s: init, works, onCancel, onSave }: { s: Slide; works: Work
           </label>
         )}
       </div>
-      <ImagePick label="Картинка 1920×800 (если нет — кадр из обложки книги)" value={s.image} onChange={(image) => setS({ ...s, image })} w={1600} h={667} />
+      <label className="field">
+        <span className="field__label">Подпись для поиска и незрячих (на картинке не видна)</span>
+        <input value={s.title} onChange={(e) => setS({ ...s, title: e.target.value })} maxLength={90} placeholder="Новая книга: Дезактивация" />
+      </label>
       {err && <div className="field__err">{err}</div>}
       <div className="apay__btns">
         <button type="button" className="btn btn--ghost btn--sm" onClick={onCancel}>

@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { isBanned, load, MAX, meId, saveComments, type C } from "@/lib/comments";
+import { AUTHOR, isBanned, load, MAX, meId, saveComments, type C } from "@/lib/comments";
+import { asset } from "@/lib/asset";
 import { useAccount, type Account } from "../RoleProvider";
 import Avatar from "../account/Avatar";
 import AccessModal from "../auth/AccessModal";
@@ -56,8 +57,31 @@ export function useModerator() {
   return mod;
 }
 
-export default function Comments({ slug }: { slug: string }) {
+// Фото автора в кружке и подпись «АВТОР» под ним
+export function AuthorAvatar({ size = 40, label = true }: { size?: number; label?: boolean }) {
+  return (
+    <span className="author-ava" style={{ width: size }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={asset(AUTHOR.photo)} alt="" width={size} height={size} />
+      {label && <span className="author-ava__label">Автор</span>}
+    </span>
+  );
+}
+
+// Вошёл ли автор (в прототипе — через админку): тогда он пишет от своего имени
+export function useIsAuthor() {
+  const [is, set] = useState(false);
+  useEffect(() => {
+    try {
+      set(!!localStorage.getItem("pg-admin"));
+    } catch {}
+  }, []);
+  return is;
+}
+
+export default function Comments({ slug, title = "Комментарии" }: { slug: string; title?: string }) {
   const { ready, account, role } = useAccount();
+  const isAuthor = useIsAuthor();
   const mod = useModerator();
   const [list, setList] = useState<C[]>([]);
   const [shown, setShown] = useState(PAGE);
@@ -74,27 +98,21 @@ export default function Comments({ slug }: { slug: string }) {
     [slug],
   );
 
-  const me = account ? meId(account) : null;
+  const me = isAuthor ? AUTHOR.id : account ? meId(account) : null;
   const lastMine = useMemo(() => Math.max(0, ...list.filter((c) => c.authorId === me).map((c) => c.created)), [list, me]);
 
   const add = (text: string, parent?: string): string | null => {
-    if (!account) return "Нужно войти";
-    if (Date.now() - lastMine < GAP) return `Подождите ${Math.ceil((GAP - (Date.now() - lastMine)) / 1000)} с — не чаще одного комментария в минуту`;
+    if (!account && !isAuthor) return "Нужно войти";
+    if (!isAuthor && Date.now() - lastMine < GAP) return `Подождите ${Math.ceil((GAP - (Date.now() - lastMine)) / 1000)} с — не чаще одного комментария в минуту`;
     const t = text.trim();
     if (t.length < 2) return "Слишком коротко";
+    const id = Math.random().toString(36).slice(2, 10);
+    const base = { id, text: t.slice(0, MAX), created: Date.now(), parent };
     save([
       ...list,
-      {
-        id: Math.random().toString(36).slice(2, 10),
-        authorId: meId(account),
-        name: account.name,
-        hue: account.hue,
-        avatar: account.avatar,
-        sub: role === "subscriber",
-        text: t.slice(0, MAX),
-        created: Date.now(),
-        parent,
-      },
+      isAuthor || !account
+        ? { ...base, authorId: AUTHOR.id, name: AUTHOR.name, hue: 0, sub: false, author: true }
+        : { ...base, authorId: meId(account), name: account.name, hue: account.hue, avatar: account.avatar, sub: role === "subscriber" },
     ]);
     return null;
   };
@@ -108,28 +126,41 @@ export default function Comments({ slug }: { slug: string }) {
 
   const visible = (c: C) => mod || !c.hidden || c.authorId === me;
   // свои данные (имя, фото, звезда) всегда актуальные
-  const view = (c: C): C => (account && c.authorId === me ? { ...c, name: account.name, hue: account.hue, avatar: account.avatar, sub: role === "subscriber" } : c);
+  const view = (c: C): C => (account && !c.author && c.authorId === me ? { ...c, name: account.name, hue: account.hue, avatar: account.avatar, sub: role === "subscriber" } : c);
 
   const roots = list.filter((c) => !c.parent && visible(c)).sort((a, b) => b.created - a.created);
   const repliesOf = (id: string) => list.filter((c) => c.parent === id && visible(c)).sort((a, b) => a.created - b.created);
   // считаем только то, что человек реально видит (ответы под скрытым комментарием не видны)
   const total = roots.reduce((n, r) => n + (r.deleted ? 0 : 1) + repliesOf(r.id).filter((x) => !x.deleted).length, 0);
   const unconfirmed = account?.via === "email" && account.emailConfirmed === false;
-  const banned = isBanned(me);
+  const banned = !isAuthor && isBanned(me);
+  const canWrite = isAuthor || (!!account && !unconfirmed && !banned);
+  const composer = (extra: Partial<React.ComponentProps<typeof Composer>> = {}) => (
+    <Composer
+      avatar={isAuthor || !account ? <AuthorAvatar size={extra.reply !== undefined ? 32 : 40} label={false} /> : <Avatar account={account} sub={role === "subscriber"} size={extra.reply !== undefined ? 32 : 40} />}
+      onSend={(t) => add(t)}
+      {...extra}
+    />
+  );
 
   return (
     <section className="block cmts" id="comments">
       <div className="block__head">
         <h2 className="block__title">
-          Комментарии {total > 0 && <span className="cmts__count">{total}</span>}
+          {title} {total > 0 && <span className="cmts__count">{total}</span>}
         </h2>
       </div>
 
-      {!ready ? null : !account ? (
+      {!ready ? null : isAuthor ? (
+        <>
+          <p className="cmts__as">Вы пишете от имени автора — у комментария будет ваше фото и подпись «Автор».</p>
+          {composer()}
+        </>
+      ) : !account ? (
         <div className="cmts__guest">
-          <p>Комментировать можно после бесплатной регистрации.</p>
+          <p>Комментарии откроются после регистрации на сайте или после оформления платной подписки.</p>
           <button className="btn btn--red btn--sm" onClick={() => setGate(true)}>
-            Войти или зарегистрироваться
+            Зарегистрироваться или войти
           </button>
         </div>
       ) : banned ? (
@@ -141,7 +172,7 @@ export default function Comments({ slug }: { slug: string }) {
           <p>Подтвердите почту {account.email}, чтобы оставлять комментарии. Письмо можно отправить ещё раз в кабинете.</p>
         </div>
       ) : (
-        <Composer account={account} sub={role === "subscriber"} onSend={(t) => add(t)} />
+        composer()
       )}
 
       {list.some((c) => c.demo) && <p className="cmts__demo">Прототип: первые комментарии — примеры, чтобы было видно, как это выглядит.</p>}
@@ -156,7 +187,7 @@ export default function Comments({ slug }: { slug: string }) {
                 c={view(c)}
                 me={me}
                 mod={mod}
-                canWrite={!!account && !unconfirmed && !banned}
+                canWrite={canWrite}
                 onReply={() => setReplyTo(replyTo?.root === c.id ? null : { root: c.id, name: view(c).name })}
                 onEdit={(text) => patch(c.id, { text: text.slice(0, MAX), edited: Date.now() })}
                 onDelete={() => remove(c.id)}
@@ -172,7 +203,7 @@ export default function Comments({ slug }: { slug: string }) {
                         c={view(r)}
                         me={me}
                         mod={mod}
-                        canWrite={!!account && !unconfirmed && !banned}
+                        canWrite={canWrite}
                         onReply={() => setReplyTo({ root: c.id, name: view(r).name })}
                         onEdit={(text) => patch(r.id, { text: text.slice(0, MAX), edited: Date.now() })}
                         onDelete={() => remove(r.id)}
@@ -182,21 +213,18 @@ export default function Comments({ slug }: { slug: string }) {
                       />
                     </li>
                   ))}
-                  {replyTo?.root === c.id && account && (
-                    <li>
-                      <Composer
-                        account={account}
-                        sub={role === "subscriber"}
-                        key={replyTo.name}
-                        reply={replyTo.name}
-                        autoFocus
-                        onCancel={() => setReplyTo(null)}
-                        onSend={(t) => {
+                  {replyTo?.root === c.id && canWrite && (
+                    <li key={replyTo.name}>
+                      {composer({
+                        reply: replyTo.name,
+                        autoFocus: true,
+                        onCancel: () => setReplyTo(null),
+                        onSend: (t) => {
                           const err = add(t, c.id);
                           if (!err) setReplyTo(null);
                           return err;
-                        }}
-                      />
+                        },
+                      })}
                     </li>
                   )}
                 </ol>
@@ -216,15 +244,13 @@ export default function Comments({ slug }: { slug: string }) {
 }
 
 function Composer({
-  account,
-  sub,
+  avatar,
   reply,
   autoFocus,
   onSend,
   onCancel,
 }: {
-  account: Account;
-  sub: boolean;
+  avatar: React.ReactNode;
   reply?: string;
   autoFocus?: boolean;
   onSend: (text: string) => string | null;
@@ -257,7 +283,7 @@ function Composer({
         if (!er) setText("");
       }}
     >
-      <Avatar account={account} sub={sub} size={reply !== undefined || onCancel ? 32 : 40} />
+      {avatar}
       <div className="composer__body">
         <textarea
           ref={ta}
@@ -336,14 +362,17 @@ function Item({
 
   return (
     <article className={`cmt ${c.hidden ? "is-hidden" : ""}`}>
-      <Avatar account={c} sub={c.sub} size={40} />
+      {c.author ? <AuthorAvatar size={44} /> : <Avatar account={c} sub={c.sub} size={40} />}
       <div className="cmt__body">
         <header className="cmt__head">
           <span className="cmt__name">{c.name}</span>
-          {c.sub && (
-            <span className="cmt__sub" title="Платный подписчик">
-              <IconStar size={12} /> подписчик
+          {/* статус рядом с именем: платный подписчик — красным со звездой, зарегистрированный — жёлтым */}
+          {c.author ? null : c.sub ? (
+            <span className="cmt__sub">
+              <IconStar size={12} /> платный подписчик
             </span>
+          ) : (
+            <span className="cmt__reg">зарегистрированный пользователь</span>
           )}
           <time className="cmt__time" dateTime={new Date(c.created).toISOString()}>
             {ago(c.created)}

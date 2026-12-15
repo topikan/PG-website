@@ -42,7 +42,7 @@ export type Payment = {
   decided?: number;
 };
 
-export type Notify = { newBooks: boolean; followed: boolean; subEnd: boolean };
+export type Notify = { newBooks: boolean; followed: boolean; subEnd: boolean; news?: boolean };
 
 /** 18+: yes — возраст подтверждён; hide — не показывать 18+ вообще; unknown — ещё не спрашивали */
 export type AdultPref = "yes" | "hide" | "unknown";

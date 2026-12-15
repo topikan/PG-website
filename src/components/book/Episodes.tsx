@@ -80,7 +80,9 @@ export default function Episodes({ work }: { work: Work }) {
         {shown.map((c) => {
           const level = levelOf(work, c, format);
           const open = canOpen(role, work, c, format) === "full";
-          const a = accessText(role, level, format, c.label);
+          const a0 = accessText(role, level, format, c.label);
+          // «Скоро премьера»: подписчику не предлагаем оформить подписку — она у него уже есть
+          const a = c.soon && a0.kind === "open" ? { kind: "soon" as const, text: "Скоро премьера — сразу откроется для платных подписчиков" } : a0;
           const playingThis = p.track?.workSlug === work.slug && p.track?.chapterSlug === c.slug;
           const isPlaying = playingThis && p.playing;
           const isVideoNow = format === "video" && current?.slug === c.slug;
@@ -134,6 +136,7 @@ export default function Episodes({ work }: { work: Work }) {
                 {head}
               </Link>
             );
+          else if (a.kind === "soon") main = <div className="eps__main">{head}</div>;
           else
             main = (
               <button className="eps__main" onClick={() => openGate(c)}>
@@ -142,7 +145,9 @@ export default function Episodes({ work }: { work: Work }) {
             );
 
           const label =
-            a.kind === "open" ? (
+            a.kind === "soon" ? (
+              <span className="acc acc--subscribe">{a.text}</span>
+            ) : a.kind === "open" ? (
               <span className="acc acc--open">{a.text}</span>
             ) : a.kind === "paper" ? (
               <Link href={`/shop/${work.slug}/`} className="acc acc--paper">

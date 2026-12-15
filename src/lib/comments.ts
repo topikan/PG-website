@@ -22,7 +22,11 @@ export type C = {
   hidden?: boolean;
   reports?: string[]; // кто пожаловался
   demo?: boolean;
+  author?: boolean; // написал сам автор (из админки)
 };
+
+// Автор на сайте: имя и фото в кружке, под фото — «АВТОР»
+export const AUTHOR = { id: "author", name: "Паль Городенский", photo: "/brand/author.webp" };
 
 export const key = (slug: string) => `pg-comments:${slug}`;
 export const meId = (a: Account) => `u${a.created}`;
@@ -40,11 +44,12 @@ export const clean = (c: C): C => ({
   reports: Array.isArray(c.reports) ? c.reports.filter((x) => typeof x === "string") : undefined,
 });
 
-export function load(slug: string): C[] {
+export function load(slug: string, seed = !slug.startsWith("news-")): C[] {
   try {
     const v = JSON.parse(localStorage.getItem(key(slug)) || "null");
     if (isC(v)) return v.map(clean);
   } catch {}
+  if (!seed) return [];
   // первый раз — примеры, чтобы было видно, как это выглядит
   const now = Date.now();
   return demoComments.map((s) => ({

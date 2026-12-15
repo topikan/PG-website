@@ -46,7 +46,7 @@ export default function ShopItemView({ slug }: { slug: string }) {
           <div className="shopitem__box">
             <div className="shopitem__price">Цена появится позже</div>
             <p>
-              Заказать можно будет всем — гостям, посетителям и подписчикам. Заявка придёт автору, он свяжется с вами и
+              Заказать можно будет всем — и гостям сайта, и зарегистрированным пользователям, и платным подписчикам. Заявка придёт автору, он свяжется с вами и
               договорится о доставке.
             </p>
             <button className="btn btn--red btn--lg" disabled>

@@ -37,6 +37,21 @@ export default function Slider() {
   const href = s.slug ? `/book/${s.slug}/` : s.href && (/^https?:\/\//.test(s.href) || s.href.startsWith("/")) ? s.href : "/";
   const external = /^https?:\/\//.test(href);
 
+  const label = [s.kicker, s.title, s.text].filter(Boolean).join(". ");
+  // Баннер — просто картинка, которая ведёт на книгу: без надписей и затемнений (картинки делает автор).
+  // Пока своей картинки нет — кадр из обложки.
+  const pic = cover && (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      className={`slider__pic-img ${s.image ? "" : "is-cover"}`}
+      src={coverSrc(cover, 1200)}
+      srcSet={cover.startsWith("data:") ? undefined : `${coverSrc(cover, 600)} 600w, ${coverSrc(cover, 1200)} 1200w`}
+      sizes="(max-width: 640px) 100vw, 60vw"
+      style={!s.image && work?.bannerPos ? { objectPosition: work.bannerPos } : undefined}
+      alt=""
+    />
+  );
+
   return (
     <div
       className="slider"
@@ -44,39 +59,15 @@ export default function Slider() {
       onMouseLeave={() => setPaused(false)}
       aria-roledescription="карусель"
     >
-      <div className="slider__bg" key={i}>
-        {/* пока нет баннеров 1920×800 — справа широкой полосой идёт кадр из обложки,
-            плавно уходящий в темноту под текстом */}
-        {cover && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            className="slider__art"
-            src={coverSrc(cover, 1200)}
-            srcSet={cover.startsWith("data:") ? undefined : `${coverSrc(cover, 600)} 600w, ${coverSrc(cover, 1200)} 1200w`}
-            sizes="(max-width: 640px) 100vw, 60vw"
-            style={!s.image && work?.bannerPos ? { objectPosition: work.bannerPos } : undefined}
-            alt=""
-          />
-        )}
-      </div>
-      {(() => {
-        const inner = (
-          <>
-            <div className="slider__kicker">{s.kicker}</div>
-            <div className="slider__title">{s.title}</div>
-            {s.text && <div className="slider__text">{s.text}</div>}
-          </>
-        );
-        return external ? (
-          <a href={href} className="slider__content" key={`c${i}`} target="_blank" rel="noopener noreferrer">
-            {inner}
-          </a>
-        ) : (
-          <Link href={href} className="slider__content" key={`c${i}`}>
-            {inner}
-          </Link>
-        );
-      })()}
+      {external ? (
+        <a href={href} className="slider__pic" key={i} target="_blank" rel="noopener noreferrer" aria-label={label}>
+          {pic}
+        </a>
+      ) : (
+        <Link href={href} className="slider__pic" key={i} aria-label={label}>
+          {pic}
+        </Link>
+      )}
       <button className="slider__arrow slider__arrow--prev" aria-label="Назад" onClick={() => setI((i - 1 + n) % n)}>
         <IconChevron dir="left" size={30} />
       </button>
