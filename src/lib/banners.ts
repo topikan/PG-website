@@ -43,7 +43,8 @@ export function loadBanners(): BannerState {
   if (typeof window === "undefined" || !isHydrated()) return defaultBanners();
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (v && Array.isArray(v.slides) && Array.isArray(v.ads)) return { ...defaultBanners(), ...v };
+    // баннер разработчика убран совсем — даже если остался в старых настройках браузера
+    if (v && Array.isArray(v.slides) && Array.isArray(v.ads)) return { ...defaultBanners(), ...v, ads: v.ads.filter((a: Ad) => a.id !== "dev") };
   } catch {}
   return defaultBanners();
 }
