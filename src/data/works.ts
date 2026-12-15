@@ -454,7 +454,8 @@ export const slides = [
 ];
 
 // Счётчики под логотипом (потом будут считаться на сервере)
-export const stats = { registered: 12480, subscribers: 1230 };
+// Цифры счётчика под логотипом — как задал автор. На сервере станут настоящими, в реальном времени
+export const stats = { registered: 14455, subscribers: 44565444 };
 
 export const formatLabel: Record<Format, string> = {
   audio: "Аудио",
