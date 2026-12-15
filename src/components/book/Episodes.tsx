@@ -89,12 +89,21 @@ export default function Episodes({ work }: { work: Work }) {
           const open = canOpen(role, work, c, f) === "full";
           const a0 = accessText(role, level, f, c.label);
           // «Скоро премьера»: подписчику не предлагаем оформить подписку — она у него уже есть
-          const a = isSoon(c, f) && a0.kind === "open" ? { kind: "soon" as const, text: "Скоро премьера — сразу откроется для платных подписчиков" } : a0;
+          // «Скоро премьера»: пока не вышло — подписчику не предлагаем оформить подписку, она у него уже есть.
+          // Если выйдет в открытый доступ (для гостей или после регистрации) — пишем, как оно откроется (по документам автора)
+          const a = !isSoon(c, f)
+            ? a0
+            : level === "sub"
+              ? a0.kind === "open"
+                ? { kind: "soon" as const, text: "Скоро премьера — сразу откроется для платных подписчиков" }
+                : a0
+              : { kind: "soon" as const, text: accessText("guest", level, f, c.label).text, free: true };
           const tag = c.tagBy?.[f] ?? c.tag;
           const playingThis = p.track?.workSlug === work.slug && p.track?.chapterSlug === c.slug;
           const isPlaying = playingThis && p.playing;
           const isVideoNow = f === "video" && current?.slug === c.slug;
-          const thumb = work.mixed && f === "video" ? c.cover || work.cover : undefined;
+          // превью ролика: у серий со своей картинкой и у видео в смешанном списке
+          const thumb = f === "video" && (c.cover || work.mixed) ? c.cover || work.cover : undefined;
 
           const icon = !open ? (
             <IconLock size={16} />
@@ -120,7 +129,7 @@ export default function Episodes({ work }: { work: Work }) {
               )}
               <span className="eps__name">
                 {c.label && <span className="eps__label">{c.label}.</span>} {c.title}
-                {thumb && <span className="eps__kind">видео</span>}
+                {thumb && work.mixed && <span className="eps__kind">видео</span>}
                 {tag && <span className="eps__tag">{tag}</span>}
               </span>
               {c.duration && <span className="eps__dur">{c.duration}</span>}
@@ -165,7 +174,7 @@ export default function Episodes({ work }: { work: Work }) {
 
           const label =
             a.kind === "soon" ? (
-              <span className="acc acc--subscribe">{a.text}</span>
+              <span className={`acc ${"free" in a ? "acc--register" : "acc--subscribe"}`}>{a.text}</span>
             ) : a.kind === "open" ? (
               <span className="acc acc--open">{a.text}</span>
             ) : a.kind === "paper" ? (
@@ -183,7 +192,11 @@ export default function Episodes({ work }: { work: Work }) {
               {main}
               {c.info && (
                 <p className="eps__info">
-                  <RichText text={c.info} />
+                  {c.info.split("\n").map((line, k) => (
+                    <span key={k} className="eps__info-line">
+                      <RichText text={line} />
+                    </span>
+                  ))}
                 </p>
               )}
               {label}
@@ -269,11 +282,16 @@ function VideoStage({ work, c, open, onGate }: { work: Work; c: Chapter; open: b
             disablePictureInPicture
             playsInline
             preload="metadata"
+            poster={c.cover ? coverSrc(c.cover, 1200) : undefined}
             onContextMenu={(e) => e.preventDefault()}
           />
         </div>
       ) : (
-        <button className="video video--locked" onClick={onGate}>
+        <button
+          className="video video--locked"
+          onClick={onGate}
+          style={c.cover ? { backgroundImage: `linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,.55)), url(${coverSrc(c.cover, 1200)})` } : undefined}
+        >
           <IconLock size={34} />
           <span>{a.text}</span>
         </button>

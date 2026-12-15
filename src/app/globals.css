@@ -7550,3 +7550,24 @@ a.oway:hover {
     grid-template-columns: 1fr;
   }
 }
+.eps__info-line {
+  display: block;
+}
+.video--locked {
+  background-size: cover;
+  background-position: center;
+}
+.about__lead p {
+  margin: 0 0 10px;
+}
+.about__lead p:first-child {
+  color: #fff;
+  font-weight: 600;
+}
+.about__lead p:last-child {
+  margin-bottom: 0;
+}
+.about__lead .rich-link {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

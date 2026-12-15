@@ -59,11 +59,17 @@ export default function WorkCard({ work }: { work: Work }) {
       </h3>
       <p className="card__short">{work.short}</p>
       <div className="card__formats" aria-label="Форматы">
-        {work.formats.map((f) => (
-          <span key={f} className="fbtn">
-            {formatIcon[f]} {formatText[f]}
+        {work.mixed ? (
+          <span className="fbtn">
+            {formatIcon.audio} Аудио | Видео
           </span>
-        ))}
+        ) : (
+          work.formats.map((f) => (
+            <span key={f} className="fbtn">
+              {formatIcon[f]} {formatText[f]}
+            </span>
+          ))
+        )}
       </div>
     </Link>
   );
