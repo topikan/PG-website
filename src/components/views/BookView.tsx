@@ -41,6 +41,12 @@ export default function BookView({ slug }: { slug: string }) {
         <div className="book__head">
           <h1 className="book__title">
             {w.title}
+            {/* 18+ — маленькой меткой сверху в конце названия, а не на обложке (по просьбе автора) */}
+            {w.adult && (
+              <sup className="title18" aria-label="Только для взрослых">
+                18+
+              </sup>
+            )}
             {w.part && <span className="book__part">{w.part}</span>}
           </h1>
           {w.authors && <div className="book__authors">{w.authors}</div>}

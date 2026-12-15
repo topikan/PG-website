@@ -1,0 +1,53 @@
+import Link from "next/link";
+import { Fragment } from "react";
+
+/*
+  Текст автора со ссылками — только для записей самого автора (новости, его комментарии).
+  Понимает:  [слова](/адрес/)  [слова](https://…)  и просто https://… в тексте.
+  Работают только ссылки на этот сайт и на http(s) — никаких javascript: и прочего.
+  У чужих комментариев ссылки не превращаются в кнопки (см. Comments).
+*/
+const RE = /\[([^\]\n]{1,200})\]\(((?:\/|https?:\/\/)[^)\s]{0,500})\)|(https?:\/\/[^\s<>"')\]]{2,500})/g;
+
+export default function AuthorText({ text }: { text: string }) {
+  const parts: React.ReactNode[] = [];
+  let last = 0;
+  let m: RegExpExecArray | null;
+  RE.lastIndex = 0;
+  while ((m = RE.exec(text))) {
+    if (m.index > last) parts.push(text.slice(last, m.index));
+    const label = m[1] ?? m[3];
+    let href = m[2] ?? m[3];
+    // точка или запятая в конце голой ссылки — это знак препинания, а не часть адреса
+    let tail = "";
+    if (!m[1]) {
+      const t = href.match(/[.,;:!?]+$/);
+      if (t) {
+        tail = t[0];
+        href = href.slice(0, -tail.length);
+      }
+    }
+    if (href.startsWith("/") && !href.startsWith("//"))
+      parts.push(
+        <Link key={m.index} href={href} className="rich-link">
+          {label}
+        </Link>,
+      );
+    else
+      parts.push(
+        <a key={m.index} href={href} target="_blank" rel="noopener noreferrer nofollow ugc" className="rich-link">
+          {m[1] ? label : href}
+        </a>,
+      );
+    if (tail) parts.push(tail);
+    last = m.index + m[0].length;
+  }
+  parts.push(text.slice(last));
+  return (
+    <>
+      {parts.map((p, i) => (
+        <Fragment key={i}>{p}</Fragment>
+      ))}
+    </>
+  );
+}

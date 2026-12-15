@@ -6,7 +6,6 @@ import { allWorks } from "@/lib/catalog";
 import WorksEditor from "./WorksEditor";
 import BannersEditor from "./BannersEditor";
 import ShopEditor from "./ShopEditor";
-import { loadOrders } from "@/lib/shop";
 import NewsEditor from "./NewsEditor";
 import { loadNews } from "@/lib/news";
 import { load as loadComments, saveComments, type C } from "@/lib/comments";
@@ -212,8 +211,7 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
     setComments({ ...comments, [slug]: next });
   };
 
-  const newOrders = loadOrders().filter((o) => o.status === "new").length;
-  const counts: Partial<Record<Tab, number>> = { payments: pending, comments: reported, shop: newOrders };
+  const counts: Partial<Record<Tab, number>> = { payments: pending, comments: reported };
   const icons: Partial<Record<Tab, React.ReactNode>> = {
     overview: <IconGrid size={18} />,
     comments: <IconChat size={18} />,
@@ -241,7 +239,7 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
       <div className="cab">
         <aside className="cab__side adm__side">
           <nav className="cab__nav" aria-label="Разделы админки">
-            {TABS.map((t) => (
+            {TABS.filter((t) => t.id !== "news" || who === "pavel").map((t) => (
               <a
                 key={t.id}
                 href={`#${t.id}`}
@@ -267,7 +265,7 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
           {tab === "works" && <WorksEditor />}
           {tab === "banners" && <BannersEditor />}
           {tab === "shop" && <ShopEditor onLog={(text) => save(log(data, text))} />}
-          {tab === "news" && <NewsEditor />}
+          {tab === "news" && (who === "pavel" ? <NewsEditor /> : <p className="cab__empty">Новости публикует только автор.</p>)}
           {tab === "settings" && <Settings data={data} onSave={(s) => save(log({ ...data, settings: s }, "Изменил(а) настройки"))} />}
         </div>
       </div>

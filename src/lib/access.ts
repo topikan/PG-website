@@ -39,8 +39,11 @@ export function isOpen(role: Role, level: Level): boolean {
   return level !== "paper" && rank[role] >= need[level];
 }
 
+// ещё не вышла (во всех версиях или только в этой)
+export const isSoon = (c: Chapter, format: Format) => !!c.soon || !!c.soonIn?.includes(format);
+
 export function canOpen(role: Role, work: Work, c: Chapter, format: Format): "full" | "locked" {
-  if (c.soon) return "locked"; // ещё не вышла — закрыта для всех
+  if (isSoon(c, format)) return "locked"; // ещё не вышла — закрыта для всех
   return isOpen(role, levelOf(work, c, format)) ? "full" : "locked";
 }
 
@@ -65,13 +68,10 @@ export function accessText(
   label = "",
 ): { text: string; kind: "open" | "register" | "subscribe" | "paper" } {
   const n = needs(role, level);
+  void label;
   if (!n) {
-    // «Глава … — открыта», «Рассказ / Эпизод / Пролог / Эпилог — открыт»
-    const open = /^(Глава|Серия)/i.test(label) ? "Открыта" : "Открыт";
-    return {
-      kind: "open",
-      text: `${open} для ${format === "audio" ? "прослушивания" : format === "text" ? "чтения" : "просмотра"}`,
-    };
+    // по просьбе автора — везде одинаково, без «открыт / открыта»
+    return { kind: "open", text: `Открыто для ${format === "audio" ? "прослушивания" : format === "text" ? "чтения" : "просмотра"}` };
   }
   if (n === "register") return { kind: n, text: "Откроется после бесплатной регистрации на сайте" };
   if (n === "subscribe") return { kind: n, text: "Откроется после оформления платной ежемесячной подписки" };

@@ -2,40 +2,36 @@
 
 import { useEffect, useState } from "react";
 import type { Work } from "@/data/works";
+import { sections, subs } from "@/data/shop";
 import { allWorks } from "@/lib/catalog";
 import { resizeImage, slugify } from "@/lib/image";
-import { coverSrc } from "@/lib/asset";
 import {
+  contactLinks,
   defaultProducts,
-  kindText,
-  loadOrders,
+  goodsSrc,
+  loadContacts,
   loadProducts,
-  rub,
-  saveOrders,
+  priceText,
+  saveContacts,
   saveProducts,
-  statusText,
-  stockText,
-  type Order,
-  type OrderStatus,
   type Product,
+  type ShopContacts,
 } from "@/lib/shop";
 import { IconChevron, IconClose, IconUpload } from "../Icons";
 
 /*
   Магазин в админке:
-  - «Заявки» — кто что заказал, контакты, адрес; статус меняется в один клик;
-  - «Товары» — бумажные книги и мерч: название, цена, наличие, описание, до 6 фото.
+  - контакты Алисы — куда пишут покупатели после кнопки «Заказать»;
+  - товары по подразделам: название, цена, описание, до 10 фото, скрыть/показать, порядок.
 */
 export default function ShopEditor({ onLog }: { onLog: (text: string) => void }) {
   const [products, setProducts] = useState<Product[] | null>(null);
-  const [orders, setOrders] = useState<Order[]>([]);
   const [edit, setEdit] = useState<Product | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [works, setWorks] = useState<Work[]>([]);
-  const [f, setF] = useState<"active" | "all">("active");
+  const [cat, setCat] = useState("all");
   useEffect(() => {
     setProducts(loadProducts());
-    setOrders(loadOrders());
     setWorks(allWorks());
   }, []);
   if (!products) return null;
@@ -44,105 +40,23 @@ export default function ShopEditor({ onLog }: { onLog: (text: string) => void })
     saveProducts(list);
     setProducts(list);
   };
-  const saveO = (list: Order[]) => {
-    saveOrders(list);
-    setOrders(list);
-  };
-  const move = (i: number, d: -1 | 1) => {
-    const j = i + d;
-    if (j < 0 || j >= products.length) return;
+  const move = (slug: string, d: -1 | 1) => {
+    // двигаем внутри своего подраздела
+    const p = products.find((x) => x.slug === slug)!;
+    const same = products.filter((x) => x.cat === p.cat);
+    const j = same.findIndex((x) => x.slug === slug) + d;
+    if (j < 0 || j >= same.length) return;
+    const a = products.indexOf(p);
+    const b = products.indexOf(same[j]);
     const n = [...products];
-    [n[i], n[j]] = [n[j], n[i]];
+    [n[a], n[b]] = [n[b], n[a]];
     saveP(n);
   };
-  const shownOrders = orders.filter((o) => f === "all" || o.status === "new" || o.status === "work" || o.status === "sent");
+  const shown = products.filter((p) => cat === "all" || p.cat === cat);
 
   return (
     <>
-      <section className="cab__sec">
-        <div className="adm__head">
-          <h2 className="cab__h">Заявки на заказ</h2>
-          <div className="adm__filters" role="tablist">
-            <button role="tab" aria-selected={f === "active"} className={f === "active" ? "is-on" : ""} onClick={() => setF("active")}>
-              Текущие
-            </button>
-            <button role="tab" aria-selected={f === "all"} className={f === "all" ? "is-on" : ""} onClick={() => setF("all")}>
-              Все
-            </button>
-          </div>
-        </div>
-        <p className="cab__hint">Заявки с сайта. Свяжитесь с покупателем, договоритесь об оплате и доставке и отмечайте статус. На сервере о новой заявке придёт уведомление в Telegram.</p>
-        {shownOrders.length === 0 ? (
-          <p className="cab__empty">Заявок пока нет. Оформите тестовую на странице любого товара в магазине.</p>
-        ) : (
-          <div className="aorders">
-            {shownOrders.map((o) => {
-              const sum = o.items.reduce((s, i) => s + i.price * i.qty, 0);
-              return (
-                <article key={o.id} className={`aorder is-${o.status}`}>
-                  <div className="aorder__top">
-                    <b>{o.num}</b>
-                    <span>{new Date(o.created).toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
-                    <span className={`aorder__st is-${o.status}`}>{statusText[o.status]}</span>
-                  </div>
-                  <ul className="aorder__items">
-                    {o.items.map((i, k) => (
-                      <li key={k}>
-                        {i.title} × {i.qty} {i.price > 0 && <em>{rub(i.price * i.qty)}</em>}
-                      </li>
-                    ))}
-                  </ul>
-                  <dl className="aorder__who">
-                    <dt>Покупатель</dt>
-                    <dd>{o.name}</dd>
-                    <dt>Связь</dt>
-                    <dd>{o.contact}</dd>
-                    <dt>Доставка</dt>
-                    <dd>{o.address}</dd>
-                    {o.comment && (
-                      <>
-                        <dt>Комментарий</dt>
-                        <dd>{o.comment}</dd>
-                      </>
-                    )}
-                  </dl>
-                  <div className="aorder__foot">
-                    {sum > 0 && <span className="aorder__sum">Итого {rub(sum)} + доставка</span>}
-                    <label className="aorder__sel">
-                      Статус
-                      <select
-                        className="aed__select"
-                        value={o.status}
-                        onChange={(e) => {
-                          const st = e.target.value as OrderStatus;
-                          saveO(orders.map((x) => (x.id === o.id ? { ...x, status: st } : x)));
-                          onLog(`Заказ ${o.num}: ${statusText[st].toLowerCase()}`);
-                        }}
-                      >
-                        {(Object.keys(statusText) as OrderStatus[]).map((k) => (
-                          <option key={k} value={k}>
-                            {statusText[k]}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <button
-                      className="ways__btn is-danger"
-                      onClick={() => {
-                        if (!confirm(`Удалить заявку ${o.num}? Отменить нельзя.`)) return;
-                        saveO(orders.filter((x) => x.id !== o.id));
-                        onLog(`Удалил(а) заявку ${o.num}`);
-                      }}
-                    >
-                      Удалить
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </section>
+      <Contacts onLog={onLog} />
 
       <section className="cab__sec">
         <div className="adm__head">
@@ -151,12 +65,29 @@ export default function ShopEditor({ onLog }: { onLog: (text: string) => void })
             className="btn btn--red btn--sm"
             onClick={() => {
               setIsNew(true);
-              setEdit({ slug: "", title: "", kind: "merch", price: 0, text: "", images: [], stock: "in" });
+              setEdit({ slug: "", title: "", cat: cat === "all" ? "numbered" : cat, price: 0, text: "", images: [] });
             }}
           >
             + Добавить товар
           </button>
         </div>
+        <label className="field ashop__cat">
+          <span className="field__label">Подраздел</span>
+          <select className="aed__select" value={cat} onChange={(e) => setCat(e.target.value)}>
+            <option value="all">Все товары ({products.length})</option>
+            {sections.map((s) => (
+              <optgroup key={s.id} label={s.title}>
+                {subs
+                  .filter((x) => x.section === s.id)
+                  .map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.title} ({products.filter((p) => p.cat === x.id).length})
+                    </option>
+                  ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
         {edit && (
           <ProductForm
             p={edit}
@@ -165,66 +96,126 @@ export default function ShopEditor({ onLog }: { onLog: (text: string) => void })
             taken={products.map((x) => x.slug)}
             onCancel={() => setEdit(null)}
             onSave={(p) => {
-              const exists = products.some((x) => x.slug === p.slug);
-              saveP(exists && !isNew ? products.map((x) => (x.slug === p.slug ? p : x)) : [...products, p]);
+              saveP(isNew ? [...products, p] : products.map((x) => (x.slug === p.slug ? p : x)));
               onLog(`${isNew ? "Добавил(а)" : "Изменил(а)"} товар «${p.title}»`);
               setEdit(null);
             }}
           />
         )}
-        <ol className="alist">
-          {products.map((p, i) => (
-            <li key={p.slug} className={p.off ? "is-off" : ""}>
-              <span className="alist__img">
-                {p.images[0] ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.images[0].startsWith("/covers/") ? coverSrc(p.images[0], 600) : p.images[0]} alt="" />
-                ) : (
-                  <em>нет фото</em>
-                )}
-              </span>
-              <span className="alist__text">
-                <b>{p.title}</b>
-                <small>
-                  {kindText[p.kind]} · {p.price ? rub(p.price) : "цена по запросу"} · {stockText[p.stock]}
-                </small>
-              </span>
-              <span className="alist__btns">
-                <button onClick={() => saveP(products.map((x) => (x.slug === p.slug ? { ...x, off: !x.off } : x)))}>{p.off ? "Показать" : "Скрыть"}</button>
-                <button
-                  onClick={() => {
-                    setIsNew(false);
-                    setEdit(p);
-                  }}
-                >
-                  Изменить
-                </button>
-                <button onClick={() => move(i, -1)} disabled={i === 0} aria-label="Выше">
-                  <IconChevron dir="up" size={16} />
-                </button>
-                <button onClick={() => move(i, 1)} disabled={i === products.length - 1} aria-label="Ниже">
-                  <IconChevron dir="down" size={16} />
-                </button>
-                <button
-                  className="is-danger"
-                  aria-label="Удалить"
-                  onClick={() => {
-                    if (!confirm(`Удалить товар «${p.title}»?`)) return;
-                    saveP(products.filter((x) => x.slug !== p.slug));
-                    onLog(`Удалил(а) товар «${p.title}»`);
-                  }}
-                >
-                  <IconClose size={16} />
-                </button>
-              </span>
-            </li>
-          ))}
-        </ol>
+        {shown.length === 0 ? (
+          <p className="cab__empty">В этом подразделе пока нет товаров — на сайте покажется надпись «Скоро появятся».</p>
+        ) : (
+          <ol className="alist">
+            {shown.map((p) => (
+              <li key={p.slug} className={p.off ? "is-off" : ""}>
+                <span className="alist__img">
+                  {p.images[0] ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={goodsSrc(p.images[0])} alt="" />
+                  ) : (
+                    <em>нет фото</em>
+                  )}
+                </span>
+                <span className="alist__text">
+                  <b>{p.title}</b>
+                  <small>
+                    {subs.find((x) => x.id === p.cat)?.title} · {priceText(p.price)} · фото: {p.images.length}
+                  </small>
+                </span>
+                <span className="alist__btns">
+                  <button onClick={() => saveP(products.map((x) => (x.slug === p.slug ? { ...x, off: !x.off } : x)))}>{p.off ? "Показать" : "Скрыть"}</button>
+                  <button
+                    onClick={() => {
+                      setIsNew(false);
+                      setEdit(p);
+                    }}
+                  >
+                    Изменить
+                  </button>
+                  <button onClick={() => move(p.slug, -1)} aria-label="Выше">
+                    <IconChevron dir="up" size={16} />
+                  </button>
+                  <button onClick={() => move(p.slug, 1)} aria-label="Ниже">
+                    <IconChevron dir="down" size={16} />
+                  </button>
+                  <button
+                    className="is-danger"
+                    aria-label="Удалить"
+                    onClick={() => {
+                      if (!confirm(`Удалить товар «${p.title}»?`)) return;
+                      saveP(products.filter((x) => x.slug !== p.slug));
+                      onLog(`Удалил(а) товар «${p.title}»`);
+                    }}
+                  >
+                    <IconClose size={16} />
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
         <button className="btn btn--ghost btn--sm" onClick={() => confirm("Вернуть товары как были изначально? Ваши изменения пропадут.") && saveP(defaultProducts())}>
           Сбросить товары
         </button>
       </section>
     </>
+  );
+}
+
+function Contacts({ onLog }: { onLog: (text: string) => void }) {
+  const [c, setC] = useState<ShopContacts | null>(null);
+  const [saved, setSaved] = useState(false);
+  useEffect(() => setC(loadContacts()), []);
+  if (!c) return null;
+  const l = contactLinks(c, "товар");
+  const bad = {
+    email: !!c.email && !l.emailText,
+    tg: !!c.tg && !l.tgText,
+    vk: !!c.vk && !l.vkText,
+  };
+  return (
+    <section className="cab__sec">
+      <h2 className="cab__h">Контакты для заказов</h2>
+      <p className="cab__hint">Покупатель нажимает «Заказать» и видит эти способы связи. Пустое поле — способ показывается как «появится скоро».</p>
+      <form
+        className="aform aform--plain"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (bad.email || bad.tg || bad.vk) return;
+          saveContacts(c);
+          onLog("Изменил(а) контакты магазина");
+          setSaved(true);
+          setTimeout(() => setSaved(false), 2000);
+        }}
+      >
+        <div className="aed__two">
+          <label className="field">
+            <span className="field__label">Имя представителя</span>
+            <input value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} maxLength={40} />
+          </label>
+          <label className="field">
+            <span className="field__label">Почта</span>
+            <input type="email" value={c.email} onChange={(e) => setC({ ...c, email: e.target.value })} maxLength={120} placeholder="name@mail.ru" />
+            {bad.email && <span className="field__err">Проверьте адрес почты</span>}
+          </label>
+        </div>
+        <div className="aed__two">
+          <label className="field">
+            <span className="field__label">Telegram</span>
+            <input value={c.tg} onChange={(e) => setC({ ...c, tg: e.target.value })} maxLength={64} placeholder="@ник" />
+            {bad.tg && <span className="field__err">Ник Telegram: латиница, цифры, _ (от 4 символов)</span>}
+          </label>
+          <label className="field">
+            <span className="field__label">ВКонтакте</span>
+            <input value={c.vk} onChange={(e) => setC({ ...c, vk: e.target.value })} maxLength={120} placeholder="vk.com/id123 или короткое имя" />
+            {bad.vk && <span className="field__err">Укажите адрес страницы ВК</span>}
+          </label>
+        </div>
+        <div className="apay__btns">
+          <button className="btn btn--red btn--sm">{saved ? "Сохранено ✓" : "Сохранить контакты"}</button>
+        </div>
+      </form>
+    </section>
   );
 }
 
@@ -255,10 +246,9 @@ function ProductForm({
         if (title.length < 2) return setErr("Напишите название");
         let slug = p.slug;
         if (isNew) {
-          // для бумажной книги адрес совпадает с адресом книги — тогда на него ведут ссылки «в бумажной версии»
-          slug = p.kind === "book" && p.work && !taken.includes(p.work) ? p.work : slugify(title);
-          let k = 2;
+          slug = slugify(title) || "tovar";
           const base = slug;
+          let k = 2;
           while (taken.includes(slug)) slug = `${base}-${k++}`;
         }
         onSave({ ...p, slug, title, text: p.text.trim(), price: Math.max(0, Math.round(p.price)) });
@@ -268,42 +258,34 @@ function ProductForm({
       <div className="aed__two">
         <label className="field">
           <span className="field__label">Название *</span>
-          <input value={p.title} onChange={(e) => setP({ ...p, title: e.target.value })} maxLength={90} />
+          <input value={p.title} onChange={(e) => setP({ ...p, title: e.target.value })} maxLength={120} />
         </label>
         <label className="field">
-          <span className="field__label">Что это</span>
-          <select className="aed__select" value={p.kind} onChange={(e) => setP({ ...p, kind: e.target.value as Product["kind"] })}>
-            <option value="book">Бумажная книга</option>
-            <option value="merch">Мерч</option>
+          <span className="field__label">Подраздел</span>
+          <select className="aed__select" value={p.cat} onChange={(e) => setP({ ...p, cat: e.target.value })}>
+            {sections.map((s) => (
+              <optgroup key={s.id} label={s.title}>
+                {subs
+                  .filter((x) => x.section === s.id)
+                  .map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.title}
+                    </option>
+                  ))}
+              </optgroup>
+            ))}
           </select>
         </label>
       </div>
       <div className="aed__two">
         <label className="field">
-          <span className="field__label">Цена, ₽ (0 — «по запросу»)</span>
+          <span className="field__label">Цена, ₽ (0 — «цена уточняется»)</span>
           <input type="number" min={0} max={1000000} value={p.price || ""} onChange={(e) => setP({ ...p, price: Number(e.target.value) || 0 })} />
         </label>
         <label className="field">
-          <span className="field__label">Наличие</span>
-          <select className="aed__select" value={p.stock} onChange={(e) => setP({ ...p, stock: e.target.value as Product["stock"] })}>
-            <option value="in">В наличии</option>
-            <option value="preorder">Предзаказ</option>
-            <option value="out">Нет в наличии</option>
-          </select>
-        </label>
-      </div>
-      {p.kind === "book" && (
-        <label className="field">
-          <span className="field__label">Какая книга на сайте</span>
-          <select
-            className="aed__select"
-            value={p.work || ""}
-            onChange={(e) => {
-              const w = works.find((x) => x.slug === e.target.value);
-              setP({ ...p, work: w?.slug, images: p.images.length || !w?.cover ? p.images : [w.cover] });
-            }}
-          >
-            <option value="">— не связана —</option>
+          <span className="field__label">Книга на сайте (кнопка «Слушать и читать»)</span>
+          <select className="aed__select" value={p.work || ""} onChange={(e) => setP({ ...p, work: e.target.value || undefined })}>
+            <option value="">— нет —</option>
             {works.map((w) => (
               <option key={w.slug} value={w.slug}>
                 {w.title}
@@ -312,18 +294,18 @@ function ProductForm({
             ))}
           </select>
         </label>
-      )}
+      </div>
       <label className="field">
-        <span className="field__label">Описание</span>
-        <textarea className="aform__ta" rows={4} value={p.text} onChange={(e) => setP({ ...p, text: e.target.value })} maxLength={2000} />
+        <span className="field__label">Описание (номер тиража, характеристики, бонусы)</span>
+        <textarea className="aform__ta" rows={5} value={p.text} onChange={(e) => setP({ ...p, text: e.target.value })} maxLength={4000} />
       </label>
       <div className="field">
-        <span className="field__label">Фото (до 6, первое — на витрине)</span>
+        <span className="field__label">Фото (до 10, первое — на витрине; стрелкой можно сделать фото первым)</span>
         <div className="aphotos">
           {p.images.map((src, i) => (
             <span key={i} className="aphotos__item">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src.startsWith("/covers/") ? coverSrc(src, 600) : src} alt="" />
+              <img src={goodsSrc(src)} alt="" />
               <span className="aphotos__btns">
                 {i > 0 && (
                   <button
@@ -344,7 +326,7 @@ function ProductForm({
               </span>
             </span>
           ))}
-          {p.images.length < 6 && (
+          {p.images.length < 10 && (
             <label className="aphotos__add">
               <IconUpload size={20} />
               <span>Добавить</span>
@@ -354,13 +336,13 @@ function ProductForm({
                 hidden
                 multiple
                 onChange={async (e) => {
-                  const files = Array.from(e.target.files || []).slice(0, 6 - p.images.length);
+                  const files = Array.from(e.target.files || []).slice(0, 10 - p.images.length);
                   e.target.value = "";
                   try {
                     setImgErr(null);
                     const out: string[] = [];
-                    for (const f of files) out.push(await resizeImage(f, 1000, 1000, false));
-                    setP((cur) => ({ ...cur, images: [...cur.images, ...out].slice(0, 6) }));
+                    for (const f of files) out.push(await resizeImage(f, 1400, 1400, false));
+                    setP((cur) => ({ ...cur, images: [...cur.images, ...out].slice(0, 10) }));
                   } catch (x) {
                     setImgErr((x as Error).message);
                   }

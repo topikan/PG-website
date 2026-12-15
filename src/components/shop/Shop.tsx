@@ -1,91 +1,145 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { coverSrc } from "@/lib/asset";
-import { kindText, loadProducts, rub, stockText, useShopVersion, type Kind, type Product } from "@/lib/shop";
+import { useEffect, useState } from "react";
+import { allText, sections, shopIntro, subs, type Product } from "@/data/shop";
+import { goodsSrc, loadProducts, priceText, useShopVersion } from "@/lib/shop";
 import { useAccount } from "../RoleProvider";
 
-// Картинка товара: загруженная, обложка книги или фирменная заглушка
+// Фото товара или фирменная заглушка (если фото ещё нет)
 export function ProductPic({ p, i = 0, big = false }: { p: Product; i?: number; big?: boolean }) {
   const src = p.images[i];
   if (src)
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img className="pp__img" src={src.startsWith("/covers/") ? coverSrc(src, big ? 1200 : 600) : src} alt="" draggable={false} />
-    );
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img className={`pp__img ${src.startsWith("/covers/") ? "pp__img--cover" : ""}`} src={goodsSrc(src, big)} alt="" draggable={false} />;
   return (
     <span className="pp__ph" aria-hidden>
       <span className="pp__mark">ПГ</span>
-      <span className="pp__ph-t">{p.kind === "merch" ? "мерч" : "книга"}</span>
+      <span className="pp__ph-t">фото скоро</span>
     </span>
   );
 }
 
+export function ProductCard({ p }: { p: Product }) {
+  return (
+    <Link href={`/shop/${p.slug}/`} className="pcard">
+      <span className="pcard__pic">
+        <ProductPic p={p} />
+        <span className="pcard__stock is-preorder">Предзаказ</span>
+      </span>
+      <span className="pcard__title">{p.title}</span>
+      <span className="pcard__price">{priceText(p.price)}</span>
+    </Link>
+  );
+}
+
+const Texts = ({ list, cls }: { list: string[]; cls: string }) =>
+  list.length ? (
+    <div className={cls}>
+      {list.map((t) => (
+        <p key={t}>{t}</p>
+      ))}
+    </div>
+  ) : null;
+
+/*
+  Витрина: «Всё» и разделы (печатные издания, сувениры, одежда), внутри — подразделы с описаниями.
+  Выбор раздела запоминается в адресе (#print, #magnets…) — ссылкой можно поделиться.
+*/
 export default function Shop() {
   const { ready } = useAccount();
   useShopVersion();
-  const [f, setF] = useState<"all" | Kind>("all");
-  const all = ready ? loadProducts().filter((p) => !p.off) : [];
-  const list = all.filter((p) => f === "all" || p.kind === f);
+  const [sel, setSel] = useState("all");
+  useEffect(() => {
+    const read = () => {
+      const h = decodeURIComponent(window.location.hash.slice(1));
+      setSel(sections.some((s) => s.id === h) || subs.some((s) => s.id === h) ? h : "all");
+    };
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, []);
+  const go = (id: string) => {
+    setSel(id);
+    history.replaceState(null, "", id === "all" ? window.location.pathname : `#${id}`);
+  };
+
+  const products = ready ? loadProducts().filter((p) => !p.off) : [];
+  const curSub = subs.find((s) => s.id === sel);
+  const curSection = curSub ? curSub.section : sel;
+  const shownSections = sections.filter((s) => curSection === "all" || s.id === curSection);
+
   return (
     <div className="container page shop">
-      <div className="shop__head">
-        <div>
-          <h1 className="page__title">Магазин</h1>
-          <p className="shop__lead">Бумажные книги с автографом и вещи по мотивам историй. Оплата и доставка — по договорённости с автором после заявки.</p>
-        </div>
-        <div className="adm__filters" role="tablist" aria-label="Что показать">
-          {(
-            [
-              ["all", "Всё"],
-              ["book", "Книги"],
-              ["merch", "Мерч"],
-            ] as const
-          ).map(([id, l]) => (
-            <button key={id} role="tab" aria-selected={f === id} className={f === id ? "is-on" : ""} onClick={() => setF(id)}>
-              {l}
-            </button>
-          ))}
-        </div>
+      <h1 className="page__title">Магазин</h1>
+      <div className="shop__intro">
+        {shopIntro.map((t, i) => (
+          <p key={i} className={i === 1 ? "shop__intro-key" : undefined}>
+            {t}
+          </p>
+        ))}
       </div>
+
+      <nav className="shop__tabs" aria-label="Разделы магазина">
+        {[{ id: "all", title: "Всё" }, ...sections].map((s) => (
+          <button key={s.id} className={curSection === s.id ? "is-on" : ""} aria-pressed={curSection === s.id} onClick={() => go(s.id)}>
+            {s.title}
+          </button>
+        ))}
+      </nav>
+
+      {curSection === "all" && <p className="shop__lead">{allText}</p>}
+      {curSection !== "all" && (
+        <div className="shop__chips">
+          {subs
+            .filter((s) => s.section === curSection)
+            .map((s) => (
+              <button key={s.id} className={sel === s.id ? "is-on" : ""} aria-pressed={sel === s.id} onClick={() => go(sel === s.id ? s.section : s.id)}>
+                {s.title}
+                {s.soon && <small> · скоро</small>}
+              </button>
+            ))}
+        </div>
+      )}
+
       {!ready ? (
         <div className="shop__grid">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="pcard pcard--sk" />
           ))}
         </div>
-      ) : list.length === 0 ? (
-        <p className="cab__empty">Здесь пока пусто — загляните позже.</p>
       ) : (
-        <div className="shop__grid">
-          {list.map((p) => (
-            <Link key={p.slug} href={`/shop/${p.slug}/`} className={`pcard ${p.stock === "out" ? "is-out" : ""}`}>
-              <span className={`pcard__pic ${p.kind === "book" ? "is-book" : ""}`}>
-                <ProductPic p={p} />
-                <span className={`pcard__stock is-${p.stock}`}>{stockText[p.stock]}</span>
-              </span>
-              <span className="pcard__kind">{kindText[p.kind]}</span>
-              <span className="pcard__title">{p.title}</span>
-              <span className="pcard__price">{p.price ? rub(p.price) : "Цена по запросу"}</span>
-            </Link>
-          ))}
-        </div>
+        shownSections.map((sec) => (
+          <section key={sec.id} className="shop__sec">
+            {!curSub && (
+              <>
+                <h2 className="shop__h2">{sec.title}</h2>
+                <Texts list={sec.text} cls="shop__desc" />
+              </>
+            )}
+            {subs
+              .filter((s) => s.section === sec.id && (!curSub || s.id === curSub.id))
+              .map((sub) => {
+                const list = products.filter((p) => p.cat === sub.id);
+                return (
+                  <div key={sub.id} className="shop__sub" id={`sub-${sub.id}`}>
+                    <h3 className="shop__h3">{sub.title}</h3>
+                    <Texts list={sub.text} cls="shop__desc" />
+                    {list.length > 0 ? (
+                      <div className="shop__grid">
+                        {list.map((p) => (
+                          <ProductCard key={p.slug} p={p} />
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="shop__soon">{sub.soon || "Скоро появятся"}</p>
+                    )}
+                  </div>
+                );
+              })}
+          </section>
+        ))
       )}
-      <section className="shop__how">
-        <div>
-          <b>1</b>
-          <span>Оставьте заявку на странице товара — это бесплатно и ни к чему не обязывает.</span>
-        </div>
-        <div>
-          <b>2</b>
-          <span>Автор свяжется с вами, подтвердит наличие и стоимость доставки.</span>
-        </div>
-        <div>
-          <b>3</b>
-          <span>Оплачиваете удобным способом — и посылка уезжает к вам.</span>
-        </div>
-      </section>
     </div>
   );
 }

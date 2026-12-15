@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Work } from "@/data/works";
-import { AdultMark, Cover } from "./WorkCard";
+import { Cover } from "./WorkCard";
 import { IconClose } from "./Icons";
 
 // Обложка, которая по нажатию открывается во весь экран (окно выносится в body, поверх всего сайта)
@@ -25,7 +25,6 @@ export default function CoverZoom({ work }: { work: Work }) {
     <>
       <button className="zoom-btn" onClick={() => setOpen(true)} aria-label="Открыть обложку">
         <Cover work={work} />
-        <AdultMark work={work} />
       </button>
       {open &&
         createPortal(

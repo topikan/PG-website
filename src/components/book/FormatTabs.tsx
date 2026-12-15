@@ -12,12 +12,16 @@ export default function FormatTabs({
   formats,
   value,
   onChange,
+  labels,
+  always = false,
 }: {
   formats: Format[];
   value: Format;
   onChange: (f: Format) => void;
+  labels?: Partial<Record<Format, string>>;
+  always?: boolean; // показывать и одну версию (на странице книги автор хочет видеть кнопку всегда)
 }) {
-  if (formats.length < 2) return null;
+  if (formats.length < (always ? 1 : 2)) return null;
   return (
     <div className="ftabs" role="tablist" aria-label="Формат">
       {formats.map((f) => (
@@ -28,7 +32,7 @@ export default function FormatTabs({
           className={`ftabs__tab ${value === f ? "is-active" : ""}`}
           onClick={() => onChange(f)}
         >
-          {formatIcon(f)} {formatName[f]}
+          {formatIcon(f)} {labels?.[f] || formatName[f]}
         </button>
       ))}
     </div>

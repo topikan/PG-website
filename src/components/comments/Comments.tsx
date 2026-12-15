@@ -1,5 +1,7 @@
 "use client";
 
+import AuthorText from "../AuthorText";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AUTHOR, isBanned, load, MAX, meId, saveComments, type C } from "@/lib/comments";
 import { asset } from "@/lib/asset";
@@ -73,7 +75,8 @@ export function useIsAuthor() {
   const [is, set] = useState(false);
   useEffect(() => {
     try {
-      set(!!localStorage.getItem("pg-admin"));
+      // от имени автора (со значком и рабочими ссылками) пишет только сам Павел
+      set(localStorage.getItem("pg-admin") === "pavel");
     } catch {}
   }, []);
   return is;
@@ -404,7 +407,7 @@ function Item({
             </div>
           </form>
         ) : (
-          <p className="cmt__text">{c.text}</p>
+          <p className="cmt__text">{c.author ? <AuthorText text={c.text} /> : c.text}</p>
         )}
         {!editing && (
           <div className="cmt__actions">

@@ -14,6 +14,7 @@ export const formatVerb: Record<Format, string> = { audio: "Слушать", tex
 
 // Все форматы, которые есть хотя бы в одной главе книги
 export function workFormats(w: Work): Format[] {
+  if (w.mixed) return ["audio"]; // аудио и видео одним списком
   const set = new Set<Format>();
   (w.chapters || []).forEach((c) => c.formats.forEach((f) => set.add(f)));
   // сначала — в том порядке, как задал автор для книги (например, «Текст, Аудио»), потом остальные

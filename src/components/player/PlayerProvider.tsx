@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { findChapter as getChapter, findWork as getWork } from "@/lib/catalog";
 import { asset, coverSrc } from "@/lib/asset";
 import { audioLimit, levelOf, type Level } from "@/lib/access";
+import { chName } from "@/data/works";
 import { useRole } from "../RoleProvider";
 
 /*
@@ -69,6 +70,8 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
   const limitFor = useCallback(
     (t: Track) => {
       const w = getWork(t.workSlug);
+      // саундтрек книги открыт всем
+      if (w && /^ost-\d+$/.test(t.chapterSlug) && w.soundtrack?.length) return Infinity;
       const c = w && getChapter(w, t.chapterSlug);
       return w && c ? audioLimit(role, w, c) : 0;
     },
@@ -145,7 +148,7 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
       setTrack(t);
       setPreviewEnded(false);
       try {
-        localStorage.setItem(`pg-last:${t.workSlug}`, t.chapterSlug); // для кнопки «Продолжить слушать»
+        if (!t.chapterSlug.startsWith("ost-")) localStorage.setItem(`pg-last:${t.workSlug}`, t.chapterSlug); // для кнопки «Продолжить слушать»
       } catch {}
       a.src = asset(TEST_SRC);
       a.playbackRate = rate;
@@ -198,7 +201,7 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
       play({
         workSlug: w.slug,
         chapterSlug: n.slug,
-        title: `${n.label}. ${n.title}`,
+        title: chName(n),
         subtitle: `${w.title}${w.part ? `. ${w.part}` : ""}`,
         level: levelOf(w, n, "audio"),
         cover: n.cover || w.cover,

@@ -6,7 +6,7 @@ import { load as loadComments } from "@/lib/comments";
 import { useAccount } from "../RoleProvider";
 import AccessModal from "../auth/AccessModal";
 import Comments, { AuthorAvatar } from "../comments/Comments";
-import RichText from "../RichText";
+import AuthorText from "../AuthorText";
 import { IconBell, IconChat } from "../Icons";
 
 /*
@@ -102,7 +102,7 @@ function PostCard({ p, open, onToggle }: { p: Post; open: boolean; onToggle: () 
           .filter(Boolean)
           .map((para, i) => (
             <p key={i}>
-              <RichText text={para.trim()} />
+              <AuthorText text={para.trim()} />
             </p>
           ))}
       </div>
