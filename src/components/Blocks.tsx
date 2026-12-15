@@ -1,3 +1,4 @@
+import { posStyle, type Pos } from "@/lib/framing";
 import Link from "next/link";
 
 // Рекламный слот. hidden=true — слот выключен в админке и на сайте не отображается.
@@ -8,6 +9,7 @@ export function AdBanner({
   href,
   hidden,
   image,
+  pos,
 }: {
   title: string;
   text: string;
@@ -15,6 +17,7 @@ export function AdBanner({
   href: string;
   hidden?: boolean;
   image?: string;
+  pos?: Pos;
 }) {
   if (hidden) return null;
   const external = /^https?:\/\//.test(href);
@@ -23,7 +26,7 @@ export function AdBanner({
     <aside className={`ad block ${image ? "ad--img" : ""}`} aria-label="Реклама">
       {image && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img className="ad__img" src={image} alt="" />
+        <img className="ad__img" src={image} alt="" style={posStyle(pos)} draggable={false} />
       )}
       <div className="ad__text">
         <div className="ad__title">{title}</div>

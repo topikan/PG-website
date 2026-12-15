@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { roleLabel, type Role } from "@/lib/access";
 import { markHydrated } from "@/lib/overrides";
+import { isBlocked } from "@/lib/adminData";
 
 /*
   Аккаунт посетителя. В прототипе всё хранится только в этом браузере (localStorage):
@@ -54,6 +55,7 @@ type Ctx = {
   account: Account | null;
   saveAccount: (a: Account | null) => void;
   logout: () => void;
+  blocked: boolean;
   adult: AdultPref;
   setAdult: (v: AdultPref) => void;
   follows: string[];
@@ -76,6 +78,7 @@ const AccountCtx = createContext<Ctx>({
   account: null,
   saveAccount: () => {},
   logout: () => {},
+  blocked: false,
   adult: "unknown",
   setAdult: () => {},
   follows: [],
@@ -145,6 +148,7 @@ export default function RoleProvider({ children }: { children: React.ReactNode }
   const [follows, setFollows] = useState<string[]>([]);
   const [notify, setNotifyState] = useState<Notify>(defaultNotify);
   const [payments, setPayments] = useState<Payment[]>([]);
+  const [blocked, setBlocked] = useState(false);
 
   useEffect(() => {
     let a = read("pg-account", isAccount);
@@ -188,6 +192,18 @@ export default function RoleProvider({ children }: { children: React.ReactNode }
     },
     [account, saveAccount],
   );
+
+  // заблокированный админом аккаунт видит сайт как гость
+  useEffect(() => {
+    const check = () => setBlocked(isBlocked(account));
+    check();
+    window.addEventListener("pg-admin-data", check);
+    window.addEventListener("storage", check);
+    return () => {
+      window.removeEventListener("pg-admin-data", check);
+      window.removeEventListener("storage", check);
+    };
+  }, [account]);
 
   // класс на <html>: обложки 18+ размываются, пока возраст не подтверждён
   useEffect(() => {
@@ -252,7 +268,8 @@ export default function RoleProvider({ children }: { children: React.ReactNode }
     <AccountCtx.Provider
       value={{
         ready,
-        role: roleOf(account),
+        role: blocked ? "guest" : roleOf(account),
+        blocked,
         setRole,
         account,
         saveAccount,
@@ -269,6 +286,14 @@ export default function RoleProvider({ children }: { children: React.ReactNode }
         payCode: account?.code || "",
       }}
     >
+      {blocked && (
+        <div className="blocked-note" role="alert">
+          Ваш аккаунт заблокирован администратором — сайт доступен как гостю. Если это ошибка, напишите автору через «Контакты».{" "}
+          <button type="button" onClick={logout}>
+            Выйти
+          </button>
+        </div>
+      )}
       {children}
     </AccountCtx.Provider>
   );

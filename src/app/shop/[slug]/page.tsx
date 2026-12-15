@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
-import { getWork, works } from "@/data/works";
+import { getWork } from "@/data/works";
+import { defaultProducts } from "@/data/shop";
 import ShopItemView from "@/components/views/ShopItemView";
 
-// Страница бумажной книги в магазине. Сам заказ появится на этапе магазина.
+// Страница товара. Товары, добавленные в админке, открываются через 404.html (NotFoundView).
 export function generateStaticParams() {
-  return works.filter((w) => w.paper).map((w) => ({ slug: w.slug }));
+  return defaultProducts().map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const w = getWork(slug);
-  return { title: w ? `${w.title}${w.part ? ` (${w.part.toLowerCase()})` : ""} — бумажная книга` : "Магазин" };
+  const p = defaultProducts().find((x) => x.slug === slug);
+  return { title: w ? `${w.title}${w.part ? ` (${w.part.toLowerCase()})` : ""} — бумажная книга` : p ? p.title : "Магазин" };
 }
 
 export default async function ShopItem({ params }: { params: Promise<{ slug: string }> }) {

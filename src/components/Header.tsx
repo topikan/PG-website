@@ -7,7 +7,8 @@ import { asset } from "@/lib/asset";
 import { nav } from "@/data/nav";
 import { stats } from "@/data/works";
 import Slider from "./Hero";
-import { IconClose, IconMenu, IconSearch } from "./Icons";
+import { IconClose, IconMenu } from "./Icons";
+import SearchButton from "./Search";
 import InstallButton from "./InstallButton";
 import BackButton from "./BackButton";
 import Avatar from "./account/Avatar";
@@ -123,9 +124,7 @@ export default function Header() {
           </div>
 
           <div className="navbar__tools">
-            <button className="icon-btn" aria-label="Поиск" title="Поиск">
-              <IconSearch />
-            </button>
+            <SearchButton />
             {role !== "subscriber" && (
               <Link href="/subscribe/" className="btn btn--outline btn--sm navbar__sub">
                 Подписка

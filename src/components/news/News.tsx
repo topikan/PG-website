@@ -27,11 +27,16 @@ export default function News() {
   // переход по ссылке /news/#id — сразу к записи и её комментариям
   useEffect(() => {
     if (!ready) return;
-    const id = window.location.hash.slice(1);
-    if (id && posts.some((p) => p.id === id)) {
-      setOpen(id);
-      setTimeout(() => document.getElementById(`post-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
-    }
+    const go = () => {
+      const id = decodeURIComponent(window.location.hash.slice(1));
+      if (id && posts.some((p) => p.id === id)) {
+        setOpen(id);
+        setTimeout(() => document.getElementById(`post-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+      }
+    };
+    go();
+    window.addEventListener("hashchange", go);
+    return () => window.removeEventListener("hashchange", go);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
 

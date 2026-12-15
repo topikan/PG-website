@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { catalog, useCatalogVersion } from "@/lib/catalog";
-import { liveSlides, loadBanners, useBannersVersion } from "@/lib/banners";
-import { asset, coverSrc } from "@/lib/asset";
+import { liveSlides, loadBanners, posStyle, slidePos, useBannersVersion } from "@/lib/banners";
+import { coverSrc } from "@/lib/asset";
 import { IconChevron } from "./Icons";
 import { useAccount } from "./RoleProvider";
 
@@ -18,7 +18,8 @@ export default function Slider() {
   useBannersVersion();
   const works = catalog();
   // новинки (сами, из каталога) + слайды автора; кто скрыл 18+ — не видит их и в баннере
-  const list0 = liveSlides(works, loadBanners());
+  const bs = loadBanners();
+  const list0 = liveSlides(works, bs);
   const list = adult === "hide" ? list0.filter((x) => !works.find((w) => w.slug === x.slug)?.adult) : list0;
   const n = list.length;
 
@@ -43,12 +44,13 @@ export default function Slider() {
   const pic = cover && (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      className={`slider__pic-img ${s.image ? "" : "is-cover"}`}
+      className="slider__pic-img"
       src={coverSrc(cover, 1200)}
       srcSet={cover.startsWith("data:") ? undefined : `${coverSrc(cover, 600)} 600w, ${coverSrc(cover, 1200)} 1200w`}
       sizes="(max-width: 640px) 100vw, 60vw"
-      style={!s.image && work?.bannerPos ? { objectPosition: work.bannerPos } : undefined}
+      style={posStyle(slidePos(s, work, bs))}
       alt=""
+      draggable={false}
     />
   );
 

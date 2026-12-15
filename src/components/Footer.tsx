@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { nav } from "@/data/nav";
 import { site } from "@/data/site";
-import { IconBoosty, IconTelegram, IconYouTube } from "./Icons";
+import { IconBoosty, IconTelegram, IconVK, IconYouTube } from "./Icons";
 
 // Подвал по макету автора: меню по центру с красными разделителями
 export default function Footer() {
@@ -20,13 +20,16 @@ export default function Footer() {
         <div className="footer__bottom">
           <span>© {new Date().getFullYear()} Паль Городенский</span>
           <span className="footer__social">
-            <a href="https://youtube.com/@pal_gorodensky" target="_blank" rel="noreferrer" aria-label="YouTube">
+            <a href="https://youtube.com/@pal_gorodensky" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
               <IconYouTube />
             </a>
-            <a href="https://boosty.to/pal_gorodenskij" target="_blank" rel="noreferrer" aria-label="Boosty">
+            <a href="https://boosty.to/pal_gorodenskij" target="_blank" rel="noopener noreferrer" aria-label="Boosty">
               <IconBoosty />
             </a>
-            <a href="#" aria-label="Telegram">
+            <a href="https://vk.com/pal_gorodensky" target="_blank" rel="noopener noreferrer" aria-label="ВКонтакте">
+              <IconVK />
+            </a>
+            <a href="https://t.me/gorodenskij_bot" target="_blank" rel="noopener noreferrer" aria-label="Telegram">
               <IconTelegram />
             </a>
           </span>
@@ -34,12 +37,18 @@ export default function Footer() {
             <Link href="/privacy/">Политика конфиденциальности</Link>
             <Link href="/terms/">Пользовательское соглашение</Link>
           </span>
-          <span>
-            Разработка сайта —{" "}
-            <a href={site.devUrl} target="_blank" rel="noreferrer" className="footer__dev">
-              {site.devName}
-            </a>
-          </span>
+          <a href={site.devUrl} target="_blank" rel="noopener noreferrer" className="rodion" aria-label="Разработка сайта — RodiON">
+            <span className="rodion__by">Разработка сайта</span>
+            <span className="rodion__mark">
+              <svg className="rodion__cube" viewBox="0 0 24 24" aria-hidden>
+                <path d="M12 2 21 7v10l-9 5-9-5V7l9-5Z" />
+                <path d="M3 7l9 5 9-5M12 12v10" />
+              </svg>
+              <span className="rodion__word">
+                Rodi<b>ON</b>
+              </span>
+            </span>
+          </a>
         </div>
       </div>
     </footer>

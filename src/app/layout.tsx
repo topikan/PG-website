@@ -13,6 +13,7 @@ import RoleProvider, { RoleSwitcher } from "@/components/RoleProvider";
 import PlayerProvider from "@/components/player/PlayerProvider";
 import MiniPlayer from "@/components/player/MiniPlayer";
 import SubReminder from "@/components/sub/SubReminder";
+import ContentGuard from "@/components/ContentGuard";
 import { asset } from "@/lib/asset";
 
 export const metadata: Metadata = {
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <RoleProvider>
           <PlayerProvider>
+            <ContentGuard />
             <Smoke />
             <Header />
             <SubReminder />

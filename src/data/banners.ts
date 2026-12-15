@@ -15,6 +15,6 @@ export const banners: Banner[] = [
     text: "Романы и сборники в бумаге — под заказ.",
     cta: "В магазин",
     href: "/shop/",
-    hidden: true,
+    hidden: false,
   },
 ];

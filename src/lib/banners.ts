@@ -9,6 +9,8 @@ import { useEffect, useState } from "react";
 import { slides as builtInSlides, chName, type Work } from "@/data/works";
 import { banners as builtInAds } from "@/data/banners";
 import { isHydrated } from "./overrides";
+import { cleanPos, parsePos, POS0, type Pos } from "./framing";
+export { cleanPos, parsePos, posStyle, POS0, type Pos } from "./framing";
 
 export type Slide = {
   id: string;
@@ -18,13 +20,21 @@ export type Slide = {
   slug?: string; // произведение: ссылка и картинка из обложки
   href?: string; // или своя ссылка
   image?: string; // своя картинка (из админки)
+  pos?: Pos; // кадр своей картинки
   off?: boolean;
   auto?: boolean;
 };
 
-export type Ad = { id: string; title: string; text: string; cta: string; href: string; image?: string; off?: boolean };
+export type Ad = { id: string; title: string; text: string; cta: string; href: string; image?: string; pos?: Pos; off?: boolean };
 
-export type BannerState = { slides: Slide[]; ads: Ad[]; autoOff: string[]; autoDays: number };
+// coverPos — кадр обложки книги в баннере (для новинок и слайдов без своей картинки)
+export type BannerState = { slides: Slide[]; ads: Ad[]; autoOff: string[]; autoDays: number; coverPos: Record<string, Pos> };
+
+// Кадр для слайда: своя картинка — свой кадр; обложка — кадр книги из админки, иначе заданный в данных
+export function slidePos(s: Slide, work: Work | undefined, b: BannerState): Pos {
+  if (s.image) return s.pos || POS0;
+  return (s.slug && b.coverPos[s.slug]) || parsePos(work?.bannerPos) || { x: 50, y: 52, z: 1 };
+}
 
 const KEY = "pg-banners";
 const EVT = "pg-banners";
@@ -36,6 +46,7 @@ export function defaultBanners(): BannerState {
     ads: builtInAds.map((a) => ({ id: a.id, title: a.title, text: a.text, cta: a.cta, href: a.href, off: a.hidden })),
     autoOff: [],
     autoDays: 30,
+    coverPos: {},
   };
 }
 
@@ -44,7 +55,23 @@ export function loadBanners(): BannerState {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || "null");
     // баннер разработчика убран совсем — даже если остался в старых настройках браузера
-    if (v && Array.isArray(v.slides) && Array.isArray(v.ads)) return { ...defaultBanners(), ...v, ads: v.ads.filter((a: Ad) => a.id !== "dev") };
+    if (v && Array.isArray(v.slides) && Array.isArray(v.ads)) {
+      const coverPos: Record<string, Pos> = {};
+      if (v.coverPos && typeof v.coverPos === "object")
+        for (const [k, p] of Object.entries(v.coverPos)) {
+          const c = cleanPos(p as Pos);
+          if (c) coverPos[k] = c;
+        }
+      return {
+        ...defaultBanners(),
+        ...v,
+        coverPos,
+        autoOff: Array.isArray(v.autoOff) ? v.autoOff : [],
+        autoDays: Math.min(365, Math.max(1, Number(v.autoDays) || 30)),
+        slides: v.slides.map((s: Slide) => ({ ...s, pos: cleanPos(s.pos) })),
+        ads: v.ads.filter((a: Ad) => a.id !== "dev").map((a: Ad) => ({ ...a, pos: cleanPos(a.pos) })),
+      };
+    }
   } catch {}
   return defaultBanners();
 }

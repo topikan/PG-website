@@ -12,7 +12,7 @@ export default function HomeBanners() {
   return (
     <>
       {ads.map((a) => (
-        <AdBanner key={`${a.id}-${ready}`} title={a.title} text={a.text} cta={a.cta} href={a.href} image={a.image} />
+        <AdBanner key={`${a.id}-${ready}`} title={a.title} text={a.text} cta={a.cta} href={a.href} image={a.image} pos={a.pos} />
       ))}
     </>
   );

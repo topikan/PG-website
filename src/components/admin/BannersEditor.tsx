@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import type { Work } from "@/data/works";
 import { allWorks } from "@/lib/catalog";
-import { autoSlides, loadBanners, saveBanners, defaultBanners, type Ad, type BannerState, type Slide } from "@/lib/banners";
+import { autoSlides, loadBanners, saveBanners, defaultBanners, slidePos, posStyle, POS0, type Ad, type BannerState, type Pos, type Slide } from "@/lib/banners";
+import { coverSrc } from "@/lib/asset";
+import Framer from "./Framer";
 import { resizeImage } from "@/lib/image";
 import { IconChevron, IconClose, IconUpload } from "../Icons";
 
@@ -21,6 +23,7 @@ export default function BannersEditor() {
   const [works, setWorks] = useState<Work[]>([]);
   const [slideEdit, setSlideEdit] = useState<Slide | null>(null);
   const [adEdit, setAdEdit] = useState<Ad | null>(null);
+  const [frameSlug, setFrameSlug] = useState<string | null>(null);
   useEffect(() => {
     setB(loadBanners());
     setWorks(allWorks());
@@ -63,7 +66,8 @@ export default function BannersEditor() {
         ) : (
           <div className="abans">
             {auto.map((s) => (
-              <label key={s.id} className="toggle">
+              <div key={s.id} className="aauto">
+              <label className="toggle">
                 <input
                   type="checkbox"
                   role="switch"
@@ -76,9 +80,14 @@ export default function BannersEditor() {
                   {s.text && <small>{s.text}</small>}
                 </span>
               </label>
+              <button type="button" className="ways__btn" onClick={() => setFrameSlug(frameSlug === s.slug ? null : s.slug!)}>
+                Кадр
+              </button>
+              </div>
             ))}
           </div>
         )}
+        <CoverFrames b={b} works={works} open={frameSlug} setOpen={setFrameSlug} onSave={(slug, p) => upd({ ...b, coverPos: { ...b.coverPos, [slug]: p } })} />
       </section>
 
       <section className="cab__sec">
@@ -92,13 +101,17 @@ export default function BannersEditor() {
         <ol className="alist">
           {b.slides.map((s, i) => (
             <li key={s.id} className={s.off ? "is-off" : ""}>
-              <span className="alist__img">
-                {s.image ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={s.image} alt="" />
-                ) : (
-                  <em>из обложки</em>
-                )}
+              <span className="alist__img alist__img--wide">
+                {(() => {
+                  const w = works.find((x) => x.slug === s.slug);
+                  const src = s.image || (w?.cover ? coverSrc(w.cover, 600) : "");
+                  return src ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={src} alt="" style={posStyle(slidePos(s, w, b))} />
+                  ) : (
+                    <em>нет картинки</em>
+                  );
+                })()}
               </span>
               <span className="alist__text">
                 <b>{s.title || works.find((w) => w.slug === s.slug)?.title || "без подписи"}</b>
@@ -124,10 +137,15 @@ export default function BannersEditor() {
           <SlideForm
             s={slideEdit}
             works={works}
+            b={b}
             onCancel={() => setSlideEdit(null)}
-            onSave={(s) => {
+            onSave={(s, cover) => {
               const exists = b.slides.some((x) => x.id === s.id);
-              upd({ ...b, slides: exists ? b.slides.map((x) => (x.id === s.id ? s : x)) : [s, ...b.slides] });
+              upd({
+                ...b,
+                slides: exists ? b.slides.map((x) => (x.id === s.id ? s : x)) : [s, ...b.slides],
+                coverPos: cover && s.slug ? { ...b.coverPos, [s.slug]: cover } : b.coverPos,
+              });
               setSlideEdit(null);
             }}
           />
@@ -148,7 +166,7 @@ export default function BannersEditor() {
               <span className="alist__img">
                 {a.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={a.image} alt="" />
+                  <img src={a.image} alt="" style={posStyle(a.pos)} />
                 ) : (
                   <em>без картинки</em>
                 )}
@@ -192,7 +210,7 @@ export default function BannersEditor() {
   );
 }
 
-function ImagePick({ value, onChange, w, h, label }: { value?: string; onChange: (v?: string) => void; w: number; h: number; label: string }) {
+function ImagePick({ value, onChange, w, h, label, crop = true }: { value?: string; onChange: (v?: string) => void; w: number; h: number; label: string; crop?: boolean }) {
   const [err, setErr] = useState<string | null>(null);
   return (
     <div className="field">
@@ -217,7 +235,7 @@ function ImagePick({ value, onChange, w, h, label }: { value?: string; onChange:
                 if (!f) return;
                 try {
                   setErr(null);
-                  onChange(await resizeImage(f, w, h));
+                  onChange(await resizeImage(f, w, h, crop));
                 } catch (x) {
                   setErr((x as Error).message);
                 }
@@ -236,8 +254,43 @@ function ImagePick({ value, onChange, w, h, label }: { value?: string; onChange:
   );
 }
 
-function SlideForm({ s: init, works, onCancel, onSave }: { s: Slide; works: Work[]; onCancel: () => void; onSave: (s: Slide) => void }) {
+function coverDefault(w?: Work): Pos {
+  return slidePos({ id: "", kicker: "", title: "" }, w, { ...defaultBanners() });
+}
+
+function CoverFrames({ b, works, open, setOpen, onSave }: { b: BannerState; works: Work[]; open: string | null; setOpen: (s: string | null) => void; onSave: (slug: string, p: Pos) => void }) {
+  const w = works.find((x) => x.slug === open);
+  const [p, setP] = useState<Pos | null>(null);
+  useEffect(() => setP(null), [open]);
+  if (!w || !w.cover) return null;
+  const cur = p || slidePos({ id: "", kicker: "", title: "", slug: w.slug }, w, b);
+  return (
+    <div className="aform">
+      <h3 className="cab__sub-h">Кадр обложки «{w.title}{w.part ? `. ${w.part}` : ""}» в баннере</h3>
+      <Framer src={coverSrc(w.cover, 1200)} value={cur} onChange={setP} aspect="1920 / 800" def={coverDefault(w)} />
+      <div className="apay__btns">
+        <button type="button" className="btn btn--ghost btn--sm" onClick={() => setOpen(null)}>
+          Отмена
+        </button>
+        <button
+          type="button"
+          className="btn btn--red btn--sm"
+          onClick={() => {
+            onSave(w.slug, cur);
+            setOpen(null);
+          }}
+        >
+          Сохранить кадр
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function SlideForm({ s: init, works, b, onCancel, onSave }: { s: Slide; works: Work[]; b: BannerState; onCancel: () => void; onSave: (s: Slide, cover?: Pos) => void }) {
   const [s, setS] = useState<Slide>(init);
+  const [cover, setCover] = useState<Pos | undefined>(undefined);
+  const work = works.find((w) => w.slug === s.slug);
   const [err, setErr] = useState<string | null>(null);
   const linkType = s.slug ? "book" : "url";
   return (
@@ -247,11 +300,11 @@ function SlideForm({ s: init, works, onCancel, onSave }: { s: Slide; works: Work
         e.preventDefault();
         if (!s.image && !s.slug) return setErr("Загрузите картинку или выберите книгу — тогда возьмём кадр из обложки");
         if (!s.slug && !(s.href && okHref(s.href.trim()))) return setErr("Ссылка должна начинаться с https:// или /");
-        onSave({ ...s, title: s.title.trim(), kicker: s.kicker.trim(), text: s.text?.trim() || undefined, href: s.slug ? undefined : s.href?.trim() });
+        onSave({ ...s, title: s.title.trim(), kicker: s.kicker.trim(), text: s.text?.trim() || undefined, href: s.slug ? undefined : s.href?.trim(), pos: s.image ? s.pos : undefined }, s.image ? undefined : cover);
       }}
     >
       <h3 className="cab__sub-h">{init.title ? "Изменить слайд" : "Новый слайд"}</h3>
-      <ImagePick label="Картинка 1920×800 — показывается целиком, без надписей и затемнений" value={s.image} onChange={(image) => setS({ ...s, image })} w={1600} h={667} />
+      <ImagePick label="Своя картинка 1920×800 (без неё — кадр из обложки книги)" value={s.image} onChange={(image) => setS({ ...s, image, pos: undefined })} w={1920} h={1440} crop={false} />
       <div className="aed__two">
         <label className="field">
           <span className="field__label">Куда ведёт</span>
@@ -276,6 +329,18 @@ function SlideForm({ s: init, works, onCancel, onSave }: { s: Slide; works: Work
           </label>
         )}
       </div>
+      {s.image ? (
+        <Framer src={s.image} value={s.pos || POS0} onChange={(pos) => setS({ ...s, pos })} aspect="1920 / 800" />
+      ) : work?.cover ? (
+        <Framer
+          src={coverSrc(work.cover, 1200)}
+          value={cover || slidePos({ ...s, image: undefined }, work, b)}
+          onChange={setCover}
+          aspect="1920 / 800"
+          def={coverDefault(work)}
+          label="Кадр обложки в баннере (общий для этой книги)"
+        />
+      ) : null}
       <label className="field">
         <span className="field__label">Подпись для поиска и незрячих (на картинке не видна)</span>
         <input value={s.title} onChange={(e) => setS({ ...s, title: e.target.value })} maxLength={90} placeholder="Новая книга: Дезактивация" />
@@ -323,7 +388,8 @@ function AdForm({ a: init, onCancel, onSave }: { a: Ad; onCancel: () => void; on
           <input value={a.href} onChange={(e) => setA({ ...a, href: e.target.value })} placeholder="https://… или /shop/" maxLength={300} />
         </label>
       </div>
-      <ImagePick label="Картинка (по желанию)" value={a.image} onChange={(image) => setA({ ...a, image })} w={800} h={400} />
+      <ImagePick label="Картинка (по желанию)" value={a.image} onChange={(image) => setA({ ...a, image, pos: undefined })} w={1200} h={1200} crop={false} />
+      {a.image && <Framer src={a.image} value={a.pos || POS0} onChange={(pos) => setA({ ...a, pos })} aspect="5 / 2" label="Кадр картинки (справа в баннере)" />}
       {err && <div className="field__err">{err}</div>}
       <div className="apay__btns">
         <button type="button" className="btn btn--ghost btn--sm" onClick={onCancel}>

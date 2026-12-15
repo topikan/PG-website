@@ -1,4 +1,5 @@
 "use client";
+import { isBlocked } from "@/lib/adminData";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -119,7 +120,9 @@ export function LoginForm({ onDone, onSwitch }: { onDone?: () => void; onSwitch?
   const [err, setErr] = useState<{ email?: string; pass?: string }>({});
 
   const done = (via: LoginVia, extra = {}) => {
-    saveAccount({ ...demoAccount(via, extra), subUntil: account?.subUntil });
+    const acc = { ...demoAccount(via, extra), subUntil: account?.subUntil };
+    if (isBlocked(acc)) return setErr({ email: "Этот аккаунт заблокирован. Если это ошибка — напишите автору через «Контакты»." });
+    saveAccount(acc);
     if (onDone) onDone();
     else router.push(next);
   };
@@ -197,7 +200,9 @@ export function RegisterForm({ onDone, onSwitch }: { onDone?: () => void; onSwit
     if (!agree) er.agree = "Нужно согласие с правилами";
     setErr(er);
     if (Object.keys(er).length) return;
-    saveAccount(demoAccount("email", { name: n, email: email.trim(), emailConfirmed: false }));
+    const acc = demoAccount("email", { name: n, email: email.trim(), emailConfirmed: false });
+    if (isBlocked(acc)) return setErr({ email: "С этой почтой регистрация недоступна: аккаунт заблокирован." });
+    saveAccount(acc);
     setSent(email.trim());
   };
 

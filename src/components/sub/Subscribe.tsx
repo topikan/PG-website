@@ -289,7 +289,7 @@ function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) 
         <div className="step__body">
           <h3>Переведите {rub(amount)}</h3>
           {m.id === "tg" ? (
-            <div className="reqs">
+            <div className="reqs guard-off">
               <p className="reqs__text">
                 Откройте донат-бота автора в Telegram и выберите сумму <b>{rub(amount)}</b>. В сообщении к донату укажите
                 код ниже.
@@ -306,7 +306,7 @@ function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) 
             </div>
           ) : (
             m.requisite && (
-              <div className="reqs">
+              <div className="reqs guard-off">
                 <div className="req">
                   <span className="req__label">{m.requisite.label}</span>
                   <span className="req__value">{reqValue(m)}</span>

@@ -34,7 +34,7 @@ export default function Modal({
     };
     document.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
-    box.current?.querySelector<HTMLElement>("[data-autofocus], button, a[href], input")?.focus();
+    (box.current?.querySelector<HTMLElement>("[data-autofocus]") || box.current?.querySelector<HTMLElement>("button, a[href], input"))?.focus();
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";

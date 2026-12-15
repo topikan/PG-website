@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Placeholder } from "@/components/Blocks";
+import Shop from "@/components/shop/Shop";
 
 export const metadata: Metadata = { title: "Магазин" };
 
 export default function ShopPage() {
-  return <Placeholder title="Магазин" stage="Этап 11" />;
+  return <Shop />;
 }

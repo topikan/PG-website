@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Placeholder } from "@/components/Blocks";
+import About from "@/components/pages/About";
 
 export const metadata: Metadata = { title: "Обо мне" };
 
 export default function AboutPage() {
-  return <Placeholder title="Обо мне" stage="Этап 9" />;
+  return <About />;
 }

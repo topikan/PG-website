@@ -28,10 +28,14 @@ export type AdminSettings = {
   donateBot: string;
 };
 
+// Полная блокировка: аккаунт не может войти и видит сайт как гость
+export type Blocked = { id: string; name: string; email?: string; t: number };
+
 export type AdminData = {
   users: AUser[];
   payments: APay[];
-  bans: string[];
+  bans: string[]; // запрет только на комментарии
+  blocked: Blocked[];
   log: { t: number; who: string; text: string }[];
   settings: AdminSettings;
 };
@@ -93,6 +97,7 @@ function demo(): AdminData {
       pay(5, 7, 1, "card", "Елена", 4 * DAY, "rejected", "Перевод не найден. Проверьте сумму и реквизиты."),
     ],
     bans: [],
+    blocked: [],
     log: [],
     settings: { tgPavel: "", tgWife: "", emailComments: "", card: "", yoomoney: "", donateBot: "" },
   };
@@ -103,7 +108,7 @@ export function loadAdmin(): AdminData {
     const v = JSON.parse(localStorage.getItem(KEY) || "null");
     if (v && Array.isArray(v.users) && Array.isArray(v.payments)) {
       const d = demo();
-      return { ...d, ...v, settings: { ...d.settings, ...(v.settings || {}) }, bans: v.bans || [], log: v.log || [] };
+      return { ...d, ...v, settings: { ...d.settings, ...(v.settings || {}) }, bans: Array.isArray(v.bans) ? v.bans : [], blocked: Array.isArray(v.blocked) ? v.blocked : [], log: Array.isArray(v.log) ? v.log : [] };
     }
   } catch {}
   return demo();
@@ -113,6 +118,20 @@ export function saveAdmin(d: AdminData) {
   try {
     localStorage.setItem(KEY, JSON.stringify(d));
   } catch {}
+  window.dispatchEvent(new Event("pg-admin-data"));
+}
+
+// Заблокирован ли аккаунт (по номеру аккаунта или почте) — для входа и для роли на сайте
+export function isBlocked(a: { created: number; email?: string } | null): boolean {
+  if (!a || typeof window === "undefined") return false;
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY) || "null");
+    const list: Blocked[] = Array.isArray(d?.blocked) ? d.blocked : [];
+    const email = a.email?.trim().toLowerCase();
+    return list.some((b) => b && (b.id === `u${a.created}` || (!!email && b.email?.toLowerCase() === email)));
+  } catch {
+    return false;
+  }
 }
 
 // Реквизиты, которые автор ввёл в админке (в прототипе — только в этом браузере)

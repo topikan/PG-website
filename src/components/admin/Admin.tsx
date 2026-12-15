@@ -5,6 +5,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { allWorks } from "@/lib/catalog";
 import WorksEditor from "./WorksEditor";
 import BannersEditor from "./BannersEditor";
+import ShopEditor from "./ShopEditor";
+import { loadOrders } from "@/lib/shop";
 import NewsEditor from "./NewsEditor";
 import { loadNews } from "@/lib/news";
 import { load as loadComments, saveComments, type C } from "@/lib/comments";
@@ -14,7 +16,7 @@ import { methodName } from "../sub/Subscribe";
 import { useAccount } from "../RoleProvider";
 import Avatar from "../account/Avatar";
 import Modal from "../Modal";
-import { IconBell, IconBooks, IconChat, IconCheck, IconCrown, IconGear, IconGrid, IconImage, IconUser } from "../Icons";
+import { IconBag, IconBell, IconBooks, IconChat, IconCheck, IconCrown, IconGear, IconGrid, IconImage, IconUser } from "../Icons";
 
 /*
   Админка (этап 8). Для автора и супруги: подтверждение оплат, пользователи, комментарии,
@@ -39,6 +41,7 @@ const TABS = [
   { id: "comments", label: "Комментарии" },
   { id: "works", label: "Произведения" },
   { id: "banners", label: "Баннеры" },
+  { id: "shop", label: "Магазин" },
   { id: "settings", label: "Настройки" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
@@ -102,7 +105,7 @@ function AdminLogin({ onLogin }: { onLogin: (id: AdminId) => void }) {
 }
 
 function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
-  const { account, payments, payCode, decidePayment, saveAccount, role } = useAccount();
+  const { account, payments, payCode, decidePayment, saveAccount, role, logout } = useAccount();
   const [data, setData] = useState<AdminData | null>(null);
   const [tab, go] = useTab();
   const [comments, setComments] = useState<Record<string, C[]>>({});
@@ -167,6 +170,41 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
     save(log({ ...data, bans: banned ? data.bans.filter((b) => b !== u.id) : [...data.bans, u.id] }, `${banned ? "Снял(а) запрет на комментарии" : "Запретил(а) комментарии"}: ${u.name}`));
   };
 
+  const toggleBlock = (u: AUser) => {
+    const on = data.blocked.some((b) => b.id === u.id);
+    if (!on && !confirm(`Заблокировать «${u.name}»? Пользователь не сможет войти и будет видеть сайт как гость.`)) return;
+    save(
+      log(
+        { ...data, blocked: on ? data.blocked.filter((b) => b.id !== u.id) : [...data.blocked, { id: u.id, name: u.name, email: u.email, t: Date.now() }] },
+        `${on ? "Разблокировал(а)" : "Заблокировал(а)"}: ${u.name}`,
+      ),
+    );
+  };
+
+  // удалить пользователя: аккаунт, оплаты, комментарии (комментарии превращаются в «удалён», чтобы не рвать ветки ответов)
+  const removeUser = (u: AUser) => {
+    if (!confirm(`Удалить пользователя «${u.name}» навсегда? Аккаунт, его оплаты и комментарии будут удалены. Отменить нельзя.`)) return;
+    const nextComments: Record<string, C[]> = {};
+    for (const [slug, list] of Object.entries(comments)) {
+      if (!list.some((c) => c.authorId === u.id)) continue;
+      nextComments[slug] = list.map((c) => (c.authorId === u.id ? { ...c, deleted: true, text: "", avatar: undefined } : c));
+      saveComments(slug, nextComments[slug]);
+    }
+    setComments({ ...comments, ...nextComments });
+    const next = log(
+      {
+        ...data,
+        users: data.users.filter((x) => x.id !== u.id),
+        payments: data.payments.filter((p) => p.userId !== u.id),
+        bans: data.bans.filter((b) => b !== u.id),
+        blocked: data.blocked.filter((b) => b.id !== u.id),
+      },
+      `Удалил(а) пользователя: ${u.name}`,
+    );
+    save(next);
+    if (u.me) logout();
+  };
+
   const patchComment = (slug: string, id: string, p: Partial<C> | null) => {
     const list = comments[slug] || [];
     const next = p === null ? list.filter((c) => c.id !== id) : list.map((c) => (c.id === id ? { ...c, ...p } : c));
@@ -174,7 +212,8 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
     setComments({ ...comments, [slug]: next });
   };
 
-  const counts: Partial<Record<Tab, number>> = { payments: pending, comments: reported };
+  const newOrders = loadOrders().filter((o) => o.status === "new").length;
+  const counts: Partial<Record<Tab, number>> = { payments: pending, comments: reported, shop: newOrders };
   const icons: Partial<Record<Tab, React.ReactNode>> = {
     overview: <IconGrid size={18} />,
     comments: <IconChat size={18} />,
@@ -184,10 +223,11 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
     users: <IconUser size={18} />,
     works: <IconBooks size={18} />,
     settings: <IconGear size={18} />,
+    shop: <IconBag size={18} />,
   };
 
   return (
-    <div className="container page adm">
+    <div className="container page adm guard-off">
       <div className="adm__top">
         <h1 className="page__title">Админка</h1>
         <div className="adm__who">
@@ -222,10 +262,11 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
         <div className="cab__main">
           {tab === "overview" && <Overview users={users} pays={allPays} reported={reported} data={data} go={go} />}
           {tab === "payments" && <Payments pays={allPays} onDecide={decide} />}
-          {tab === "users" && <Users users={users} pays={allPays} bans={data.bans} onSub={setSub} onBan={toggleBan} myRole={role} />}
+          {tab === "users" && <Users users={users} pays={allPays} bans={data.bans} blocked={data.blocked.map((b) => b.id)} onSub={setSub} onBan={toggleBan} onBlock={toggleBlock} onDelete={removeUser} myRole={role} />}
           {tab === "comments" && <Comments list={flatComments} onPatch={patchComment} />}
           {tab === "works" && <WorksEditor />}
           {tab === "banners" && <BannersEditor />}
+          {tab === "shop" && <ShopEditor onLog={(text) => save(log(data, text))} />}
           {tab === "news" && <NewsEditor />}
           {tab === "settings" && <Settings data={data} onSave={(s) => save(log({ ...data, settings: s }, "Изменил(а) настройки"))} />}
         </div>
@@ -435,24 +476,31 @@ function Users({
   users,
   pays,
   bans,
+  blocked,
   onSub,
   onBan,
+  onBlock,
+  onDelete,
   myRole,
 }: {
   users: AUser[];
   pays: APay[];
   bans: string[];
+  blocked: string[];
   onSub: (u: AUser, until: number | undefined, text: string) => void;
   onBan: (u: AUser) => void;
+  onBlock: (u: AUser) => void;
+  onDelete: (u: AUser) => void;
   myRole: string;
 }) {
   const [q, setQ] = useState("");
-  const [f, setF] = useState<"all" | "sub" | "free">("all");
+  const [f, setF] = useState<"all" | "sub" | "free" | "blocked">("all");
   const now = Date.now();
   const list = users.filter((u) => {
     const s = `${u.name} ${u.email || ""} ${u.tg || ""} ${u.vk || ""}`.toLowerCase();
     const isSub = (u.subUntil || 0) > now;
-    return s.includes(q.trim().toLowerCase()) && (f === "all" || (f === "sub" ? isSub : !isSub));
+    const isBl = blocked.includes(u.id);
+    return s.includes(q.trim().toLowerCase()) && (f === "all" || (f === "blocked" ? isBl : !isBl && (f === "sub" ? isSub : !isSub)));
   });
   return (
     <Sec title="Пользователи" right={<span className="adm__count">{list.length}</span>}>
@@ -464,6 +512,7 @@ function Users({
               ["all", "Все"],
               ["sub", "Платные подписчики"],
               ["free", "Зарегистрированные"],
+              ["blocked", "Заблокированные"],
             ] as const
           ).map(([id, l]) => (
             <button key={id} role="tab" aria-selected={f === id} className={f === id ? "is-on" : ""} onClick={() => setF(id)}>
@@ -476,13 +525,14 @@ function Users({
         {list.map((u) => {
           const isSub = (u.subUntil || 0) > now;
           const banned = bans.includes(u.id);
+          const isBl = blocked.includes(u.id);
           const paid = pays.filter((p) => p.userId === u.id && p.status === "ok").reduce((s, p) => s + p.amount, 0);
           return (
-            <article key={u.id} className="auser">
+            <article key={u.id} className={`auser ${isBl ? "is-blocked" : ""}`}>
               <Avatar account={u} sub={isSub || (u.me && myRole === "subscriber")} size={40} />
               <div className="auser__main">
                 <div className="auser__name">
-                  {u.name} {u.me && <em>(вы)</em>} {banned && <span className="auser__ban">без комментариев</span>}
+                  {u.name} {u.me && <em>(вы)</em>} {isBl ? <span className="auser__ban auser__ban--hard">заблокирован</span> : banned && <span className="auser__ban">без комментариев</span>}
                 </div>
                 <div className="auser__contacts">{[u.email, u.tg, u.vk].filter(Boolean).join(" · ") || "—"}</div>
                 <div className="auser__meta">
@@ -498,6 +548,12 @@ function Users({
                   {isSub && <button onClick={() => onSub(u, now - 1000, `Отменил(а) подписку: ${u.name}`)}>Отменить подписку</button>}
                   <button className={banned ? "" : "is-danger"} onClick={() => onBan(u)}>
                     {banned ? "Разрешить комментарии" : "Запретить комментарии"}
+                  </button>
+                  <button className={isBl ? "" : "is-danger"} onClick={() => onBlock(u)}>
+                    {isBl ? "Разблокировать" : "Заблокировать"}
+                  </button>
+                  <button className="is-danger" onClick={() => onDelete(u)}>
+                    Удалить
                   </button>
                 </div>
               </div>
