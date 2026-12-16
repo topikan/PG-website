@@ -18,6 +18,7 @@ export const banners: Banner[] = [
     text: "Книги, комиксы, коллекционные и подарочные издания, различный мерч, сувениры",
     cta: "В магазин",
     href: "/shop/",
+    avatar: "/brand/ad-shop.webp",
     hidden: false,
   },
 ];
