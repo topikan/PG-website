@@ -1,5 +1,7 @@
 "use client";
 
+import { keepPanelInView } from "@/lib/ui";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -158,8 +160,9 @@ function CabinetView({
                 onClick={(e) => {
                   // меняем вкладку без прыжка страницы
                   e.preventDefault();
-                  history.pushState(null, "", `#${t.id}`);
+                  history.replaceState(null, "", `#${t.id}`);
                   window.dispatchEvent(new HashChangeEvent("hashchange"));
+                  keepPanelInView();
                 }}
               >
                 <t.icon size={18} />

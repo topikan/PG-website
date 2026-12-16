@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import type { Work } from "@/data/works";
 import { allWorks } from "@/lib/catalog";
 import { autoSlides, loadBanners, saveBanners, defaultBanners, slidePos, posStyle, POS0, type Ad, type BannerState, type Pos, type Slide } from "@/lib/banners";
@@ -42,6 +42,42 @@ export default function BannersEditor() {
     return n;
   };
 
+  // форма редактирования открывается прямо под выбранным элементом — не нужно её искать на странице
+  const slideForm = () =>
+    slideEdit && (
+          <SlideForm
+            key={slideEdit.id}
+            s={slideEdit}
+            works={works}
+            b={b}
+            onCancel={() => setSlideEdit(null)}
+            onSave={(s, cover) => {
+              const exists = b.slides.some((x) => x.id === s.id);
+              upd({
+                ...b,
+                slides: exists ? b.slides.map((x) => (x.id === s.id ? s : x)) : [s, ...b.slides],
+                coverPos: cover && s.slug ? { ...b.coverPos, [s.slug]: cover } : b.coverPos,
+              });
+              setSlideEdit(null);
+            }}
+          />
+    );
+  const adForm = () =>
+    adEdit && (
+          <AdForm
+            key={adEdit.id}
+            a={adEdit}
+            onCancel={() => setAdEdit(null)}
+            onSave={(a) => {
+              const exists = b.ads.some((x) => x.id === a.id);
+              upd({ ...b, ads: exists ? b.ads.map((x) => (x.id === a.id ? a : x)) : [...b.ads, a] });
+              setAdEdit(null);
+            }}
+          />
+    );
+  const isNewSlide = !!slideEdit && !b.slides.some((x) => x.id === slideEdit.id);
+  const isNewAd = !!adEdit && !b.ads.some((x) => x.id === adEdit.id);
+
   return (
     <>
       <section className="cab__sec">
@@ -80,14 +116,18 @@ export default function BannersEditor() {
                   {s.text && <small>{s.text}</small>}
                 </span>
               </label>
-              <button type="button" className="ways__btn" onClick={() => setFrameSlug(frameSlug === s.slug ? null : s.slug!)}>
-                Кадр
+              <button type="button" className="ways__btn" onClick={() => setFrameSlug(frameSlug === s.slug ? null : s.slug!)} aria-expanded={frameSlug === s.slug}>
+                {frameSlug === s.slug ? "Свернуть" : "Кадр"}
               </button>
+              {frameSlug === s.slug && (
+                <div className="aauto__form">
+                  <CoverFrames key={s.slug} b={b} works={works} open={frameSlug} setOpen={setFrameSlug} onSave={(slug, p) => upd({ ...b, coverPos: { ...b.coverPos, [slug]: p } })} />
+                </div>
+              )}
               </div>
             ))}
           </div>
         )}
-        <CoverFrames b={b} works={works} open={frameSlug} setOpen={setFrameSlug} onSave={(slug, p) => upd({ ...b, coverPos: { ...b.coverPos, [slug]: p } })} />
       </section>
 
       <section className="cab__sec">
@@ -98,9 +138,11 @@ export default function BannersEditor() {
           </button>
         </div>
         <p className="cab__hint">Баннер — это просто картинка 1920×800, которая ведёт на книгу (или по своей ссылке). Надписи рисуйте прямо на картинке. Показываются после новинок.</p>
+        {isNewSlide && slideForm()}
         <ol className="alist">
           {b.slides.map((s, i) => (
-            <li key={s.id} className={s.off ? "is-off" : ""}>
+            <Fragment key={s.id}>
+            <li className={`${s.off ? "is-off" : ""} ${slideEdit?.id === s.id ? "is-editing" : ""}`}>
               <span className="alist__img alist__img--wide">
                 {(() => {
                   const w = works.find((x) => x.slug === s.slug);
@@ -119,7 +161,9 @@ export default function BannersEditor() {
               </span>
               <span className="alist__btns">
                 <button onClick={() => upd({ ...b, slides: b.slides.map((x) => (x.id === s.id ? { ...x, off: !x.off } : x)) })}>{s.off ? "Включить" : "Выключить"}</button>
-                <button onClick={() => setSlideEdit(s)}>Изменить</button>
+                <button onClick={() => setSlideEdit(slideEdit?.id === s.id ? null : s)} aria-expanded={slideEdit?.id === s.id}>
+                  {slideEdit?.id === s.id ? "Свернуть" : "Изменить"}
+                </button>
                 <button onClick={() => upd({ ...b, slides: move(b.slides, i, -1) })} disabled={i === 0} aria-label="Выше">
                   <IconChevron dir="up" size={16} />
                 </button>
@@ -131,25 +175,10 @@ export default function BannersEditor() {
                 </button>
               </span>
             </li>
+            {slideEdit?.id === s.id && <li className="alist__form">{slideForm()}</li>}
+            </Fragment>
           ))}
         </ol>
-        {slideEdit && (
-          <SlideForm
-            s={slideEdit}
-            works={works}
-            b={b}
-            onCancel={() => setSlideEdit(null)}
-            onSave={(s, cover) => {
-              const exists = b.slides.some((x) => x.id === s.id);
-              upd({
-                ...b,
-                slides: exists ? b.slides.map((x) => (x.id === s.id ? s : x)) : [s, ...b.slides],
-                coverPos: cover && s.slug ? { ...b.coverPos, [s.slug]: cover } : b.coverPos,
-              });
-              setSlideEdit(null);
-            }}
-          />
-        )}
       </section>
 
       <section className="cab__sec">
@@ -160,9 +189,11 @@ export default function BannersEditor() {
           </button>
         </div>
         <p className="cab__hint">Стоят под списком произведений: новинки, магазин, второй канал, реклама. Выключенный баннер можно включить в любой момент.</p>
+        {isNewAd && adForm()}
         <ol className="alist">
           {b.ads.map((a, i) => (
-            <li key={a.id} className={a.off ? "is-off" : ""}>
+            <Fragment key={a.id}>
+            <li className={`${a.off ? "is-off" : ""} ${adEdit?.id === a.id ? "is-editing" : ""}`}>
               <span className="alist__img">
                 {a.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -177,7 +208,9 @@ export default function BannersEditor() {
               </span>
               <span className="alist__btns">
                 <button onClick={() => upd({ ...b, ads: b.ads.map((x) => (x.id === a.id ? { ...x, off: !x.off } : x)) })}>{a.off ? "Включить" : "Выключить"}</button>
-                <button onClick={() => setAdEdit(a)}>Изменить</button>
+                <button onClick={() => setAdEdit(adEdit?.id === a.id ? null : a)} aria-expanded={adEdit?.id === a.id}>
+                  {adEdit?.id === a.id ? "Свернуть" : "Изменить"}
+                </button>
                 <button onClick={() => upd({ ...b, ads: move(b.ads, i, -1) })} disabled={i === 0} aria-label="Выше">
                   <IconChevron dir="up" size={16} />
                 </button>
@@ -189,19 +222,10 @@ export default function BannersEditor() {
                 </button>
               </span>
             </li>
+            {adEdit?.id === a.id && <li className="alist__form">{adForm()}</li>}
+            </Fragment>
           ))}
         </ol>
-        {adEdit && (
-          <AdForm
-            a={adEdit}
-            onCancel={() => setAdEdit(null)}
-            onSave={(a) => {
-              const exists = b.ads.some((x) => x.id === a.id);
-              upd({ ...b, ads: exists ? b.ads.map((x) => (x.id === a.id ? a : x)) : [...b.ads, a] });
-              setAdEdit(null);
-            }}
-          />
-        )}
         <button className="btn btn--ghost btn--sm" onClick={() => confirm("Вернуть слайды и баннеры как были изначально?") && upd(defaultBanners())}>
           Сбросить баннеры
         </button>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { loadNews, saveNews, type Post } from "@/lib/news";
 import { resizeImage } from "@/lib/image";
 import { IconUpload } from "../Icons";
@@ -21,18 +21,11 @@ export default function NewsEditor() {
     setList([...next].sort((a, b) => b.created - a.created));
   };
 
-  return (
-    <section className="cab__sec">
-      <div className="adm__head">
-        <h2 className="cab__h">Новости</h2>
-        {!edit && (
-          <button className="btn btn--red btn--sm" onClick={() => setEdit({ id: `n${Date.now()}`, title: "", text: "", created: Date.now() })}>
-            + Написать новость
-          </button>
-        )}
-      </div>
-      {edit ? (
+  const isNew = !!edit && !list.some((x) => x.id === edit.id);
+  // форма открывается прямо под новостью, которую меняем
+  const postForm = () => edit && (
         <PostForm
+          key={edit.id}
           p={edit}
           onCancel={() => setEdit(null)}
           onSave={(p) => {
@@ -43,12 +36,26 @@ export default function NewsEditor() {
             setEdit(null);
           }}
         />
-      ) : (
+  );
+
+  return (
+    <section className="cab__sec">
+      <div className="adm__head">
+        <h2 className="cab__h">Новости</h2>
+        {!isNew && (
+          <button className="btn btn--red btn--sm" onClick={() => setEdit({ id: `n${Date.now()}`, title: "", text: "", created: Date.now() })}>
+            + Написать новость
+          </button>
+        )}
+      </div>
+      {edit && isNew && postForm()}
+      {(
         <>
           <p className="cab__hint">Новые записи сверху. Подписчики новостей получат уведомление. <Link href="/news/">Открыть ленту на сайте</Link></p>
           <ol className="alist">
             {list.map((p) => (
-              <li key={p.id}>
+              <Fragment key={p.id}>
+              <li className={edit?.id === p.id ? "is-editing" : ""}>
                 <span className="alist__img">
                   {p.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -65,12 +72,16 @@ export default function NewsEditor() {
                   </small>
                 </span>
                 <span className="alist__btns">
-                  <button onClick={() => setEdit(p)}>Изменить</button>
+                  <button onClick={() => setEdit(edit?.id === p.id ? null : p)} aria-expanded={edit?.id === p.id}>
+                    {edit?.id === p.id ? "Свернуть" : "Изменить"}
+                  </button>
                   <button className="is-danger" onClick={() => confirm(`Удалить новость «${p.title}»?`) && commit(list.filter((x) => x.id !== p.id))}>
                     Удалить
                   </button>
                 </span>
               </li>
+              {edit?.id === p.id && <li className="alist__form">{postForm()}</li>}
+              </Fragment>
             ))}
           </ol>
         </>

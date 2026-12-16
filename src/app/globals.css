@@ -7763,3 +7763,27 @@ html {
     transform: none;
   }
 }
+
+/* вкладки кабинета и админки: область содержимого не короче экрана — при смене вкладки страница не «подпрыгивает» */
+.cab__main {
+  min-height: calc(100vh - var(--nav-h, 64px) - 40px);
+  min-height: calc(100dvh - var(--nav-h, 64px) - 40px);
+}
+/* форма редактирования открывается прямо под выбранным пунктом */
+.alist > li.is-editing {
+  border-color: var(--red) !important;
+  background: rgba(209, 26, 26, 0.06);
+}
+.alist > li.alist__form {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.alist > li.alist__form > .aform {
+  margin: 0 0 6px;
+  border-left: 3px solid var(--red);
+}
+.aauto__form {
+  flex-basis: 100%;
+}

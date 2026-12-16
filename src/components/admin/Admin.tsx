@@ -1,5 +1,7 @@
 "use client";
 
+import { keepPanelInView } from "@/lib/ui";
+
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { allWorks } from "@/lib/catalog";
@@ -53,10 +55,12 @@ function useTab(): [Tab, (t: Tab) => void] {
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
   }, []);
+  // смена вкладки без рывков: страница остаётся на месте; только если начало раздела уехало вверх за экран —
+  // мягко возвращаем к началу раздела (а не к самому верху сайта)
   const go = (t: Tab) => {
-    history.pushState(null, "", `#${t}`);
+    history.replaceState(null, "", `#${t}`);
     setTab(t);
-    window.scrollTo({ top: 0 });
+    keepPanelInView();
   };
   return [tab, go];
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import type { Work } from "@/data/works";
 import { sections, subs } from "@/data/shop";
 import { allWorks } from "@/lib/catalog";
@@ -53,6 +53,23 @@ export default function ShopEditor({ onLog }: { onLog: (text: string) => void })
     saveP(n);
   };
   const shown = products.filter((p) => cat === "all" || p.cat === cat);
+  // форма открывается прямо под товаром, который меняем
+  const productForm = () =>
+    edit && (
+          <ProductForm
+            key={edit.slug || "new"}
+            p={edit}
+            isNew={isNew}
+            works={works}
+            taken={products.map((x) => x.slug)}
+            onCancel={() => setEdit(null)}
+            onSave={(p) => {
+              saveP(isNew ? [...products, p] : products.map((x) => (x.slug === p.slug ? p : x)));
+              onLog(`${isNew ? "Добавил(а)" : "Изменил(а)"} товар «${p.title}»`);
+              setEdit(null);
+            }}
+          />
+    );
 
   return (
     <>
@@ -88,26 +105,14 @@ export default function ShopEditor({ onLog }: { onLog: (text: string) => void })
             ))}
           </select>
         </label>
-        {edit && (
-          <ProductForm
-            p={edit}
-            isNew={isNew}
-            works={works}
-            taken={products.map((x) => x.slug)}
-            onCancel={() => setEdit(null)}
-            onSave={(p) => {
-              saveP(isNew ? [...products, p] : products.map((x) => (x.slug === p.slug ? p : x)));
-              onLog(`${isNew ? "Добавил(а)" : "Изменил(а)"} товар «${p.title}»`);
-              setEdit(null);
-            }}
-          />
-        )}
+        {edit && isNew && productForm()}
         {shown.length === 0 ? (
           <p className="cab__empty">В этом подразделе пока нет товаров — на сайте покажется надпись «Скоро появятся».</p>
         ) : (
           <ol className="alist">
             {shown.map((p) => (
-              <li key={p.slug} className={p.off ? "is-off" : ""}>
+              <Fragment key={p.slug}>
+              <li className={`${p.off ? "is-off" : ""} ${!isNew && edit?.slug === p.slug ? "is-editing" : ""}`}>
                 <span className="alist__img">
                   {p.images[0] ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -125,12 +130,14 @@ export default function ShopEditor({ onLog }: { onLog: (text: string) => void })
                 <span className="alist__btns">
                   <button onClick={() => saveP(products.map((x) => (x.slug === p.slug ? { ...x, off: !x.off } : x)))}>{p.off ? "Показать" : "Скрыть"}</button>
                   <button
+                    aria-expanded={!isNew && edit?.slug === p.slug}
                     onClick={() => {
+                      const same = !isNew && edit?.slug === p.slug;
                       setIsNew(false);
-                      setEdit(p);
+                      setEdit(same ? null : p);
                     }}
                   >
-                    Изменить
+                    {!isNew && edit?.slug === p.slug ? "Свернуть" : "Изменить"}
                   </button>
                   <button onClick={() => move(p.slug, -1)} aria-label="Выше">
                     <IconChevron dir="up" size={16} />
@@ -151,6 +158,8 @@ export default function ShopEditor({ onLog }: { onLog: (text: string) => void })
                   </button>
                 </span>
               </li>
+              {!isNew && edit?.slug === p.slug && <li className="alist__form">{productForm()}</li>}
+              </Fragment>
             ))}
           </ol>
         )}

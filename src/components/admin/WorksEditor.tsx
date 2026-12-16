@@ -76,6 +76,7 @@ export default function WorksEditor() {
   if (edit)
     return (
       <Editor
+        key={edit.slug || "new"}
         work={edit}
         isNew={isNew}
         taken={list.filter((w) => w !== edit).map((w) => w.slug)}
