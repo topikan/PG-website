@@ -1,0 +1,8 @@
+[Unit]
+Description=Автообновление сайта из GitHub
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/pg-site/app/deploy/autodeploy.sh
+TimeoutStartSec=20min

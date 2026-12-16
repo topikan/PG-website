@@ -10,8 +10,12 @@ cd /opt/pg-site/app
 install -m 644 deploy/pg-site.service /etc/systemd/system/pg-site.service
 install -m 644 deploy/pg-backup.service /etc/systemd/system/pg-backup.service
 install -m 644 deploy/pg-backup.timer /etc/systemd/system/pg-backup.timer
+install -m 644 deploy/pg-autodeploy.service /etc/systemd/system/pg-autodeploy.service
+install -m 644 deploy/pg-autodeploy.timer /etc/systemd/system/pg-autodeploy.timer
 systemctl daemon-reload
-systemctl enable pg-site pg-backup.timer
+systemctl enable pg-site pg-backup.timer pg-autodeploy.timer
 systemctl start pg-backup.timer
 bash deploy/deploy.sh
 bash deploy/caddy.sh
+systemctl start pg-autodeploy.timer
+echo "Автообновление включено: сервер сам ставит новые версии с GitHub (проверка каждые 2 минуты)."

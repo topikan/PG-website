@@ -1,9 +1,20 @@
 #!/bin/bash
-# Настройка Caddy. Без аргументов — сайт закрыт паролем (до запуска). С аргументом open — открыт всем.
+# Настройка Caddy.
+#   bash caddy.sh          — применить настройки в текущем режиме (по умолчанию сайт закрыт паролем)
+#   bash caddy.sh open     — открыть сайт для всех (запуск)
+#   bash caddy.sh close    — снова закрыть паролем
+#   bash caddy.sh newpass  — сменить пароль закрытого сайта
 set -euo pipefail
 cd "$(dirname "$0")"
+install -d -m 700 /etc/pg-site
 GATE_FILE=/etc/pg-site/gate
-if [ "${1:-}" = "open" ]; then
+MODE_FILE=/etc/pg-site/mode
+case "${1:-}" in
+  open) echo open > "$MODE_FILE" ;;
+  close|newpass) echo closed > "$MODE_FILE" ;;
+esac
+MODE=$(cat "$MODE_FILE" 2>/dev/null || echo closed)
+if [ "$MODE" = "open" ]; then
   GATE=""
   ROBOTS=""
 else
@@ -15,7 +26,7 @@ else
     chmod 600 "$GATE_FILE"
   fi
   # иконка и сервис-воркер — без пароля: иначе браузер не может прочитать манифест и не предлагает установить иконку ПГ
-  GATE="@gated not path /manifest.webmanifest /sw.js /icons/* /favicon.ico
+  GATE="@gated not path /manifest.webmanifest /sw.js /icons/* /favicon.ico /api/version/
 	basicauth @gated {
 		pg $(cat "$GATE_FILE")
 	}"
@@ -30,4 +41,6 @@ PY
 caddy validate --config /etc/caddy/Caddyfile.new --adapter caddyfile >/dev/null 2>&1 || { caddy validate --config /etc/caddy/Caddyfile.new --adapter caddyfile; exit 1; }
 mv /etc/caddy/Caddyfile.new /etc/caddy/Caddyfile
 systemctl reload caddy
-echo "Caddy обновлён."
+cp Caddyfile.tpl /etc/pg-site/Caddyfile.tpl.applied
+cp caddy.sh /etc/pg-site/caddy.sh.applied
+echo "Caddy обновлён (режим: $([ "$MODE" = open ] && echo 'сайт открыт' || echo 'закрыт паролем'))."
