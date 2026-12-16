@@ -6,6 +6,8 @@ install -d -o pgsite -g pgsite -m 700 /var/lib/pg-site
 install -d -o pgsite -g pgsite -m 755 /srv/pg-media /srv/pg-media/img
 install -d -m 700 /var/backups/pg-site
 chown -R pgsite:pgsite /opt/pg-site
+# git от имени root в папке сайта (её владелец — pgsite) не должен ругаться
+git config --system --get-all safe.directory 2>/dev/null | grep -qx /opt/pg-site/app || git config --system --add safe.directory /opt/pg-site/app
 cd /opt/pg-site/app
 install -m 644 deploy/pg-site.service /etc/systemd/system/pg-site.service
 install -m 644 deploy/pg-backup.service /etc/systemd/system/pg-backup.service

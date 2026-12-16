@@ -12,7 +12,7 @@ main() {
   as git fetch -q --depth 1 origin main
   as git reset -q --hard origin/main
   local SHA
-  SHA=$(git rev-parse --short HEAD)
+  SHA=$(as git rev-parse --short HEAD)
   echo "Сборка версии $SHA…"
   as npm ci --no-audit --no-fund --loglevel=error
   as npm run build >/tmp/pg-build.log 2>&1 || { echo "Сборка не удалась, сайт не тронут:"; tail -30 /tmp/pg-build.log; return 1; }

@@ -3,9 +3,10 @@
 main() {
   set -euo pipefail
   cd /opt/pg-site/app
-  runuser -u pgsite -- env HOME=/opt/pg-site git fetch -q --depth 1 origin main
-  [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] && return 0
-  runuser -u pgsite -- env HOME=/opt/pg-site git reset -q --hard origin/main
+  g() { runuser -u pgsite -- env HOME=/opt/pg-site git "$@"; }
+  g fetch -q --depth 1 origin main
+  [ "$(g rev-parse HEAD)" = "$(g rev-parse origin/main)" ] && return 0
+  g reset -q --hard origin/main
   bash deploy/deploy.sh
 }
 main "$@"
