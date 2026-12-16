@@ -399,31 +399,6 @@ function ProfileBlock({ account }: { account: Account }) {
   const [saved, setSaved] = useState(false);
   const [emailOpen, setEmailOpen] = useState(false);
   const [passOpen, setPassOpen] = useState(false);
-  const ways = [
-    account.tg && "tg",
-    account.vk && "vk",
-    account.email && "email",
-  ].filter(Boolean) as LoginVia[];
-
-  const unlink = (v: LoginVia) => {
-    if (ways.length < 2) return;
-    const a = { ...account };
-    if (v === "tg") delete a.tg;
-    if (v === "vk") delete a.vk;
-    if (v === "email") (delete a.email, delete a.emailConfirmed);
-    a.via =
-      (["email", "tg", "vk"] as LoginVia[]).find(
-        (x) => x !== v && ways.includes(x),
-      ) || a.via;
-    saveAccount(a);
-  };
-
-  const rows: { v: LoginVia; icon: React.ReactNode; value?: string }[] = [
-    { v: "tg", icon: <IconTelegram size={20} />, value: account.tg },
-    { v: "vk", icon: <IconVK size={22} />, value: account.vk },
-    { v: "email", icon: <IconMail size={20} />, value: account.email },
-  ];
-
   return (
     <Section title="Профиль и вход">
       <AvatarEdit account={account} />
@@ -432,18 +407,18 @@ function ProfileBlock({ account }: { account: Account }) {
         onSubmit={(e) => {
           e.preventDefault();
           const n = name.trim().replace(/\s+/g, " ");
-          if (n.length < 2) return;
+          if (n.length < 2 || n.length > 32 || !/^[\p{L}\p{N}][\p{L}\p{N} ._-]*$/u.test(n)) return;
           saveAccount({ ...account, name: n });
           setSaved(true);
           setTimeout(() => setSaved(false), 2000);
         }}
       >
-        <label htmlFor="cab-name">Имя в комментариях</label>
+        <label htmlFor="cab-name">Ник (виден в комментариях, у каждого свой)</label>
         <div className="cab__inline">
           <input
             id="cab-name"
             value={name}
-            maxLength={40}
+            maxLength={32}
             onChange={(e) => setName(e.target.value)}
           />
           <button
@@ -455,51 +430,21 @@ function ProfileBlock({ account }: { account: Account }) {
         </div>
       </form>
 
-      <h3 className="cab__sub-h">Способы входа</h3>
-      <p className="cab__hint">
-        Привяжите несколько — войдёте в тот же аккаунт любым из них.
-      </p>
+      <h3 className="cab__sub-h">Вход</h3>
       <div className="ways">
-        {rows.map((r) => (
-          <div key={r.v} className={`ways__row ways__row--${r.v}`}>
-            <span className="ways__icon">{r.icon}</span>
-            <span className="ways__name">{viaName[r.v]}</span>
-            <span className="ways__val">
-              {r.value || "не привязан"}
-              {r.v === "email" &&
-                r.value &&
-                account.emailConfirmed === false && <em> · не подтверждена</em>}
-            </span>
-            {r.value ? (
-              <button
-                className="ways__btn"
-                disabled={ways.length < 2}
-                title={
-                  ways.length < 2
-                    ? "Нельзя отвязать единственный способ входа"
-                    : undefined
-                }
-                onClick={() => unlink(r.v)}
-              >
-                Отвязать
-              </button>
-            ) : (
-              <button
-                className="ways__btn ways__btn--add"
-                onClick={() =>
-                  r.v === "email"
-                    ? setEmailOpen(true)
-                    : saveAccount({
-                        ...account,
-                        [r.v]: r.v === "tg" ? "@reader" : "vk.com/reader",
-                      })
-                }
-              >
-                Привязать
-              </button>
-            )}
-          </div>
-        ))}
+        <div className="ways__row ways__row--email">
+          <span className="ways__icon">
+            <IconMail size={20} />
+          </span>
+          <span className="ways__name">Почта</span>
+          <span className="ways__val">
+            {account.email || "не указана"}
+            {account.email && account.emailConfirmed === false && <em> · не подтверждена</em>}
+          </span>
+          <button className="ways__btn ways__btn--add" onClick={() => setEmailOpen(true)}>
+            {account.email ? "Сменить" : "Указать"}
+          </button>
+        </div>
       </div>
       {account.email && (
         <button

@@ -5,11 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { demoAccount, useAccount, type LoginVia } from "../RoleProvider";
-import { IconEye, IconGoogle, IconMail, IconTelegram, IconVK, IconYandex } from "../Icons";
+import { IconEye, IconMail } from "../Icons";
 
 /*
-  Формы входа и регистрации, как просил автор:
-  Telegram, ВКонтакте, Google, Яндекс и обычная почта с паролем.
+  Формы входа и регистрации. По решению автора (17.12.2026) — только почта и пароль,
+  у каждого уникальный ник. Входа через соцсети нет.
   В прототипе ничего никуда не отправляется: аккаунт создаётся только в этом браузере.
 */
 
@@ -27,25 +27,6 @@ export function useNext(fallback = "/account/") {
 
 function DemoNote() {
   return null;
-}
-
-export function SocialButtons({ onLogin, verb }: { onLogin: (via: LoginVia) => void; verb: string }) {
-  return (
-    <div className="auth__social">
-      <button type="button" className="sbtn sbtn--tg" onClick={() => onLogin("tg")}>
-        <IconTelegram size={20} /> {verb} через Telegram
-      </button>
-      <button type="button" className="sbtn sbtn--vk" onClick={() => onLogin("vk")}>
-        <IconVK size={22} /> {verb} через ВКонтакте
-      </button>
-      <button type="button" className="sbtn sbtn--google" onClick={() => onLogin("google")}>
-        <IconGoogle size={20} /> {verb} через Google
-      </button>
-      <button type="button" className="sbtn sbtn--ya" onClick={() => onLogin("yandex")}>
-        <IconYandex size={20} /> {verb} через Яндекс
-      </button>
-    </div>
-  );
 }
 
 function Field({
@@ -109,14 +90,6 @@ function Field({
   );
 }
 
-function Divider() {
-  return (
-    <div className="auth__or">
-      <span>или по почте</span>
-    </div>
-  );
-}
-
 export function LoginForm({ onDone, onSwitch }: { onDone?: () => void; onSwitch?: () => void } = {}) {
   const { saveAccount, account } = useAccount();
   const router = useRouter();
@@ -146,8 +119,6 @@ export function LoginForm({ onDone, onSwitch }: { onDone?: () => void; onSwitch?
 
   return (
     <div className="auth">
-      <SocialButtons verb="Войти" onLogin={(via) => done(via)} />
-      <Divider />
       <form onSubmit={submit} noValidate className="auth__form">
         <Field label="Почта" type="email" value={email} onChange={setEmail} error={err.email} autoComplete="email" />
         <Field
@@ -190,16 +161,13 @@ export function RegisterForm({ onDone, onSwitch }: { onDone?: () => void; onSwit
   const [sent, setSent] = useState<string | null>(null);
 
   const go = () => (onDone ? onDone() : router.push(next));
-  const social = (via: LoginVia) => {
-    saveAccount(demoAccount(via));
-    go();
-  };
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const er: typeof err = {};
     const n = name.trim().replace(/\s+/g, " ");
-    if (n.length < 2) er.name = "Как к вам обращаться? Не короче 2 символов";
+    if (n.length < 2 || n.length > 32) er.name = "Ник — от 2 до 32 символов";
+    else if (!/^[\p{L}\p{N}][\p{L}\p{N} ._-]*$/u.test(n)) er.name = "В нике можно буквы, цифры, пробел, точку, дефис и подчёркивание";
     if (!EMAIL.test(email.trim())) er.email = "Проверьте адрес почты";
     if (pass.length < 8) er.pass = "Пароль — не короче 8 символов";
     else if (!/\d/.test(pass) || !/\p{L}/u.test(pass)) er.pass = "Добавьте в пароль и буквы, и цифры";
@@ -245,10 +213,8 @@ export function RegisterForm({ onDone, onSwitch }: { onDone?: () => void; onSwit
         <li>Место, где остановились, сохраняется</li>
         <li>Уведомления о новых главах</li>
       </ul>
-      <SocialButtons verb="Войти" onLogin={social} />
-      <Divider />
       <form onSubmit={submit} noValidate className="auth__form">
-        <Field label="Имя или ник" value={name} onChange={setName} error={err.name} autoComplete="nickname" hint="Его увидят в комментариях" />
+        <Field label="Ник" value={name} onChange={setName} error={err.name} autoComplete="nickname" hint="Его увидят в комментариях. У каждого свой — два одинаковых ника быть не может" />
         <Field label="Почта" type="email" value={email} onChange={setEmail} error={err.email} autoComplete="email" />
         <Field
           label="Пароль"
@@ -323,7 +289,6 @@ export function ResetForm() {
         <Field label="Почта" type="email" value={email} onChange={setEmail} error={err} autoComplete="email" />
         <button className="btn btn--red auth__submit">Прислать ссылку</button>
       </form>
-      <p className="auth__muted">Входили через Telegram или ВКонтакте? Пароль не нужен — просто нажмите эту кнопку на странице входа.</p>
       <p className="auth__switch">
         <Link href="/login/">← Ко входу</Link>
       </p>
