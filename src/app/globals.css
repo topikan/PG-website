@@ -8132,3 +8132,13 @@ html {
 .eps__season:first-child {
   padding-top: 12px;
 }
+
+/* Кнопка «Иконка ПГ»: в приложении, открытом с иконки, не показывается совсем — даже на долю секунды */
+.install-btn.is-wait {
+  visibility: hidden;
+}
+@media (display-mode: standalone) {
+  .install-btn {
+    display: none !important;
+  }
+}

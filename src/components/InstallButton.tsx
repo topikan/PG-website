@@ -34,17 +34,21 @@ function platform() {
 
 export default function InstallButton({ className = "", label = "Иконка ПГ на рабочий стол" }: { className?: string; label?: string }) {
   const [help, setHelp] = useState<string | null>(null);
-  const [installed, setInstalled] = useState(false);
+  // wait — ещё не проверили (кнопка невидима, но место держит, чтобы шапка не прыгала)
+  const [state, setState] = useState<"wait" | "show" | "hide">("wait");
 
   useEffect(() => {
-    // уже открыт как приложение — кнопка не нужна
-    if (window.matchMedia("(display-mode: standalone)").matches) setInstalled(true);
-    const on = () => setInstalled(true);
+    // уже открыт как приложение (с иконки) — кнопка не нужна
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    setState(standalone ? "hide" : "show");
+    const on = () => setState("hide");
     window.addEventListener("appinstalled", on);
     return () => window.removeEventListener("appinstalled", on);
   }, []);
 
-  if (installed) return null;
+  if (state === "hide") return null;
+  const setInstalled = (v: boolean) => v && setState("hide");
 
   const click = async () => {
     if (deferred) {
@@ -59,7 +63,7 @@ export default function InstallButton({ className = "", label = "Иконка П
 
   return (
     <>
-      <button className={className} onClick={click}>
+      <button className={`install-btn ${className} ${state === "wait" ? "is-wait" : ""}`} onClick={click} aria-hidden={state === "wait" || undefined}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="install__mark" src={asset("/brand/pg-mark.svg")} alt="" width={22} height={20} />
         <span>{label}</span>
