@@ -2,6 +2,8 @@ import Link from "next/link";
 import { asset, coverSrc } from "@/lib/asset";
 import type { Work } from "@/data/works";
 import { IconHeadphones, IconPlay, IconText } from "./Icons";
+import { LikeMark } from "./Likes";
+import NewMark from "./NewMark";
 
 const formatIcon = {
   audio: <IconHeadphones size={17} />,
@@ -51,6 +53,8 @@ export default function WorkCard({ work }: { work: Work }) {
       <div className="card__cover">
         <Cover work={work} />
         <AdultMark work={work} />
+        <LikeMark slug={work.slug} />
+        <NewMark slug={work.slug} />
       </div>
       {/* элементы карточки выровнены по строкам общей сетки: заголовки, описания и форматы на одной высоте */}
       <h3 className="card__title">

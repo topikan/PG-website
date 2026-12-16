@@ -7,7 +7,7 @@
 */
 import { useEffect, useState } from "react";
 import { slides as builtInSlides, chName, type Work } from "@/data/works";
-import { banners as builtInAds } from "@/data/banners";
+import { banners as builtInAds, oldAdTexts } from "@/data/banners";
 import { isHydrated } from "./overrides";
 import { cleanPos, parsePos, POS0, type Pos } from "./framing";
 export { cleanPos, parsePos, posStyle, POS0, type Pos } from "./framing";
@@ -25,7 +25,7 @@ export type Slide = {
   auto?: boolean;
 };
 
-export type Ad = { id: string; title: string; text: string; cta: string; href: string; image?: string; pos?: Pos; off?: boolean };
+export type Ad = { id: string; title: string; kicker?: string; text: string; cta: string; href: string; image?: string; pos?: Pos; avatar?: string; off?: boolean };
 
 // coverPos — кадр обложки книги в баннере (для новинок и слайдов без своей картинки)
 export type BannerState = { slides: Slide[]; ads: Ad[]; autoOff: string[]; autoDays: number; coverPos: Record<string, Pos> };
@@ -46,7 +46,7 @@ const DAY = 86400000;
 export function defaultBanners(): BannerState {
   return {
     slides: builtInSlides.map((s) => ({ id: `s-${s.slug}`, kicker: s.kicker, title: s.title, text: s.text || undefined, slug: s.slug })),
-    ads: builtInAds.map((a) => ({ id: a.id, title: a.title, text: a.text, cta: a.cta, href: a.href, off: a.hidden })),
+    ads: builtInAds.map((a) => ({ id: a.id, title: a.title, kicker: a.kicker, text: a.text, cta: a.cta, href: a.href, avatar: a.avatar, off: a.hidden })),
     autoOff: [],
     autoDays: 30,
     coverPos: {},
@@ -72,7 +72,12 @@ export function loadBanners(): BannerState {
         autoOff: Array.isArray(v.autoOff) ? v.autoOff : [],
         autoDays: Math.min(365, Math.max(1, Number(v.autoDays) || 30)),
         slides: v.slides.map((s: Slide) => ({ ...s, image: okImage(s.image), pos: cleanPos(s.pos) })),
-        ads: v.ads.filter((a: Ad) => a.id !== "dev").map((a: Ad) => ({ ...a, image: okImage(a.image), pos: cleanPos(a.pos) })),
+        ads: v.ads.filter((a: Ad) => a.id !== "dev").map((a: Ad) => {
+          const base = builtInAds.find((x) => x.id === a.id);
+          // встроенный баннер, который автор не правил, получает новые тексты; картинка-аватарка — всегда из данных
+          const fresh = base && oldAdTexts[a.id]?.includes(a.text) ? { title: base.title, kicker: base.kicker, text: base.text, href: base.href } : {};
+          return { ...a, ...fresh, avatar: okImage(a.avatar) || base?.avatar, image: okImage(a.image), pos: cleanPos(a.pos) };
+        }),
       };
     }
   } catch {}

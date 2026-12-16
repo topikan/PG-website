@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { loadNews, useNewsVersion, type Post } from "@/lib/news";
 import { load as loadComments } from "@/lib/comments";
 import { useAccount } from "../RoleProvider";
+import { markNewsSeen } from "@/lib/updates";
 import AccessModal from "../auth/AccessModal";
 import Comments, { AuthorAvatar } from "../comments/Comments";
 import AuthorText from "../AuthorText";
@@ -23,6 +24,10 @@ export default function News() {
   const posts = ready ? loadNews() : [];
   const [gate, setGate] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  // зашёл в «Новости» — точка «есть новое» на вкладке пропадает
+  useEffect(() => {
+    if (ready) markNewsSeen();
+  }, [ready, posts.length]);
 
   // переход по ссылке /news/#id — сразу к записи и её комментариям
   useEffect(() => {

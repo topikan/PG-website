@@ -9,6 +9,7 @@ import WorkCard from "./WorkCard";
 import { useAccount } from "./RoleProvider";
 import { applyOrder, getOverrides } from "@/lib/overrides";
 import { IconClose } from "./Icons";
+import { likeCount, myLikes, useLikesVersion } from "@/lib/likes";
 
 /*
   Каталог произведений на главной.
@@ -23,9 +24,10 @@ type F = {
   format: "all" | Format;
   age: "all" | "adult" | "safe";
   series: string; // "all" или название серии
-  sort: "default" | "title";
+  sort: "popular" | "default" | "title";
 };
-const DEFAULT: F = { format: "all", age: "all", series: "all", sort: "default" };
+// по умолчанию — по популярности (лайкам): чем больше лайков, тем ближе к началу (просьба автора)
+const DEFAULT: F = { format: "all", age: "all", series: "all", sort: "popular" };
 
 const OPTIONS = {
   format: [
@@ -40,6 +42,7 @@ const OPTIONS = {
     ["safe", "Без 18+"],
   ],
   sort: [
+    ["popular", "По популярности"],
     ["default", "Сначала новые"],
     ["title", "По названию"],
   ],
@@ -131,6 +134,7 @@ export default function WorksGrid({ title = "Произведения", pageSize
 
   const { adult, ready } = useAccount();
   const ver = useCatalogVersion(ready);
+  const likesVer = useLikesVersion();
   const works = catalog();
   const seriesList = Array.from(new Set(works.map((w) => w.series).filter(Boolean))) as string[];
   const list = useMemo(() => {
@@ -142,10 +146,15 @@ export default function WorksGrid({ title = "Произведения", pageSize
         (f.age === "all" || (f.age === "adult" ? !!w.adult : !w.adult)) &&
         (f.series === "all" || w.series === f.series),
     );
+    if (f.sort === "popular") {
+      // при равных лайках — порядок автора (sort стабильный)
+      const mine = myLikes();
+      out.sort((a, b) => likeCount(b.slug, mine) - likeCount(a.slug, mine));
+    }
     if (f.sort === "title")
       out.sort((a, b) => `${a.title} ${a.part || ""}`.localeCompare(`${b.title} ${b.part || ""}`, "ru"));
     return out;
-  }, [f, adult, ready, ver]);
+  }, [f, adult, ready, ver, likesVer]);
 
   // активные фильтры — чипсами, каждый можно снять крестиком
   const active = (Object.keys(DEFAULT) as (keyof F)[])

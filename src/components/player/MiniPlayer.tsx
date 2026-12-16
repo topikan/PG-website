@@ -113,7 +113,7 @@ export default function MiniPlayer() {
             </Link>
           ) : (
             <Link href="/subscribe/" className="btn btn--red btn--sm">
-              Оформить подписку — 300 ₽
+              Оформить платную подписку — 3$
             </Link>
           )}
         </div>

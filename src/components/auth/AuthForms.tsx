@@ -5,11 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { demoAccount, useAccount, type LoginVia } from "../RoleProvider";
-import { IconEye, IconMail, IconTelegram, IconVK } from "../Icons";
+import { IconEye, IconGoogle, IconMail, IconTelegram, IconVK, IconYandex } from "../Icons";
 
 /*
-  Формы входа и регистрации. Три способа, как просил автор:
-  Telegram, ВКонтакте и обычная почта с паролем.
+  Формы входа и регистрации, как просил автор:
+  Telegram, ВКонтакте, Google, Яндекс и обычная почта с паролем.
   В прототипе ничего никуда не отправляется: аккаунт создаётся только в этом браузере.
 */
 
@@ -37,6 +37,12 @@ export function SocialButtons({ onLogin, verb }: { onLogin: (via: LoginVia) => v
       </button>
       <button type="button" className="sbtn sbtn--vk" onClick={() => onLogin("vk")}>
         <IconVK size={22} /> {verb} через ВКонтакте
+      </button>
+      <button type="button" className="sbtn sbtn--google" onClick={() => onLogin("google")}>
+        <IconGoogle size={20} /> {verb} через Google
+      </button>
+      <button type="button" className="sbtn sbtn--ya" onClick={() => onLogin("yandex")}>
+        <IconYandex size={20} /> {verb} через Яндекс
       </button>
     </div>
   );

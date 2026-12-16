@@ -91,7 +91,7 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
         out.push({
           kind: "gate",
           locked: true,
-          cta: need === "register" ? "Зарегистрироваться бесплатно" : need === "subscribe" ? "Оформить подписку — 300 ₽" : "Заказать бумажную книгу",
+          cta: need === "register" ? "Зарегистрироваться бесплатно" : need === "subscribe" ? "Оформить платную подписку — 3$" : "Заказать бумажную книгу",
           href: need === "register" ? `/register/?next=${back}` : need === "subscribe" ? "/subscribe/" : `/shop/${work.slug}/`,
           text:
             need === "register"

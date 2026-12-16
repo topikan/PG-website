@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Modal from "./Modal";
 import { IconInstall } from "./Icons";
+import { asset } from "@/lib/asset";
 
 /*
   «Ярлык сайта на рабочий стол» (просьба автора). Где браузер умеет ставить сайт сам
@@ -16,6 +17,11 @@ if (typeof window !== "undefined") {
     e.preventDefault();
     deferred = e as PromptEvent;
   });
+  // сервис-воркер: без него Chrome/Яндекс не предлагают установку, и через него придут уведомления о новинках
+  if ("serviceWorker" in navigator && window.isSecureContext) {
+    const base = (process.env.NEXT_PUBLIC_BASE_PATH || "") + "/";
+    navigator.serviceWorker.register(`${base}sw.js`, { scope: base }).catch(() => {});
+  }
 }
 
 function platform() {
@@ -26,7 +32,7 @@ function platform() {
   return "desktop";
 }
 
-export default function InstallButton({ className = "", label = "Ярлык на рабочий стол" }: { className?: string; label?: string }) {
+export default function InstallButton({ className = "", label = "Иконка ПГ на рабочий стол" }: { className?: string; label?: string }) {
   const [help, setHelp] = useState<string | null>(null);
   const [installed, setInstalled] = useState(false);
 
@@ -54,10 +60,13 @@ export default function InstallButton({ className = "", label = "Ярлык на
   return (
     <>
       <button className={className} onClick={click}>
-        <IconInstall size={18} /> {label}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="install__mark" src={asset("/brand/pg-mark.svg")} alt="" width={22} height={20} />
+        <span>{label}</span>
+        <IconInstall size={16} />
       </button>
       {help && (
-        <Modal title="Ярлык сайта" onClose={() => setHelp(null)}>
+        <Modal title="Иконка ПГ на рабочий стол" onClose={() => setHelp(null)}>
           <div className="howto">
             {help === "ios" && (
               <ol>
@@ -85,7 +94,10 @@ export default function InstallButton({ className = "", label = "Ярлык на
                 <li>Или откройте меню браузера → «Установить приложение» / «Сохранить и поделиться» → «Установить».</li>
               </ol>
             )}
-            <p className="howto__note">На экране появится значок «ПГ» — сайт будет открываться как отдельное приложение.</p>
+            <p className="howto__note">
+              На экране появится значок «ПГ» — сайт будет открываться как отдельное приложение, а на значке будет видно, когда на сайте
+              вышло что-то новое.
+            </p>
           </div>
         </Modal>
       )}

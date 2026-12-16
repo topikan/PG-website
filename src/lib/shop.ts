@@ -19,7 +19,8 @@ const EVT = "pg-shop";
 
 // Контакты Алисы — их вписывают в админке (вкладка «Магазин»)
 export type ShopContacts = { name: string; email: string; tg: string; vk: string };
-export const contacts0: ShopContacts = { name: "Алиса", email: "", tg: "", vk: "" };
+// Личные страницы Алисы — прислал автор (16.12.2026)
+export const contacts0: ShopContacts = { name: "Алиса", email: "", tg: "VD_PG", vk: "id200011551492" };
 
 const SLUG = /^[a-z0-9-]{1,60}$/;
 const okImg = (s: unknown) =>
@@ -67,7 +68,8 @@ export function loadContacts(): ShopContacts {
   if (typeof window === "undefined") return contacts0;
   try {
     const v = JSON.parse(localStorage.getItem(CKEY) || "null");
-    if (v && typeof v === "object") return { name: s(v.name, 40) || "Алиса", email: s(v.email, 120), tg: s(v.tg, 64), vk: s(v.vk, 120) };
+    if (v && typeof v === "object")
+      return { name: s(v.name, 40) || "Алиса", email: s(v.email, 120), tg: s(v.tg, 64) || contacts0.tg, vk: s(v.vk, 120) || contacts0.vk };
   } catch {}
   return contacts0;
 }
@@ -92,7 +94,7 @@ export function contactLinks(c: ShopContacts, product: string) {
     tg: tg ? `https://t.me/${tg}` : "",
     tgText: tg ? `@${tg}` : "",
     vk: vk ? `https://vk.me/${vk}` : "",
-    vkText: vk ? `vk.com/${vk}` : "",
+    vkText: vk ? `vk.ru/${vk}` : "",
   };
 }
 

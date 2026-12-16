@@ -1,20 +1,28 @@
 // Рекламные баннеры на главной. Включаются и выключаются в админке. hidden — выключен по умолчанию.
-export type Banner = { id: string; title: string; text: string; cta: string; href: string; hidden?: boolean };
+// avatar — круглая картинка слева (одного размера у всех баннеров); text — строки через \n.
+export type Banner = { id: string; title: string; kicker?: string; text: string; cta: string; href: string; avatar?: string; hidden?: boolean };
 
 export const banners: Banner[] = [
   {
     id: "channel2",
-    title: "Второй канал автора",
-    text: "Лекции, обзоры и закулисье создания аудиофильмов.",
+    kicker: "Второй канал автора",
+    title: "Моя Автономия",
+    text: "Авторский проект, посвященный подготовке к ЧС различных масштабов.\nМного полезных видео, обзоров, практических советов.",
     cta: "Смотреть",
-    href: "https://youtube.com/@pal_gorodensky",
+    href: "", // ссылку на канал пришлёт автор; пока её нет — кнопки нет
   },
   {
     id: "shop",
     title: "Официальный магазин автора",
-    text: "Книги с автографом, значки и магнитики — по предзаказу.",
+    text: "Книги, комиксы, коллекционные и подарочные издания, различный мерч, сувениры",
     cta: "В магазин",
     href: "/shop/",
     hidden: false,
   },
 ];
+
+// Старые тексты встроенных баннеров: если автор их не менял — подменяем на новые
+export const oldAdTexts: Record<string, string[]> = {
+  channel2: ["Лекции, обзоры и закулисье создания аудиофильмов."],
+  shop: ["Книги с автографом, значки и магнитики — по предзаказу."],
+};

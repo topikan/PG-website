@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { nav } from "@/data/nav";
 import { site } from "@/data/site";
-import { IconBoosty, IconTelegram, IconVK, IconYouTube } from "./Icons";
+import { personal } from "@/data/social";
+import { IconTelegram, IconVK } from "./Icons";
 
 // Подвал по макету автора: меню по центру с красными разделителями
 export default function Footer() {
@@ -19,21 +20,16 @@ export default function Footer() {
         </nav>
         <div className="footer__bottom">
           <span>© {new Date().getFullYear()} Паль Городенский</span>
+          {/* личные страницы автора из «Контактов» (просьба автора: пока только Telegram и ВК) */}
           <span className="footer__social">
-            <a href="https://youtube.com/@pal_gorodensky" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
-              <IconYouTube />
-            </a>
-            <a href="https://boosty.to/pal_gorodenskij" target="_blank" rel="noopener noreferrer" aria-label="Boosty">
-              <IconBoosty />
-            </a>
-            <a href="https://vk.com/pal_gorodensky" target="_blank" rel="noopener noreferrer" aria-label="ВКонтакте">
-              <IconVK />
-            </a>
-            <a href="https://t.me/gorodenskij_bot" target="_blank" rel="noopener noreferrer" aria-label="Telegram">
-              <IconTelegram />
-            </a>
+            {personal.map((p) => (
+              <a key={p.id} href={p.href} target="_blank" rel="noopener noreferrer" aria-label={`${p.name} — личная страница`}>
+                {p.id === "telegram" ? <IconTelegram /> : <IconVK />}
+              </a>
+            ))}
           </span>
           <span className="footer__legal">
+            <Link href="/contacts/#donate">Поддержать автора</Link>
             <Link href="/privacy/">Политика конфиденциальности</Link>
             <Link href="/terms/">Пользовательское соглашение</Link>
           </span>

@@ -129,20 +129,24 @@ export default function ShopItemView({ slug }: { slug: string }) {
   );
 }
 
+// «Алиса» → «Алисе» (дательный падеж для кнопки); прочие имена — как вписаны
+const who = (n: string) => (/а$/i.test(n) ? n.replace(/а$/i, "е") : /я$/i.test(n) ? n.replace(/я$/i, "е") : n);
+
 function OrderModal({ p, onClose }: { p: Product; onClose: () => void }) {
   const c = loadContacts();
   const l = contactLinks(c, p.title);
   const [copied, setCopied] = useState(false);
+  // Автор: при «Заказать» — выбор, куда написать Алисе (Telegram или VK). Почта — только если её впишут в админке.
   const ways = [
-    { id: "email", name: "Электронная почта", href: l.email, text: l.emailText, ico: <span className="oway__at">@</span> },
-    { id: "tg", name: "Telegram", href: l.tg, text: l.tgText, ico: <IconTelegram size={22} /> },
-    { id: "vk", name: "ВКонтакте", href: l.vk, text: l.vkText, ico: <IconVK size={22} /> },
+    { id: "tg", name: `Написать ${who(c.name)} в Telegram`, href: l.tg, text: l.tgText, ico: <IconTelegram size={22} /> },
+    { id: "vk", name: `Написать ${who(c.name)} в VK`, href: l.vk, text: l.vkText, ico: <IconVK size={22} /> },
+    ...(l.email ? [{ id: "email", name: `Написать ${who(c.name)} на почту`, href: l.email, text: l.emailText, ico: <span className="oway__at">@</span> }] : []),
   ];
   return (
     <Modal title="Предзаказ" onClose={onClose}>
       <p className="oway__lead">
-        Напишите официальному представителю магазина — <b>{c.name}</b> — удобным способом. Сроки изготовления, способы доставки и оплаты обсуждаются в
-        личной переписке.
+        Напишите официальному представителю магазина — <b>{c.name}</b>. Сроки изготовления, способы доставки и оплаты обсуждаются в личной
+        переписке.
       </p>
       <div className="oway__list">
         {ways.map((w) =>

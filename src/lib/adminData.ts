@@ -26,6 +26,8 @@ export type AdminSettings = {
   card: string;
   yoomoney: string;
   donateBot: string;
+  rubMonth: string; // сколько рублей переводить картой Мир / ЮMoney за месяц
+  rubYear: string; // … и за год
 };
 
 // Полная блокировка: аккаунт не может войти и видит сайт как гость
@@ -99,7 +101,7 @@ function demo(): AdminData {
     bans: [],
     blocked: [],
     log: [],
-    settings: { tgPavel: "", tgWife: "", emailComments: "", card: "", yoomoney: "", donateBot: "" },
+    settings: { tgPavel: "", tgWife: "", emailComments: "", card: "", yoomoney: "", donateBot: "", rubMonth: "", rubYear: "" },
   };
 }
 

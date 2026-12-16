@@ -390,7 +390,7 @@ function AdForm({ a: init, onCancel, onSave }: { a: Ad; onCancel: () => void; on
         e.preventDefault();
         if (!a.title.trim()) return setErr("Напишите заголовок");
         if (a.cta.trim() && !okHref(a.href.trim())) return setErr("Ссылка должна начинаться с https:// или /");
-        onSave({ ...a, title: a.title.trim(), text: a.text.trim(), cta: a.cta.trim(), href: a.href.trim() });
+        onSave({ ...a, title: a.title.trim(), kicker: a.kicker?.trim() || undefined, text: a.text.trim(), cta: a.cta.trim(), href: a.href.trim() });
       }}
     >
       <h3 className="cab__sub-h">{init.title ? "Изменить баннер" : "Новый баннер"}</h3>
@@ -399,9 +399,14 @@ function AdForm({ a: init, onCancel, onSave }: { a: Ad; onCancel: () => void; on
         <input value={a.title} onChange={(e) => setA({ ...a, title: e.target.value })} maxLength={60} />
       </label>
       <label className="field">
-        <span className="field__label">Текст</span>
-        <input value={a.text} onChange={(e) => setA({ ...a, text: e.target.value })} maxLength={160} />
+        <span className="field__label">Надпись над заголовком (по желанию)</span>
+        <input value={a.kicker || ""} onChange={(e) => setA({ ...a, kicker: e.target.value })} maxLength={40} placeholder="Второй канал автора" />
       </label>
+      <label className="field">
+        <span className="field__label">Текст (каждая строка — с новой строки)</span>
+        <textarea value={a.text} onChange={(e) => setA({ ...a, text: e.target.value })} maxLength={300} rows={3} />
+      </label>
+      <ImagePick label="Аватарка слева (круглая)" value={a.avatar?.startsWith("data:") ? a.avatar : undefined} onChange={(avatar) => setA({ ...a, avatar })} w={256} h={256} crop />
       <div className="aed__two">
         <label className="field">
           <span className="field__label">Надпись на кнопке</span>

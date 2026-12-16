@@ -12,7 +12,7 @@ import { isBlocked } from "@/lib/adminData";
   нет аккаунта — гость; подписка не истекла — подписчик; иначе — зарегистрирован.
 */
 
-export type LoginVia = "email" | "tg" | "vk";
+export type LoginVia = "email" | "tg" | "vk" | "google" | "yandex";
 
 export type Account = {
   name: string;
@@ -33,6 +33,7 @@ export type Payment = {
   id: string;
   months: number;
   amount: number;
+  cur?: "RUB" | "USD"; // нет — рубли (старые заявки)
   method: PayMethod;
   sender: string; // как подписан перевод: имя / последние цифры карты / ник
   note?: string;
@@ -116,7 +117,7 @@ const isAccount = (v: unknown): v is Account =>
   !!v &&
   typeof v === "object" &&
   typeof (v as Account).name === "string" &&
-  ["email", "tg", "vk"].includes((v as Account).via) &&
+  ["email", "tg", "vk", "google", "yandex"].includes((v as Account).via) &&
   // фото — только картинка, сделанная самим сайтом
   ((v as Account).avatar === undefined || /^data:image\/(webp|jpeg|png);base64,/.test(String((v as Account).avatar)));
 const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string");
@@ -131,13 +132,17 @@ export function roleOf(a: Account | null): Role {
 
 export function demoAccount(via: LoginVia, extra: Partial<Account> = {}): Account {
   const base: Account = {
-    name: via === "tg" ? "Читатель из Telegram" : via === "vk" ? "Читатель из ВКонтакте" : "Читатель",
+    name:
+      via === "tg" ? "Читатель из Telegram" : via === "vk" ? "Читатель из ВКонтакте" : via === "google" ? "Читатель из Google" : via === "yandex" ? "Читатель из Яндекса" : "Читатель",
     via,
     created: Date.now(),
     hue: Math.floor(Math.random() * 360),
   };
   if (via === "tg") base.tg = "@reader";
   if (via === "vk") base.vk = "vk.com/reader";
+  // Google и Яндекс отдают подтверждённую почту (на сервере — через OAuth)
+  if (via === "google") (base.email = "reader@gmail.com"), (base.emailConfirmed = true);
+  if (via === "yandex") (base.email = "reader@yandex.ru"), (base.emailConfirmed = true);
   return { ...base, ...extra };
 }
 

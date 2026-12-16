@@ -89,7 +89,7 @@ export default function Shop() {
       </nav>
 
       {curSection === "all" && <p className="shop__lead">{allText}</p>}
-      {curSection !== "all" && (
+      {curSection !== "all" && subs.filter((s) => s.section === curSection).length > 1 && (
         <div className="shop__chips">
           {subs
             .filter((s) => s.section === curSection)
@@ -123,7 +123,7 @@ export default function Shop() {
                 const list = products.filter((p) => p.cat === sub.id);
                 return (
                   <div key={sub.id} className="shop__sub" id={`sub-${sub.id}`}>
-                    <h3 className="shop__h3">{sub.title}</h3>
+                    {sub.title !== sec.title && <h3 className="shop__h3">{sub.title}</h3>}
                     <Texts list={sub.text} cls="shop__desc" />
                     {list.length > 0 ? (
                       <div className="shop__grid">

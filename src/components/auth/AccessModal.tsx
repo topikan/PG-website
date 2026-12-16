@@ -5,7 +5,7 @@ import { useState } from "react";
 import Modal from "../Modal";
 import { useAccount } from "../RoleProvider";
 import { LoginForm, RegisterForm } from "./AuthForms";
-import { PRICE, rub } from "@/data/payment";
+import { PRICE_USD, usd } from "@/data/payment";
 
 /*
   Одно окно «Регистрация / Вход / Подписка» — открывается по нажатию на надпись доступа под эпизодом.
@@ -50,7 +50,7 @@ export default function AccessModal({ initial, onClose }: { initial: "register" 
         <div className="asub">
           {justIn && <p className="asub__ok">Вы вошли. Осталось оформить подписку.</p>}
           <div className="asub__price">
-            {rub(PRICE)} <span>в месяц</span>
+            {usd(PRICE_USD)} <span>в месяц</span>
           </div>
           <ul className="auth__perks">
             <li>Все книги, аудиофильмы и видео целиком</li>
@@ -60,7 +60,7 @@ export default function AccessModal({ initial, onClose }: { initial: "register" 
           </ul>
           {account ? (
             <Link href="/subscribe/" className="btn btn--red auth__submit" onClick={onClose}>
-              Оформить подписку
+              Оформить платную подписку
             </Link>
           ) : (
             <>

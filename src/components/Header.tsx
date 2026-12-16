@@ -13,6 +13,7 @@ import InstallButton from "./InstallButton";
 import BackButton from "./BackButton";
 import Avatar from "./account/Avatar";
 import { useAccount } from "./RoleProvider";
+import { useUpdates } from "@/lib/updates";
 
 // числа без пробелов: 14455, 44565444 — как у автора
 const fmt = (n: number) => String(n);
@@ -22,6 +23,12 @@ const fmt = (n: number) => String(n);
 export default function Header() {
   const pathname = usePathname();
   const { ready, account, role } = useAccount();
+  // точка «есть новое» на вкладках: новые книги/главы и новости
+  const upd = useUpdates(ready);
+  const dot = (href: string) =>
+    (href === "/#works" && upd.works.length > 0) || (href === "/news/" && upd.news > 0) ? (
+      <span className="newdot" title="Есть новое" aria-label="Есть новое" />
+    ) : null;
   // ссылка «Админка» видна только тем, кто вошёл в админку
   const [admin, setAdmin] = useState(false);
   useEffect(() => {
@@ -76,6 +83,9 @@ export default function Header() {
           </div>
         </div>
 
+        {/* на телефоне шапка без «Вход/Регистрация» — кнопку иконки ставим отдельно, под счётчиками */}
+        <InstallButton className="top__install top__install--m" label="Иконка ПГ на экран телефона" />
+
         <div className="top__slider">
           <Slider />
         </div>
@@ -118,6 +128,7 @@ export default function Header() {
                 {i > 0 && <span className="navbar__sep" aria-hidden />}
                 <Link href={n.href} className={isActive(n.href) ? "is-active" : ""}>
                   {n.label}
+                  {dot(n.href)}
                 </Link>
               </Fragment>
             ))}
@@ -132,6 +143,7 @@ export default function Header() {
             )}
             <button className="icon-btn navbar__burger" aria-label="Открыть меню" onClick={() => setOpen(true)}>
               <IconMenu size={26} />
+              {upd.total > 0 && <span className="newdot newdot--burger" aria-hidden />}
             </button>
           </div>
         </div>
@@ -154,13 +166,14 @@ export default function Header() {
             {nav.map((n) => (
               <Link key={n.href} href={n.href} className={isActive(n.href) ? "is-active" : ""}>
                 {n.label}
+                {dot(n.href)}
               </Link>
             ))}
           </nav>
           <div className="drawer__actions">
             {role !== "subscriber" && (
               <Link href="/subscribe/" className="btn btn--red">
-                Подписка — 300 ₽/мес
+                Подписка — 3$ в месяц
               </Link>
             )}
             {account ? (

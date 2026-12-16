@@ -11,7 +11,7 @@ import { Cover } from "../WorkCard";
 import Modal from "../Modal";
 import Avatar from "./Avatar";
 import { methodName } from "../sub/Subscribe";
-import { months, PRICE, rub } from "@/data/payment";
+import { money, months, PRICE_TEXT } from "@/data/payment";
 import { useAccount, type Account, type LoginVia } from "../RoleProvider";
 import {
   IconBell,
@@ -354,10 +354,10 @@ function SubBlock({ account, sub }: { account: Account; sub: boolean }) {
         <div className="subcard">
           <div>
             <div className="subcard__state">{expired ? `Закончилась ${date(account.subUntil!)}` : "Подписки нет"}</div>
-            <p>{rub(PRICE)} в месяц — все книги, аудио и видео целиком и звезда подписчика у аватара.</p>
+            <p>{PRICE_TEXT} — все книги, аудио и видео целиком и звезда подписчика у аватара.</p>
           </div>
           <Link href="/subscribe/" className="btn btn--red">
-            {expired ? "Продлить" : "Оформить"}
+            {expired ? "Продлить" : "Оформить платную подписку"}
           </Link>
         </div>
       )}
@@ -370,7 +370,7 @@ function SubBlock({ account, sub }: { account: Account; sub: boolean }) {
           {payments.map((p) => (
             <div key={p.id} className={`pays__row is-${p.status}`}>
               <div className="pays__main">
-                <b>{rub(p.amount)}</b> за {p.months} {months(p.months)} · {methodName(p.method)}
+                <b>{money(p.amount, p.cur)}</b> за {p.months} {months(p.months)} · {methodName(p.method)}
                 <div className="pays__date">{new Date(p.created).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" }).replace(/ г\.$/, "")}</div>
                 {p.status === "rejected" && p.reason && <div className="pays__reason">{p.reason}</div>}
               </div>
@@ -389,6 +389,8 @@ const viaName: Record<LoginVia, string> = {
   tg: "Telegram",
   vk: "ВКонтакте",
   email: "Почта",
+  google: "Google",
+  yandex: "Яндекс",
 };
 
 function ProfileBlock({ account }: { account: Account }) {

@@ -12,7 +12,7 @@ import NewsEditor from "./NewsEditor";
 import { loadNews } from "@/lib/news";
 import { load as loadComments, saveComments, type C } from "@/lib/comments";
 import { ADMINS, loadAdmin, saveAdmin, type AdminData, type AdminId, type APay, type AUser } from "@/lib/adminData";
-import { months, rub } from "@/data/payment";
+import { money, months, rub } from "@/data/payment";
 import { methodName } from "../sub/Subscribe";
 import { useAccount } from "../RoleProvider";
 import Avatar from "../account/Avatar";
@@ -147,7 +147,7 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
   const decide = (p: APay, ok: boolean, reason?: string) => {
     if (p.me) {
       decidePayment(p.id, ok, reason);
-      save(log(data, `${ok ? "Подтвердил(а)" : "Отклонил(а)"} оплату ${rub(p.amount)} от ${p.userName}`));
+      save(log(data, `${ok ? "Подтвердил(а)" : "Отклонил(а)"} оплату ${money(p.amount, p.cur)} от ${p.userName}`));
       return;
     }
     let next: AdminData = {
@@ -159,7 +159,7 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
         ...next,
         users: next.users.map((u) => (u.id === p.userId ? { ...u, subUntil: addMonths(Math.max(Date.now(), u.subUntil || 0), p.months) } : u)),
       };
-    save(log(next, `${ok ? "Подтвердил(а)" : "Отклонил(а)"} оплату ${rub(p.amount)} от ${p.userName}`));
+    save(log(next, `${ok ? "Подтвердил(а)" : "Отклонил(а)"} оплату ${money(p.amount, p.cur)} от ${p.userName}`));
   };
 
   const setSub = (u: AUser, until: number | undefined, text: string) => {
@@ -291,7 +291,11 @@ function Sec({ title, children, right }: { title: string; children: React.ReactN
 function Overview({ users, pays, reported, data, go }: { users: AUser[]; pays: APay[]; reported: number; data: AdminData; go: (t: Tab) => void }) {
   const subs = users.filter((u) => (u.subUntil || 0) > Date.now()).length;
   const pending = pays.filter((p) => p.status === "pending").length;
-  const month = pays.filter((p) => p.status === "ok" && Date.now() - (p.decided || 0) < 30 * DAY).reduce((s, p) => s + p.amount, 0);
+  const recent = pays.filter((p) => p.status === "ok" && Date.now() - (p.decided || 0) < 30 * DAY);
+  // рубли и доллары считаем отдельно
+  const month = [rub(recent.filter((p) => p.cur !== "USD").reduce((s, p) => s + p.amount, 0)), money(recent.filter((p) => p.cur === "USD").reduce((s, p) => s + p.amount, 0), "USD")]
+    .filter((x, i) => i === 0 || x !== "0$")
+    .join(" + ");
   const ending = users.filter((u) => u.subUntil && u.subUntil > Date.now() && u.subUntil - Date.now() < 3 * DAY).length;
   // 1 подписчик, 2 подписчика, 5 подписчиков
   const pl = (n: number, one: string, few: string, many: string) => {
@@ -317,7 +321,7 @@ function Overview({ users, pays, reported, data, go }: { users: AUser[]; pays: A
       </div>
       <Sec title="Сводка">
         <ul className="adm__facts">
-          <li>Подтверждено оплат за 30 дней: <b>{rub(month)}</b></li>
+          <li>Подтверждено оплат за 30 дней: <b>{month}</b></li>
           <li>Подписка заканчивается в ближайшие 3 дня: <b>{ending}</b> — им уже ушло напоминание</li>
           <li>
             Уведомления о новых оплатах:{" "}
@@ -380,7 +384,7 @@ function Payments({ pays, onDecide }: { pays: APay[]; onDecide: (p: APay, ok: bo
             <article key={p.id} className={`apay is-${p.status}`}>
               <div className="apay__main">
                 <div className="apay__sum">
-                  {rub(p.amount)} <span>за {p.months} {months(p.months)}</span>
+                  {money(p.amount, p.cur)} <span>за {p.months} {months(p.months)}</span>
                 </div>
                 <div className="apay__who">
                   {p.userName} {p.me && <em>(вы)</em>}
@@ -527,7 +531,10 @@ function Users({
           const isSub = (u.subUntil || 0) > now;
           const banned = bans.includes(u.id);
           const isBl = blocked.includes(u.id);
-          const paid = pays.filter((p) => p.userId === u.id && p.status === "ok").reduce((s, p) => s + p.amount, 0);
+          const okp = pays.filter((p) => p.userId === u.id && p.status === "ok");
+          const paid = [rub(okp.filter((p) => p.cur !== "USD").reduce((s, p) => s + p.amount, 0)), money(okp.filter((p) => p.cur === "USD").reduce((s, p) => s + p.amount, 0), "USD")]
+            .filter((x, i) => i === 0 || x !== "0$")
+            .join(" + ");
           return (
             <article key={u.id} className={`auser ${isBl ? "is-blocked" : ""}`}>
               <Avatar account={u} sub={isSub || (u.me && myRole === "subscriber")} size={40} />
@@ -537,7 +544,7 @@ function Users({
                 </div>
                 <div className="auser__contacts">{[u.email, u.tg, u.vk].filter(Boolean).join(" · ") || "—"}</div>
                 <div className="auser__meta">
-                  С нами с {d(u.created)} · оплачено {rub(paid)}
+                  С нами с {d(u.created)} · оплачено {paid}
                 </div>
               </div>
               <div className="auser__status">
@@ -677,6 +684,11 @@ function Settings({ data, onSave }: { data: AdminData; onSave: (s: AdminData["se
           {field("card", "Номер карты Мир", "2200 0000 0000 0000")}
           {field("yoomoney", "Кошелёк ЮMoney", "4100 0000 0000 000")}
           {field("donateBot", "Ссылка на донат-бота", "https://t.me/…")}
+        </div>
+        <p className="cab__hint">Цена подписки на сайте — 3$ в месяц и 30$ в год. Сколько рублей переводить картой Мир или на ЮMoney:</p>
+        <div className="aset">
+          {field("rubMonth", "Рублей за месяц", "300")}
+          {field("rubYear", "Рублей за год", "3000")}
         </div>
       </Sec>
       <Sec title="Администраторы">

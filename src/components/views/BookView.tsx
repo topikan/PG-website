@@ -8,6 +8,9 @@ import CoverZoom from "@/components/CoverZoom";
 import Episodes, { StartButtons } from "@/components/book/Episodes";
 import AdultGate from "@/components/AdultGate";
 import FollowButton from "@/components/book/FollowButton";
+import { LikeButton } from "@/components/Likes";
+import { useEffect } from "react";
+import { markWorkSeen } from "@/lib/updates";
 import RichText from "@/components/RichText";
 import Comments from "@/components/comments/Comments";
 import { Placeholder } from "@/components/Blocks";
@@ -19,6 +22,10 @@ export default function BookView({ slug }: { slug: string }) {
   const { ready } = useAccount();
   useCatalogVersion(ready);
   const w = findWork(slug);
+  // открыл книгу — метка «Новое» с неё снимается
+  useEffect(() => {
+    if (ready && w) markWorkSeen(w.slug);
+  }, [ready, w]);
   if (!w || (w.draft && ready && !localStorage.getItem("pg-admin")))
     return <Placeholder title="Произведение не найдено" stage="404" />;
   const sameSeries = w.series ? catalog().filter((x) => x.series === w.series && x.slug !== w.slug) : [];
@@ -75,7 +82,10 @@ export default function BookView({ slug }: { slug: string }) {
           )}
           {w.notice && <p className="book__notice">{w.notice}</p>}
           <StartButtons work={w} />
-          <FollowButton slug={w.slug} />
+          <div className="book__acts">
+            <LikeButton slug={w.slug} />
+            <FollowButton slug={w.slug} />
+          </div>
         </div>
       </div>
 

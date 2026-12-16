@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { methods, months, periods, PRICE, rub, type Method } from "@/data/payment";
+import { isUsd, methods, money, months, plans, PRICE_USD, RUB_DEFAULT, rub, usd, type Method } from "@/data/payment";
 import { adminRequisites } from "@/lib/adminData";
 import { useAccount, type Payment, type PayMethod } from "../RoleProvider";
 import { IconCard, IconCheck, IconCoin, IconCopy, IconTelegram, IconUpload, IconWallet } from "../Icons";
@@ -41,7 +41,7 @@ export default function Subscribe() {
           <div className="subhero__kicker">Подписка</div>
           <h1 className="subhero__title">
             Всё творчество
-            <span>{rub(PRICE)} в месяц</span>
+            <span>{usd(PRICE_USD)} в месяц</span>
           </h1>
           <ul className="subhero__perks">
             <li>Все книги, аудиофильмы и видео целиком — уже вышедшие и новые</li>
@@ -148,7 +148,7 @@ function PendingCard({ p }: { p: Payment }) {
       <div className="pending__body">
         <b>Оплата на проверке</b>
         <p>
-          {rub(p.amount)} за {p.months} {months(p.months)} · {methodName(p.method)} · отправлено{" "}
+          {money(p.amount, p.cur)} за {p.months} {months(p.months)} · {methodName(p.method)} · отправлено{" "}
           {new Date(p.created).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}.
           Обычно проверяем в течение дня — пришлём уведомление.
         </p>
@@ -192,14 +192,22 @@ function Copy({ value, label }: { value: string; label: string }) {
 function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) {
   const { account, addPayment } = useAccount();
   const [n, setN] = useState(1);
+  const plan = plans.find((p) => p.months === n) || plans[0];
   const [m, setM] = useState<Method>(methods[0]);
   const [open, setOpen] = useState(!hasPending);
   const [paid, setPaid] = useState(false);
   const [sent, setSent] = useState(false);
   const formRef = useRef<HTMLDivElement>(null);
-  const amount = PRICE * n;
   const [req, setReq] = useState<ReturnType<typeof adminRequisites>>({});
   useEffect(() => setReq(adminRequisites()), []);
+  // Мир и ЮMoney — в рублях (сумму задаёт автор в админке), Telegram и крипта — в долларах
+  const rubFor = (months: number) => {
+    const v = Math.round(Number(String((months === 12 ? req.rubYear : req.rubMonth) || "").replace(/\s/g, "")));
+    return v > 0 && v < 1_000_000 ? v : RUB_DEFAULT[months];
+  };
+  const cur = isUsd(m.id) ? "USD" : "RUB";
+  const amount = cur === "USD" ? plan.usd : rubFor(n);
+  const sum = money(amount, cur);
   const reqValue = (x: Method) => (x.id === "card" && req.card) || (x.id === "yoomoney" && req.yoomoney) || x.requisite?.value || "";
   const until = addMonths(Math.max(Date.now(), account?.subUntil || 0), n);
 
@@ -235,14 +243,14 @@ function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) 
 
   return (
     <div className="paybox">
-      <h2>{renew ? "Продлить подписку" : "Оформить подписку"}</h2>
+      <h2>{renew ? "Продлить платную подписку" : "Оформить платную подписку"}</h2>
 
       <div className="step">
         <div className="step__num">1</div>
         <div className="step__body">
           <h3>Срок</h3>
           <div className="choice choice--period" role="radiogroup" aria-label="Срок подписки">
-            {periods.map((p) => (
+            {plans.map((p) => (
               <button
                 key={p.months}
                 type="button"
@@ -252,7 +260,8 @@ function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) 
                 onClick={() => setN(p.months)}
               >
                 <span className="choice__title">{p.label}</span>
-                <span className="choice__sub">{rub(PRICE * p.months)}</span>
+                <span className="choice__price">{usd(p.usd)}</span>
+                <span className="choice__sub">или {rub(rubFor(p.months))} картой Мир / ЮMoney</span>
               </button>
             ))}
           </div>
@@ -287,11 +296,11 @@ function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) 
       <div className="step">
         <div className="step__num">3</div>
         <div className="step__body">
-          <h3>Переведите {rub(amount)}</h3>
+          <h3>Переведите {sum}</h3>
           {m.id === "tg" ? (
             <div className="reqs guard-off">
               <p className="reqs__text">
-                Откройте донат-бота автора в Telegram и выберите сумму <b>{rub(amount)}</b>. Затем укажите ниже ник Telegram, с
+                Откройте донат-бота автора в Telegram и отправьте донат на сумму <b>{sum}</b> (или эквивалент в другой валюте). Затем укажите ниже ник Telegram, с
                 которого отправили донат.
               </p>
               {req.donateBot && /^https:\/\/t\.me\//.test(req.donateBot) ? (
@@ -314,7 +323,7 @@ function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) 
                 </div>
                 <div className="req">
                   <span className="req__label">Сумма</span>
-                  <span className="req__value">{rub(amount)}</span>
+                  <span className="req__value">{sum}</span>
                   <Copy value={String(amount)} label="сумма" />
                 </div>
               </div>
@@ -338,7 +347,7 @@ function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) 
             <PaidForm
               method={m.id}
               onSubmit={(data) => {
-                addPayment({ months: n, amount, method: m.id, ...data });
+                addPayment({ months: n, amount, cur, method: m.id, ...data });
                 setSent(true);
                 window.scrollTo({ top: 0, behavior: "smooth" });
               }}
