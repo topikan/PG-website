@@ -17,6 +17,11 @@ import { useUpdates } from "@/lib/updates";
 
 // числа без пробелов: 14455, 44565444 — как у автора
 const fmt = (n: number) => String(n);
+// 1 подписчик, 2 подписчика, 5 подписчиков, 21 подписчик
+const plural = (n: number, one: string, few: string, many: string) => {
+  const a = n % 10, b = n % 100;
+  return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many;
+};
 
 // Шапка по макету автора: сверху большой логотип и баннер новинок,
 // под ними меню по центру. Меню закрепляется при прокрутке (постоянная шапка).
@@ -36,6 +41,14 @@ export default function Header() {
       setAdmin(!!localStorage.getItem("pg-admin"));
     } catch {}
   }, [pathname]);
+  // счётчики в шапке — настоящие, с сервера
+  const [counts, setCounts] = useState(stats);
+  useEffect(() => {
+    fetch(`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/api/stats/`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((v) => v && Number.isFinite(v.registered) && Number.isFinite(v.subscribers) && setCounts({ registered: v.registered, subscribers: v.subscribers }))
+      .catch(() => {});
+  }, []);
   const [open, setOpen] = useState(false);
   const [stuck, setStuck] = useState(false);
   const sentinel = useRef<HTMLDivElement>(null);
@@ -74,11 +87,11 @@ export default function Header() {
           </Link>
           <div className="top__stats">
             <span>
-              <b>{fmt(stats.registered)}</b> зарегистрированных пользователей
+              <b>{fmt(counts.registered)}</b> {plural(counts.registered, "зарегистрированный пользователь", "зарегистрированных пользователя", "зарегистрированных пользователей")}
             </span>
             <span className="top__sep" />
             <span>
-              <b>{fmt(stats.subscribers)}</b> платных подписчиков
+              <b>{fmt(counts.subscribers)}</b> {plural(counts.subscribers, "платный подписчик", "платных подписчика", "платных подписчиков")}
             </span>
           </div>
         </div>
