@@ -1,16 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { chName, type Chapter, type Format, type Work } from "@/data/works";
-import { accessText, canOpen, isSoon, levelOf, needs, type Level } from "@/lib/access";
+import {
+  accessText,
+  canOpen,
+  isSoon,
+  levelOf,
+  needs,
+  type Level,
+} from "@/lib/access";
 import { coverSrc } from "@/lib/asset";
 import RichText from "../RichText";
 import { formatStart, useFormat, workFormats } from "@/lib/format";
 import { asset } from "@/lib/asset";
 import { useRole } from "../RoleProvider";
 import { usePlayer } from "../player/PlayerProvider";
-import { IconHeadphones, IconLock, IconPause, IconPlay, IconText } from "../Icons";
+import {
+  IconHeadphones,
+  IconLock,
+  IconPause,
+  IconPlay,
+  IconText,
+} from "../Icons";
 import AccessModal from "../auth/AccessModal";
 import FormatTabs from "./FormatTabs";
 
@@ -30,7 +43,14 @@ export const trackOf = (w: Work, c: Chapter) => ({
   cover: c.cover || w.cover,
 });
 
-const unitTitle: Record<string, string> = { глава: "Главы", рассказ: "Рассказы", серия: "Серии", эпизод: "Эпизоды", выпуск: "Выпуски" };
+const unitTitle: Record<string, string> = {
+  глава: "Главы",
+  рассказ: "Рассказы",
+  серия: "Серии",
+  эпизод: "Эпизоды",
+  выпуск: "Выпуски",
+  запись: "Записи",
+};
 
 export default function Episodes({ work }: { work: Work }) {
   const { role } = useRole();
@@ -42,12 +62,19 @@ export default function Episodes({ work }: { work: Work }) {
   const [video, setVideo] = useState<string | null>(null);
   const stage = useRef<HTMLDivElement>(null);
   // «Аудио | Видео»: в одном списке и рассказы, и ролики
-  const shown = work.mixed ? list : list.filter((c) => c.formats.includes(format));
-  const fmtOf = (c: Chapter): Format => (c.formats.includes(format) ? format : c.formats[0]);
+  const shown = work.mixed
+    ? list
+    : list.filter((c) => c.formats.includes(format));
+  const fmtOf = (c: Chapter): Format =>
+    c.formats.includes(format) ? format : c.formats[0];
 
   // видео: по умолчанию — первая открытая серия (в смешанном списке — только по нажатию)
-  const firstOpenVideo = shown.find((c) => canOpen(role, work, c, "video") === "full");
-  const current = work.mixed ? shown.find((c) => c.slug === video && fmtOf(c) === "video") : shown.find((c) => c.slug === video) || firstOpenVideo || shown[0];
+  const firstOpenVideo = shown.find(
+    (c) => canOpen(role, work, c, "video") === "full",
+  );
+  const current = work.mixed
+    ? shown.find((c) => c.slug === video && fmtOf(c) === "video")
+    : shown.find((c) => c.slug === video) || firstOpenVideo || shown[0];
 
   const openGate = (c: Chapter) => {
     const n = needs(role, levelOf(work, c, fmtOf(c)));
@@ -64,26 +91,46 @@ export default function Episodes({ work }: { work: Work }) {
       {formats.length > 0 && (
         <div className="eps__versions">
           <span className="eps__versions-label">Версия:</span>
-          <FormatTabs formats={formats} value={format} onChange={setFormat} always labels={work.mixed ? { audio: "Аудио | Видео" } : undefined} />
+          <FormatTabs
+            formats={formats}
+            value={format}
+            onChange={setFormat}
+            always
+            labels={work.mixed ? { audio: "Аудио | Видео" } : undefined}
+          />
         </div>
       )}
 
       {format === "audio" && (
         <p className="eps__note">
-          <IconHeadphones size={18} /> Все мои аудиофильмы рекомендуется слушать в наушниках
+          <IconHeadphones size={18} /> Все мои аудиофильмы рекомендуется слушать
+          в наушниках
         </p>
       )}
 
       {(format === "video" || work.mixed) && current && (
         <div ref={stage}>
-          <VideoStage key={current.slug} work={work} c={current} open={canOpen(role, work, current, "video") === "full"} onGate={() => openGate(current)} />
+          <VideoStage
+            key={current.slug}
+            work={work}
+            c={current}
+            open={canOpen(role, work, current, "video") === "full"}
+            onGate={() => openGate(current)}
+          />
         </div>
       )}
 
-      {shown.length === 0 && <p className="eps__empty">Скоро здесь появятся первые выпуски. Следите за новостями.</p>}
+      {shown.length === 0 && (
+        <p className="eps__empty">
+          Скоро здесь появятся первые выпуски. Следите за новостями.
+        </p>
+      )}
 
       <ol className="eps__list">
-        {shown.map((c) => {
+        {shown.map((c, ci) => {
+          // заголовок сезона — перед первой записью сезона
+          const season =
+            c.season && c.season !== shown[ci - 1]?.season ? c.season : null;
           const f = fmtOf(c);
           const level = levelOf(work, c, f);
           const open = canOpen(role, work, c, f) === "full";
@@ -95,20 +142,35 @@ export default function Episodes({ work }: { work: Work }) {
             ? a0
             : level === "sub"
               ? a0.kind === "open"
-                ? { kind: "soon" as const, text: "Скоро премьера — сразу откроется для платных подписчиков" }
+                ? {
+                    kind: "soon" as const,
+                    text: "Скоро премьера — сразу откроется для платных подписчиков",
+                  }
                 : a0
-              : { kind: "soon" as const, text: accessText("guest", level, f, c.label).text, free: true };
+              : {
+                  kind: "soon" as const,
+                  text: accessText("guest", level, f, c.label).text,
+                  free: true,
+                };
           const tag = c.tagBy?.[f] ?? c.tag;
-          const playingThis = p.track?.workSlug === work.slug && p.track?.chapterSlug === c.slug;
+          const playingThis =
+            p.track?.workSlug === work.slug && p.track?.chapterSlug === c.slug;
           const isPlaying = playingThis && p.playing;
           const isVideoNow = f === "video" && current?.slug === c.slug;
           // превью ролика: у серий со своей картинкой и у видео в смешанном списке
-          const thumb = f === "video" && (c.cover || work.mixed) ? c.cover || work.cover : undefined;
+          const thumb =
+            f === "video" && (c.cover || work.mixed)
+              ? c.cover || work.cover
+              : undefined;
 
           const icon = !open ? (
             <IconLock size={16} />
           ) : f === "audio" ? (
-            isPlaying ? <IconPause size={16} /> : <IconPlay size={16} />
+            isPlaying ? (
+              <IconPause size={16} />
+            ) : (
+              <IconPlay size={16} />
+            )
           ) : f === "text" ? (
             <IconText size={16} />
           ) : (
@@ -117,7 +179,11 @@ export default function Episodes({ work }: { work: Work }) {
 
           const head = (
             <>
-              <span className={`eps__icon ${isPlaying || isVideoNow ? "is-on" : ""}`}>{icon}</span>
+              <span
+                className={`eps__icon ${isPlaying || isVideoNow ? "is-on" : ""}`}
+              >
+                {icon}
+              </span>
               {thumb && (
                 <span className="eps__thumb" aria-hidden>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -128,8 +194,11 @@ export default function Episodes({ work }: { work: Work }) {
                 </span>
               )}
               <span className="eps__name">
-                {c.label && <span className="eps__label">{c.label}.</span>} {c.title}
-                {thumb && work.mixed && <span className="eps__kind">видео</span>}
+                {c.label && <span className="eps__label">{c.label}.</span>}{" "}
+                {c.title}
+                {thumb && work.mixed && (
+                  <span className="eps__kind">видео</span>
+                )}
                 {tag && <span className="eps__tag">{tag}</span>}
               </span>
               {c.duration && <span className="eps__dur">{c.duration}</span>}
@@ -140,7 +209,10 @@ export default function Episodes({ work }: { work: Work }) {
           let main: React.ReactNode;
           if (open && f === "text")
             main = (
-              <Link href={`/book/${work.slug}/read/?ch=${c.slug}`} className="eps__main">
+              <Link
+                href={`/book/${work.slug}/read/?ch=${c.slug}`}
+                className="eps__main"
+              >
                 {head}
               </Link>
             );
@@ -148,11 +220,21 @@ export default function Episodes({ work }: { work: Work }) {
             main = (
               <button
                 className="eps__main"
-                aria-label={f === "audio" ? (isPlaying ? `Пауза: ${c.title}` : `Слушать: ${c.title}`) : `Смотреть: ${c.title}`}
+                aria-label={
+                  f === "audio"
+                    ? isPlaying
+                      ? `Пауза: ${c.title}`
+                      : `Слушать: ${c.title}`
+                    : `Смотреть: ${c.title}`
+                }
                 onClick={() => {
-                  if (f === "audio") return isPlaying ? p.toggle() : p.play(trackOf(work, c));
+                  if (f === "audio")
+                    return isPlaying ? p.toggle() : p.play(trackOf(work, c));
                   setVideo(c.slug);
-                  stage.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  stage.current?.scrollIntoView({
+                    behavior: "smooth",
+                    block: "center",
+                  });
                 }}
               >
                 {head}
@@ -164,7 +246,8 @@ export default function Episodes({ work }: { work: Work }) {
                 {head}
               </Link>
             );
-          else if (a.kind === "soon") main = <div className="eps__main">{head}</div>;
+          else if (a.kind === "soon")
+            main = <div className="eps__main">{head}</div>;
           else
             main = (
               <button className="eps__main" onClick={() => openGate(c)}>
@@ -174,7 +257,11 @@ export default function Episodes({ work }: { work: Work }) {
 
           const label =
             a.kind === "soon" ? (
-              <span className={`acc ${"free" in a ? "acc--register" : "acc--subscribe"}`}>{a.text}</span>
+              <span
+                className={`acc ${"free" in a ? "acc--register" : "acc--subscribe"}`}
+              >
+                {a.text}
+              </span>
             ) : a.kind === "open" ? (
               <span className="acc acc--open">{a.text}</span>
             ) : a.kind === "paper" ? (
@@ -182,31 +269,43 @@ export default function Episodes({ work }: { work: Work }) {
                 {a.text}
               </Link>
             ) : (
-              <button className={`acc acc--${a.kind}`} onClick={() => openGate(c)}>
+              <button
+                className={`acc acc--${a.kind}`}
+                onClick={() => openGate(c)}
+              >
                 {a.text}
               </button>
             );
 
           return (
-            <li key={c.slug} className={`eps__item ${open ? "" : "is-locked"} ${isPlaying || isVideoNow ? "is-current" : ""}`}>
-              {main}
-              {c.info && (
-                <p className="eps__info">
-                  {c.info.split("\n").map((line, k) => (
-                    <span key={k} className="eps__info-line">
-                      <RichText text={line} />
-                    </span>
-                  ))}
-                </p>
-              )}
-              {label}
-              {!open && c.note && <span className="eps__notex">{c.note}</span>}
-            </li>
+            <Fragment key={c.slug}>
+              {season && <li className="eps__season">{season}</li>}
+              <li
+                className={`eps__item ${open ? "" : "is-locked"} ${isPlaying || isVideoNow ? "is-current" : ""}`}
+              >
+                {main}
+                {c.info && (
+                  <p className="eps__info">
+                    {c.info.split("\n").map((line, k) => (
+                      <span key={k} className="eps__info-line">
+                        <RichText text={line} />
+                      </span>
+                    ))}
+                  </p>
+                )}
+                {label}
+                {!open && c.note && (
+                  <span className="eps__notex">{c.note}</span>
+                )}
+              </li>
+            </Fragment>
           );
         })}
       </ol>
 
-      {format === "audio" && work.soundtrack?.length ? <Soundtrack work={work} /> : null}
+      {format === "audio" && work.soundtrack?.length ? (
+        <Soundtrack work={work} />
+      ) : null}
 
       {modal && <AccessModal initial={modal} onClose={() => setModal(null)} />}
     </section>
@@ -220,12 +319,17 @@ function Soundtrack({ work }: { work: Work }) {
   return (
     <div className="ost">
       <h3 className="ost__title">Официальный саундтрек</h3>
-      {work.soundtrackIntro && <p className="ost__intro">{work.soundtrackIntro}</p>}
+      {work.soundtrackIntro && (
+        <p className="ost__intro">{work.soundtrackIntro}</p>
+      )}
       <ol className="eps__list">
         {tracks.map((t, i) => {
           const num = String(i + 1).padStart(2, "0");
           const slug = `ost-${num}`;
-          const on = p.track?.workSlug === work.slug && p.track?.chapterSlug === slug && p.playing;
+          const on =
+            p.track?.workSlug === work.slug &&
+            p.track?.chapterSlug === slug &&
+            p.playing;
           return (
             <li key={slug} className={`eps__item ${on ? "is-current" : ""}`}>
               <button
@@ -234,10 +338,19 @@ function Soundtrack({ work }: { work: Work }) {
                 onClick={() =>
                   on
                     ? p.toggle()
-                    : p.play({ workSlug: work.slug, chapterSlug: slug, title: `${num}. ${t.title}`, subtitle: `Саундтрек «${work.title}» · ${t.author}`, level: "guest", cover: work.cover })
+                    : p.play({
+                        workSlug: work.slug,
+                        chapterSlug: slug,
+                        title: `${num}. ${t.title}`,
+                        subtitle: `Саундтрек «${work.title}» · ${t.author}`,
+                        level: "guest",
+                        cover: work.cover,
+                      })
                 }
               >
-                <span className={`eps__icon ${on ? "is-on" : ""}`}>{on ? <IconPause size={16} /> : <IconPlay size={16} />}</span>
+                <span className={`eps__icon ${on ? "is-on" : ""}`}>
+                  {on ? <IconPause size={16} /> : <IconPlay size={16} />}
+                </span>
                 <span className="eps__name">
                   <span className="eps__label">{num}.</span> {t.title}
                   <span className="ost__author">Автор: {t.author}</span>
@@ -253,7 +366,17 @@ function Soundtrack({ work }: { work: Work }) {
 }
 
 // Видео выбранной серии — прямо на странице произведения
-function VideoStage({ work, c, open, onGate }: { work: Work; c: Chapter; open: boolean; onGate: () => void }) {
+function VideoStage({
+  work,
+  c,
+  open,
+  onGate,
+}: {
+  work: Work;
+  c: Chapter;
+  open: boolean;
+  onGate: () => void;
+}) {
   const v = useRef<HTMLVideoElement>(null);
   const player = usePlayer();
   const { role } = useRole();
@@ -269,9 +392,7 @@ function VideoStage({ work, c, open, onGate }: { work: Work; c: Chapter; open: b
   const a = accessText(role, levelOf(work, c, "video"), "video", c.label);
   return (
     <div className="vstage">
-      <div className="vstage__title">
-        {chName(c)}
-      </div>
+      <div className="vstage__title">{chName(c)}</div>
       {open ? (
         <div className="video">
           <video
@@ -290,7 +411,13 @@ function VideoStage({ work, c, open, onGate }: { work: Work; c: Chapter; open: b
         <button
           className="video video--locked"
           onClick={onGate}
-          style={c.cover ? { backgroundImage: `linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,.55)), url(${coverSrc(c.cover, 1200)})` } : undefined}
+          style={
+            c.cover
+              ? {
+                  backgroundImage: `linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,.55)), url(${coverSrc(c.cover, 1200)})`,
+                }
+              : undefined
+          }
         >
           <IconLock size={34} />
           <span>{a.text}</span>
@@ -313,12 +440,21 @@ export function StartButtons({ work }: { work: Work }) {
     try {
       const last = localStorage.getItem(`pg-last:${work.slug}`);
       setLastAudio(chapters.some((c) => c.slug === last) ? last : null);
-      const saved = JSON.parse(localStorage.getItem(`pg-book:${work.slug}`) || "null");
-      setReadStarted(!!saved && typeof saved.i === "number" && chapters.some((c) => c.slug === saved.ch));
+      const saved = JSON.parse(
+        localStorage.getItem(`pg-book:${work.slug}`) || "null",
+      );
+      setReadStarted(
+        !!saved &&
+          typeof saved.i === "number" &&
+          chapters.some((c) => c.slug === saved.ch),
+      );
     } catch {}
   }, [work.slug, p.track, chapters]);
 
-  const openIn = (f: Format) => chapters.filter((c) => c.formats.includes(f) && canOpen(role, work, c, f) === "full");
+  const openIn = (f: Format) =>
+    chapters.filter(
+      (c) => c.formats.includes(f) && canOpen(role, work, c, f) === "full",
+    );
   const buttons = formats
     .map((f) => ({ f, first: openIn(f)[0] }))
     .filter((x) => x.first);
@@ -332,16 +468,41 @@ export function StartButtons({ work }: { work: Work }) {
           const last = openIn("audio").find((c) => c.slug === lastAudio);
           const target = last || first;
           return (
-            <button key={f} className={cls} onClick={() => (playingHere ? p.toggle() : p.play(trackOf(work, target)))}>
-              {playingHere && p.playing ? <IconPause size={18} /> : <IconHeadphones size={18} />}
-              {playingHere ? (p.playing ? "Пауза" : "Продолжить слушать") : last ? "Продолжить слушать" : formatStart.audio}
+            <button
+              key={f}
+              className={cls}
+              onClick={() =>
+                playingHere ? p.toggle() : p.play(trackOf(work, target))
+              }
+            >
+              {playingHere && p.playing ? (
+                <IconPause size={18} />
+              ) : (
+                <IconHeadphones size={18} />
+              )}
+              {playingHere
+                ? p.playing
+                  ? "Пауза"
+                  : "Продолжить слушать"
+                : last
+                  ? "Продолжить слушать"
+                  : formatStart.audio}
             </button>
           );
         }
         if (f === "text")
           return (
-            <Link key={f} href={readStarted ? `/book/${work.slug}/read/` : `/book/${work.slug}/read/?ch=${first.slug}`} className={cls}>
-              <IconText size={18} /> {readStarted ? "Продолжить чтение" : formatStart.text}
+            <Link
+              key={f}
+              href={
+                readStarted
+                  ? `/book/${work.slug}/read/`
+                  : `/book/${work.slug}/read/?ch=${first.slug}`
+              }
+              className={cls}
+            >
+              <IconText size={18} />{" "}
+              {readStarted ? "Продолжить чтение" : formatStart.text}
             </Link>
           );
         return (
@@ -349,8 +510,12 @@ export function StartButtons({ work }: { work: Work }) {
             key={f}
             className={cls}
             onClick={() => {
-              window.dispatchEvent(new CustomEvent("pg-format", { detail: "video" }));
-              document.querySelector(".eps")?.scrollIntoView({ behavior: "smooth", block: "start" });
+              window.dispatchEvent(
+                new CustomEvent("pg-format", { detail: "video" }),
+              );
+              document
+                .querySelector(".eps")
+                ?.scrollIntoView({ behavior: "smooth", block: "start" });
             }}
           >
             <IconPlay size={16} /> {formatStart.video}

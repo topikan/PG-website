@@ -15,7 +15,7 @@ import RichText from "@/components/RichText";
 import Comments from "@/components/comments/Comments";
 import { Placeholder } from "@/components/Blocks";
 
-const unitShort: Record<string, string> = { глава: "гл.", рассказ: "расск.", серия: "сер.", эпизод: "эпиз." };
+const unitShort: Record<string, string> = { глава: "гл.", рассказ: "расск.", серия: "сер.", эпизод: "эпиз.", запись: "зап." };
 
 // Страница произведения. Данные — из каталога, который автор правит в админке.
 export default function BookView({ slug }: { slug: string }) {

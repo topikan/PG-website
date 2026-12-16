@@ -8117,3 +8117,18 @@ html {
     margin: 0 auto 14px;
   }
 }
+
+/* заголовок сезона в списке записей («Мой Путь») */
+.eps__season {
+  list-style: none;
+  padding: 18px 18px 8px;
+  font-family: var(--font-head);
+  font-size: 20px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--red-hi);
+  border-bottom: 1px solid #2a2a2a;
+}
+.eps__season:first-child {
+  padding-top: 12px;
+}

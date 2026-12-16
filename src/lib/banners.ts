@@ -96,7 +96,7 @@ export function saveBanners(b: BannerState) {
   window.dispatchEvent(new Event(EVT));
 }
 
-const newWord: Record<string, string> = { глава: "Новая глава", рассказ: "Новый рассказ", эпизод: "Новый эпизод", серия: "Новая серия" };
+const newWord: Record<string, string> = { глава: "Новая глава", рассказ: "Новый рассказ", эпизод: "Новый эпизод", серия: "Новая серия", запись: "Новая запись" };
 
 // Автоматические слайды: всё, что добавлено за последние N дней, — новые сверху
 export function autoSlides(works: Work[], b: BannerState): Slide[] {
