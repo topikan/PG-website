@@ -95,7 +95,6 @@ export default function ShopItemView({ slug }: { slug: string }) {
           <h1 className="book__title">{p.title}</h1>
           <div className="pitem__row">
             <span className="pitem__price">{priceText(p.price)}</span>
-            <span className="pcard__stock is-preorder pitem__stock">Предзаказ</span>
           </div>
           <div className="pitem__text">
             {p.text.split(/\n+/).map((t, i) => (
@@ -143,7 +142,7 @@ function OrderModal({ p, onClose }: { p: Product; onClose: () => void }) {
     ...(l.email ? [{ id: "email", name: `Написать ${who(c.name)} на почту`, href: l.email, text: l.emailText, ico: <span className="oway__at">@</span> }] : []),
   ];
   return (
-    <Modal title="Предзаказ" onClose={onClose}>
+    <Modal title="Заказ" onClose={onClose}>
       <p className="oway__lead">
         Напишите официальному представителю магазина — <b>{c.name}</b>. Сроки изготовления, способы доставки и оплаты обсуждаются в личной
         переписке.

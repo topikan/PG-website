@@ -83,13 +83,13 @@ export function saveContacts(c: ShopContacts) {
 
 // Ссылки для связи — собираются только из проверенных частей (почта, ник, адрес ВК)
 export function contactLinks(c: ShopContacts, product: string) {
-  const msg = `Здравствуйте, ${c.name}! Хочу оформить предзаказ: ${product}.`;
+  const msg = `Здравствуйте, ${c.name}! Хочу заказать: ${product}.`;
   const email = /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(c.email) ? c.email : "";
   const tg = c.tg.replace(/^@|^(https?:\/\/)?t\.me\//i, "").match(/^[a-z0-9_]{4,32}$/i)?.[0] || "";
   const vk = c.vk.replace(/^(https?:\/\/)?(m\.)?vk\.(com|ru)\//i, "").replace(/^@/, "").match(/^[a-z0-9_.]{2,64}$/i)?.[0] || "";
   return {
     msg,
-    email: email ? `mailto:${email}?subject=${encodeURIComponent(`Предзаказ: ${product}`)}&body=${encodeURIComponent(msg)}` : "",
+    email: email ? `mailto:${email}?subject=${encodeURIComponent(`Заказ: ${product}`)}&body=${encodeURIComponent(msg)}` : "",
     emailText: email,
     tg: tg ? `https://t.me/${tg}` : "",
     tgText: tg ? `@${tg}` : "",

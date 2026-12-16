@@ -25,7 +25,6 @@ export function ProductCard({ p }: { p: Product }) {
     <Link href={`/shop/${p.slug}/`} className="pcard">
       <span className="pcard__pic">
         <ProductPic p={p} />
-        <span className="pcard__stock is-preorder">Предзаказ</span>
       </span>
       <span className="pcard__title">{p.title}</span>
       <span className="pcard__price">{priceText(p.price)}</span>
