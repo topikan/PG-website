@@ -9,7 +9,8 @@ export const banners: Banner[] = [
     title: "Моя Автономия",
     text: "Авторский проект, посвященный подготовке к ЧС различных масштабов.\nМного полезных видео, обзоров, практических советов.",
     cta: "Смотреть",
-    href: "", // ссылку на канал пришлёт автор; пока её нет — кнопки нет
+    href: "https://www.youtube.com/@My_Autonomy",
+    avatar: "/brand/ad-avtonomiya.webp",
   },
   {
     id: "shop",

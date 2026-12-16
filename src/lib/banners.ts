@@ -76,6 +76,8 @@ export function loadBanners(): BannerState {
           const base = builtInAds.find((x) => x.id === a.id);
           // встроенный баннер, который автор не правил, получает новые тексты; картинка-аватарка — всегда из данных
           const fresh = base && oldAdTexts[a.id]?.includes(a.text) ? { title: base.title, kicker: base.kicker, text: base.text, href: base.href } : {};
+          // ссылка встроенного баннера появилась позже — подставляем, если в настройках она пустая
+          if (base?.href && !a.href) a = { ...a, href: base.href };
           return { ...a, ...fresh, avatar: okImage(a.avatar) || base?.avatar, image: okImage(a.image), pos: cleanPos(a.pos) };
         }),
       };
