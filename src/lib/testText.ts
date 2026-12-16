@@ -13,7 +13,7 @@ const sentences = [
 export function testParagraphs(seed: string, count = 46): string[] {
   let h = 0;
   for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const rnd = () => ((h = (h * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+  const rnd = () => (h = (h * 1664525 + 1013904223) >>> 0) / 2 ** 32;
   const out: string[] = [];
   for (let i = 0; i < count; i++) {
     if (i > 0 && i % 15 === 0) {
@@ -21,12 +21,15 @@ export function testParagraphs(seed: string, count = 46): string[] {
       continue;
     }
     if (i % 7 === 3) {
-      out.push("— Это тестовая реплика в диалоге, — сказал он. — Проверяем, как выглядит прямая речь.");
+      out.push(
+        "— Это тестовая реплика в диалоге, — сказал он. — Проверяем, как выглядит прямая речь.",
+      );
       continue;
     }
     const n = 2 + Math.floor(rnd() * 5);
     const p: string[] = [];
-    for (let k = 0; k < n; k++) p.push(sentences[Math.floor(rnd() * sentences.length)]);
+    for (let k = 0; k < n; k++)
+      p.push(sentences[Math.floor(rnd() * sentences.length)]);
     out.push(p.join(" "));
   }
   return out;

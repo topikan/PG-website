@@ -1,8 +1,7 @@
 name: Deploy to GitHub Pages
 
+# Сайт переехал на свой сервер (gorodensky.net). Прототип на GitHub Pages больше не обновляется.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

@@ -6,8 +6,16 @@
 */
 import { useEffect, useState } from "react";
 import { isHydrated } from "./overrides";
+import { isUploaded, storeGet, storePut } from "./store";
 
-export type Post = { id: string; title: string; text: string; image?: string; created: number; demo?: boolean };
+export type Post = {
+  id: string;
+  title: string;
+  text: string;
+  image?: string;
+  created: number;
+  demo?: boolean;
+};
 
 const KEY = "pg-news";
 const EVT = "pg-news";
@@ -34,28 +42,33 @@ function demo(): Post[] {
 }
 
 const isPosts = (v: unknown): v is Post[] =>
-  Array.isArray(v) && v.every((p) => p && typeof p.id === "string" && typeof p.title === "string" && typeof p.text === "string");
+  Array.isArray(v) &&
+  v.every(
+    (p) =>
+      p &&
+      typeof p.id === "string" &&
+      typeof p.title === "string" &&
+      typeof p.text === "string",
+  );
 
 export function loadNews(): Post[] {
   if (typeof window === "undefined" || !isHydrated()) return [];
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) || "null");
+    const v = storeGet<Post[]>("news");
     if (isPosts(v))
       return v
-        .map((p) => ({ ...p, image: typeof p.image === "string" && p.image.startsWith("data:image/") ? p.image : undefined }))
+        .map((p) => ({
+          ...p,
+          created: Number(p.created) || 0,
+          image: isUploaded(p.image) ? p.image : undefined,
+        }))
         .sort((a, b) => b.created - a.created);
   } catch {}
-  return demo();
+  return [];
 }
 
 export function saveNews(list: Post[]) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(list));
-  } catch (e) {
-    alert("Не хватает места в браузере для сохранения. Уменьшите картинку.");
-    throw e;
-  }
-  window.dispatchEvent(new Event(EVT));
+  void storePut("news", list);
 }
 
 export function useNewsVersion() {

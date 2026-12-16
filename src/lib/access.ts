@@ -21,7 +21,11 @@ export const roleLabel: Record<Role, string> = {
 export type Level = "guest" | "user" | "sub" | "paper";
 
 const rank: Record<Role, number> = { guest: 0, user: 1, subscriber: 2 };
-const need: Record<Exclude<Level, "paper">, number> = { guest: 0, user: 1, sub: 2 };
+const need: Record<Exclude<Level, "paper">, number> = {
+  guest: 0,
+  user: 1,
+  sub: 2,
+};
 
 export function levelOf(work: Work, c: Chapter, format: Format): Level {
   // сначала — то, что автор поменял в админке
@@ -40,9 +44,15 @@ export function isOpen(role: Role, level: Level): boolean {
 }
 
 // ещё не вышла (во всех версиях или только в этой)
-export const isSoon = (c: Chapter, format: Format) => !!c.soon || !!c.soonIn?.includes(format);
+export const isSoon = (c: Chapter, format: Format) =>
+  !!c.soon || !!c.soonIn?.includes(format);
 
-export function canOpen(role: Role, work: Work, c: Chapter, format: Format): "full" | "locked" {
+export function canOpen(
+  role: Role,
+  work: Work,
+  c: Chapter,
+  format: Format,
+): "full" | "locked" {
   if (isSoon(c, format)) return "locked"; // ещё не вышла — закрыта для всех
   return isOpen(role, levelOf(work, c, format)) ? "full" : "locked";
 }
@@ -53,7 +63,10 @@ export function audioLimit(role: Role, work: Work, c: Chapter): number {
 }
 
 // Чего не хватает, чтобы открыть
-export function needs(role: Role, level: Level): "register" | "subscribe" | "paper" | null {
+export function needs(
+  role: Role,
+  level: Level,
+): "register" | "subscribe" | "paper" | null {
   if (isOpen(role, level)) return null;
   if (level === "paper") return "paper";
   if (role === "guest" && level === "user") return "register";
@@ -71,9 +84,20 @@ export function accessText(
   void label;
   if (!n) {
     // по просьбе автора — везде одинаково, без «открыт / открыта»
-    return { kind: "open", text: `Открыто для ${format === "audio" ? "прослушивания" : format === "text" ? "чтения" : "просмотра"}` };
+    return {
+      kind: "open",
+      text: `Открыто для ${format === "audio" ? "прослушивания" : format === "text" ? "чтения" : "просмотра"}`,
+    };
   }
-  if (n === "register") return { kind: n, text: "Откроется после бесплатной регистрации на сайте" };
-  if (n === "subscribe") return { kind: n, text: "Откроется после оформления платной ежемесячной подписки" };
-  return { kind: n, text: "Можно ознакомиться только в бумажной версии сборника" };
+  if (n === "register")
+    return { kind: n, text: "Откроется после бесплатной регистрации на сайте" };
+  if (n === "subscribe")
+    return {
+      kind: n,
+      text: "Откроется после оформления платной ежемесячной подписки",
+    };
+  return {
+    kind: n,
+    text: "Можно ознакомиться только в бумажной версии сборника",
+  };
 }

@@ -9,15 +9,19 @@
 import { useEffect, useState } from "react";
 import { works as builtIn, type Chapter, type Work } from "@/data/works";
 import { isHydrated } from "./overrides";
+import { isUploaded, storeGet, storePut } from "./store";
 
-const KEY = "pg-catalog";
 const EVT = "pg-catalog";
 
 function read(): Work[] | null {
-  try {
-    const v = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (Array.isArray(v) && v.every((w) => w && typeof w.slug === "string" && typeof w.title === "string")) return v;
-  } catch {}
+  const v = storeGet<Work[]>("catalog");
+  if (
+    Array.isArray(v) &&
+    v.every(
+      (w) => w && typeof w.slug === "string" && typeof w.title === "string",
+    )
+  )
+    return v;
   return null;
 }
 
@@ -35,27 +39,19 @@ export function catalog(): Work[] {
 export function findWork(slug: string): Work | undefined {
   return allWorks().find((w) => w.slug === slug);
 }
-export const findChapter = (w: Work, slug: string): Chapter | undefined => w.chapters?.find((c) => c.slug === slug);
+export const findChapter = (w: Work, slug: string): Chapter | undefined =>
+  w.chapters?.find((c) => c.slug === slug);
 
 export function saveCatalog(list: Work[]) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(list));
-  } catch (e) {
-    // обложки и тексты большие — браузер может не вместить; на сервере такого не будет
-    alert("Не хватает места в браузере для сохранения. Уменьшите обложку или текст главы.");
-    throw e;
-  }
-  window.dispatchEvent(new Event(EVT));
+  return storePut("catalog", list);
 }
 
 export function resetCatalog() {
-  try {
-    localStorage.removeItem(KEY);
-  } catch {}
-  window.dispatchEvent(new Event(EVT));
+  return storePut("catalog", null);
 }
 
-export const isCustomCatalog = () => typeof window !== "undefined" && !!localStorage.getItem(KEY);
+export const isCustomCatalog = () =>
+  typeof window !== "undefined" && storeGet("catalog") !== null;
 
 // хук: перерисовать компонент, когда каталог поменяли
 export function useCatalogVersion(ready: boolean) {
@@ -73,4 +69,4 @@ export function useCatalogVersion(ready: boolean) {
 }
 
 // обложка: встроенная (/covers/имя → -600.webp / -1200.webp) или загруженная в админке (картинка целиком)
-export const isDataCover = (c?: string) => !!c && c.startsWith("data:image/");
+export const isDataCover = (c?: string) => isUploaded(c);

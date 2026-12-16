@@ -22,7 +22,9 @@ const EVT = "pg-seen";
 // всё вышедшее в книге: сама книга, каждая глава и каждая её версия (текст / аудио / видео)
 function workKeys(w: Work): string[] {
   const out = [`w:${w.slug}`];
-  for (const c of w.chapters || []) for (const f of c.formats) if (!isSoon(c, f)) out.push(`c:${w.slug}/${c.slug}/${f}`);
+  for (const c of w.chapters || [])
+    for (const f of c.formats)
+      if (!isSoon(c, f)) out.push(`c:${w.slug}/${c.slug}/${f}`);
   return out;
 }
 
@@ -31,20 +33,27 @@ type Seen = { keys: string[] };
 function read(): Seen | null {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (v && Array.isArray(v.keys)) return { keys: v.keys.filter((k: unknown) => typeof k === "string") };
+    if (v && Array.isArray(v.keys))
+      return { keys: v.keys.filter((k: unknown) => typeof k === "string") };
   } catch {}
   return null;
 }
 function write(s: Seen) {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ keys: Array.from(new Set(s.keys)).slice(-5000) }));
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({ keys: Array.from(new Set(s.keys)).slice(-5000) }),
+    );
   } catch {}
   window.dispatchEvent(new Event(EVT));
 }
 
 function current() {
   const works = catalog().filter((w) => !w.draft);
-  return { works: works.map((w) => ({ slug: w.slug, keys: workKeys(w) })), news: loadNews().map((p) => `n:${p.id}`) };
+  return {
+    works: works.map((w) => ({ slug: w.slug, keys: workKeys(w) })),
+    news: loadNews().map((p) => `n:${p.id}`),
+  };
 }
 
 export type Updates = { works: string[]; news: number; total: number };
@@ -61,7 +70,9 @@ export function getUpdates(): Updates {
     return none;
   }
   const s = new Set(seen.keys);
-  const works = now.works.filter((w) => w.keys.some((k) => !s.has(k))).map((w) => w.slug);
+  const works = now.works
+    .filter((w) => w.keys.some((k) => !s.has(k)))
+    .map((w) => w.slug);
   const news = now.news.filter((k) => !s.has(k)).length;
   return { works, news, total: works.length + news };
 }
@@ -94,7 +105,10 @@ export function useUpdates(ready: boolean): Updates {
   }, [ready]);
   // число новинок на значке установленного приложения
   useEffect(() => {
-    const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+    const nav = navigator as Navigator & {
+      setAppBadge?: (n?: number) => Promise<void>;
+      clearAppBadge?: () => Promise<void>;
+    };
     try {
       if (u.total > 0) nav.setAppBadge?.(u.total)?.catch(() => {});
       else nav.clearAppBadge?.()?.catch(() => {});

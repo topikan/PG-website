@@ -1,3 +1,4 @@
+import { storeGet, storePut } from "./store";
 import type { Payment, PayMethod } from "@/components/RoleProvider";
 
 /*
@@ -17,7 +18,13 @@ export type AUser = {
   me?: boolean; // аккаунт из этого браузера
 };
 
-export type APay = Payment & { userId: string; userName: string; code: string; me?: boolean; decidedBy?: string };
+export type APay = Payment & {
+  userId: string;
+  userName: string;
+  code: string;
+  me?: boolean;
+  decidedBy?: string;
+};
 
 export type AdminSettings = {
   tgPavel: string;
@@ -71,10 +78,23 @@ function demo(): AdminData {
     tg: tg || undefined,
     vk: vk || undefined,
     created: now - (i * 3 + 1) * DAY,
-    subUntil: [0, 2, 4, 6].includes(i) ? now + (20 - i * 4) * DAY : i === 8 ? now - 5 * DAY : undefined,
+    subUntil: [0, 2, 4, 6].includes(i)
+      ? now + (20 - i * 4) * DAY
+      : i === 8
+        ? now - 5 * DAY
+        : undefined,
     hue: (i * 47) % 360,
   }));
-  const pay = (i: number, u: number, months: number, method: PayMethod, sender: string, ago: number, status: APay["status"], reason?: string): APay => ({
+  const pay = (
+    i: number,
+    u: number,
+    months: number,
+    method: PayMethod,
+    sender: string,
+    ago: number,
+    status: APay["status"],
+    reason?: string,
+  ): APay => ({
     id: `p${i}`,
     userId: users[u].id,
     userName: users[u].name,
@@ -93,27 +113,62 @@ function demo(): AdminData {
     users,
     payments: [
       pay(1, 4, 1, "card", "Светлана Н., карта *4417", 40 * 60000, "pending"),
-      pay(2, 5, 3, "yoomoney", "Игорь, кошелёк 4100 1173 2290 0175", 3 * 3600000, "pending"),
+      pay(
+        2,
+        5,
+        3,
+        "yoomoney",
+        "Игорь, кошелёк 4100 1173 2290 0175",
+        3 * 3600000,
+        "pending",
+      ),
       pay(3, 9, 1, "tg", "@ksu", 20 * 3600000, "pending"),
       pay(4, 0, 1, "card", "Андрей К., карта *0981", 2 * DAY, "ok"),
-      pay(5, 7, 1, "card", "Елена, карта *5532", 4 * DAY, "rejected", "Перевод не найден. Проверьте сумму и реквизиты."),
+      pay(
+        5,
+        7,
+        1,
+        "card",
+        "Елена, карта *5532",
+        4 * DAY,
+        "rejected",
+        "Перевод не найден. Проверьте сумму и реквизиты.",
+      ),
     ],
     bans: [],
     blocked: [],
     log: [],
-    settings: { tgPavel: "", tgWife: "", emailComments: "", card: "", yoomoney: "", donateBot: "", rubMonth: "", rubYear: "" },
+    settings: {
+      tgPavel: "",
+      tgWife: "",
+      emailComments: "",
+      card: "",
+      yoomoney: "",
+      donateBot: "",
+      rubMonth: "",
+      rubYear: "",
+    },
   };
 }
 
 export function loadAdmin(): AdminData {
+  const pub = adminRequisites();
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || "null");
     if (v && Array.isArray(v.users) && Array.isArray(v.payments)) {
       const d = demo();
-      return { ...d, ...v, settings: { ...d.settings, ...(v.settings || {}) }, bans: Array.isArray(v.bans) ? v.bans : [], blocked: Array.isArray(v.blocked) ? v.blocked : [], log: Array.isArray(v.log) ? v.log : [] };
+      return {
+        ...d,
+        ...v,
+        settings: { ...d.settings, ...(v.settings || {}), ...pub },
+        bans: Array.isArray(v.bans) ? v.bans : [],
+        blocked: Array.isArray(v.blocked) ? v.blocked : [],
+        log: Array.isArray(v.log) ? v.log : [],
+      };
     }
   } catch {}
-  return demo();
+  const d0 = demo();
+  return { ...d0, settings: { ...d0.settings, ...pub } };
 }
 
 export function saveAdmin(d: AdminData) {
@@ -124,24 +179,41 @@ export function saveAdmin(d: AdminData) {
 }
 
 // Заблокирован ли аккаунт (по номеру аккаунта или почте) — для входа и для роли на сайте
-export function isBlocked(a: { created: number; email?: string } | null): boolean {
+export function isBlocked(
+  a: { created: number; email?: string } | null,
+): boolean {
   if (!a || typeof window === "undefined") return false;
   try {
     const d = JSON.parse(localStorage.getItem(KEY) || "null");
     const list: Blocked[] = Array.isArray(d?.blocked) ? d.blocked : [];
     const email = a.email?.trim().toLowerCase();
-    return list.some((b) => b && (b.id === `u${a.created}` || (!!email && b.email?.toLowerCase() === email)));
+    return list.some(
+      (b) =>
+        b &&
+        (b.id === `u${a.created}` ||
+          (!!email && b.email?.toLowerCase() === email)),
+    );
   } catch {
     return false;
   }
 }
 
-// Реквизиты, которые автор ввёл в админке (в прототипе — только в этом браузере)
+// Реквизиты и цены в рублях, которые автор ввёл в админке (хранятся на сервере, видны всем)
 export function adminRequisites(): Partial<AdminSettings> {
   if (typeof window === "undefined") return {};
-  try {
-    return JSON.parse(localStorage.getItem(KEY) || "{}")?.settings || {};
-  } catch {
-    return {};
-  }
+  return storeGet<Partial<AdminSettings>>("settings") || {};
+}
+
+export const PUBLIC_SETTINGS = [
+  "card",
+  "yoomoney",
+  "donateBot",
+  "rubMonth",
+  "rubYear",
+] as const;
+export function savePublicSettings(s: AdminSettings) {
+  return storePut(
+    "settings",
+    Object.fromEntries(PUBLIC_SETTINGS.map((k) => [k, s[k] || ""])),
+  );
 }

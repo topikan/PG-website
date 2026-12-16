@@ -11,7 +11,8 @@ export function parsePos(css?: string): Pos | undefined {
 
 export function cleanPos(p?: Partial<Pos>): Pos | undefined {
   if (!p || typeof p !== "object") return undefined;
-  const n = (v: unknown, lo: number, hi: number, d: number) => (typeof v === "number" && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
+  const n = (v: unknown, lo: number, hi: number, d: number) =>
+    typeof v === "number" && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
   return { x: n(p.x, 0, 100, 50), y: n(p.y, 0, 100, 50), z: n(p.z, 1, 3, 1) };
 }
 
@@ -24,4 +25,3 @@ export function posStyle(p?: Pos): CSSProperties | undefined {
     ["--z" as string]: String(p.z),
   } as CSSProperties;
 }
-

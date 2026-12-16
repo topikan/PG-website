@@ -1,0 +1,16 @@
+#!/bin/bash
+# Первая установка на сервер (один раз). Запускать от root.
+set -euo pipefail
+id pgsite >/dev/null 2>&1 || useradd --system --home-dir /opt/pg-site --create-home --shell /usr/sbin/nologin pgsite
+install -d -o pgsite -g pgsite -m 700 /var/lib/pg-site
+install -d -o pgsite -g pgsite -m 755 /srv/pg-media /srv/pg-media/img
+install -d -m 700 /var/backups/pg-site
+cd /opt/pg-site/app
+install -m 644 deploy/pg-site.service /etc/systemd/system/pg-site.service
+install -m 644 deploy/pg-backup.service /etc/systemd/system/pg-backup.service
+install -m 644 deploy/pg-backup.timer /etc/systemd/system/pg-backup.timer
+systemctl daemon-reload
+systemctl enable pg-site pg-backup.timer
+systemctl start pg-backup.timer
+bash deploy/deploy.sh
+bash deploy/caddy.sh

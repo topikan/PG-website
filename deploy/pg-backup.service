@@ -1,0 +1,7 @@
+[Unit]
+Description=Копия базы сайта
+
+[Service]
+Type=oneshot
+Environment=PG_DATA_DIR=/var/lib/pg-site PG_BACKUP_DIR=/var/backups/pg-site NODE_OPTIONS=--no-warnings
+ExecStart=/usr/bin/node /opt/pg-site/app/scripts/backup.mjs

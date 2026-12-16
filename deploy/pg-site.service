@@ -1,0 +1,30 @@
+[Unit]
+Description=Сайт Паля Городенского (Next.js)
+After=network.target
+
+[Service]
+User=pgsite
+Group=pgsite
+WorkingDirectory=/opt/pg-site/app/.next/standalone
+Environment=NODE_ENV=production PORT=3000 HOSTNAME=127.0.0.1 NODE_OPTIONS=--no-warnings NEXT_TELEMETRY_DISABLED=1
+Environment=PG_DATA_DIR=/var/lib/pg-site PG_MEDIA_DIR=/srv/pg-media/img
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=3
+UMask=0022
+# изоляция: сайт может писать только в базу и папку картинок
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/pg-site /srv/pg-media
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryMax=1200M
+
+[Install]
+WantedBy=multi-user.target
