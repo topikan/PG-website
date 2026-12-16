@@ -15,7 +15,7 @@ export const donate = { href: "https://t.me/PG_donate_bot", handle: "@PG_donate_
   Личные контакты автора (прислал 16.12.2026). Основной — почта на домене сайта:
   адрес впишем, когда заведём ящик (пока пусто — блок почты не показывается).
 */
-export const contactEmail = "";
+export const contactEmail = "mail@gorodensky.net";
 export const personal = [
   { id: "telegram", name: "Telegram", handle: "@PGcreatorworlds", href: "https://t.me/PGcreatorworlds" },
   { id: "vk", name: "ВКонтакте", handle: "vk.ru/pal_gorodenskij", href: "https://vk.ru/pal_gorodenskij" },
