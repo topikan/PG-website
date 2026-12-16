@@ -29,7 +29,27 @@ function platform() {
   if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "ios";
   if (/Android/.test(ua)) return "android";
   if (/Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|YaBrowser/.test(ua)) return "mac-safari";
+  if (/Firefox\//.test(ua)) return "firefox";
   return "desktop";
+}
+
+// адрес страницы приложений в браузере: там можно вернуть ярлык удалённой иконки
+function appsPage() {
+  const ua = navigator.userAgent;
+  if (/Edg\//.test(ua)) return "edge://apps";
+  if (/YaBrowser/.test(ua)) return "browser://apps";
+  return "chrome://apps";
+}
+
+// установлена ли уже иконка (браузер не предлагает установку второй раз, даже если ярлык удалили)
+async function alreadyInstalled(): Promise<boolean> {
+  try {
+    const nav = navigator as Navigator & { getInstalledRelatedApps?: () => Promise<unknown[]> };
+    const list = nav.getInstalledRelatedApps ? await nav.getInstalledRelatedApps() : [];
+    return list.length > 0;
+  } catch {
+    return false;
+  }
 }
 
 export default function InstallButton({ className = "", label = "Иконка ПГ на рабочий стол" }: { className?: string; label?: string }) {
@@ -64,7 +84,10 @@ export default function InstallButton({ className = "", label = "Иконка П
       if (r.outcome === "accepted") setInstalled(true);
       return;
     }
-    setHelp(platform());
+    const pl = platform();
+    // на ПК окна установки нет — значит, иконка уже установлена (ярлык могли удалить) или браузер не умеет
+    if (pl === "desktop") return setHelp((await alreadyInstalled()) ? "installed" : "desktop");
+    setHelp(pl);
   };
 
   return (
@@ -98,11 +121,32 @@ export default function InstallButton({ className = "", label = "Иконка П
                 <li>В меню Safari выберите «Файл» → «Добавить в Dock».</li>
               </ol>
             )}
-            {help === "desktop" && (
-              <ol>
-                <li>В Chrome, Edge или Яндекс Браузере нажмите значок установки справа в адресной строке.</li>
-                <li>Или откройте меню браузера → «Установить приложение» / «Сохранить и поделиться» → «Установить».</li>
-              </ol>
+            {(help === "installed" || help === "desktop") && (
+              <>
+                <p className="howto__lead">
+                  {help === "installed"
+                    ? "Иконка ПГ уже установлена на этом компьютере. Если ярлык удалили с рабочего стола, браузер считает, что приложение осталось, и второй раз установку не предлагает. Вернуть ярлык:"
+                    : "Если иконку ПГ уже ставили на этом компьютере и потом удалили ярлык с рабочего стола, браузер считает, что приложение осталось, и второй раз установку не предлагает. Вернуть ярлык:"}
+                </p>
+                <ol>
+                  <li>
+                    Скопируйте в адресную строку <span className="howto__key guard-off">{appsPage()}</span> и нажмите Enter.
+                  </li>
+                  <li>Нажмите правой кнопкой мыши на значок «ПГ» → «Создать ярлыки» → отметьте «Рабочий стол».</li>
+                </ol>
+                {help === "desktop" && (
+                  <p className="howto__lead">
+                    Если иконку здесь ещё не ставили — нажмите значок установки справа в адресной строке браузера или откройте меню браузера → «Установить
+                    приложение».
+                  </p>
+                )}
+              </>
+            )}
+            {help === "firefox" && (
+              <p className="howto__lead">
+                Firefox на компьютере не умеет ставить сайты значком на рабочий стол. Откройте сайт в Chrome, Edge или Яндекс Браузере и нажмите
+                кнопку ещё раз.
+              </p>
             )}
             <p className="howto__note">
               На экране появится значок «ПГ» — сайт будет открываться как отдельное приложение, а на значке будет видно, когда на сайте
