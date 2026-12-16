@@ -383,13 +383,13 @@ function Payments({ pays, onDecide }: { pays: APay[]; onDecide: (p: APay, ok: bo
                   {rub(p.amount)} <span>за {p.months} {months(p.months)}</span>
                 </div>
                 <div className="apay__who">
-                  {p.userName} {p.me && <em>(вы)</em>} · код <b>{p.code}</b>
+                  {p.userName} {p.me && <em>(вы)</em>}
                 </div>
                 <dl className="apay__dl">
                   <dt>Способ</dt>
                   <dd>{methodName(p.method)}</dd>
-                  <dt>Отправитель</dt>
-                  <dd>{p.sender}</dd>
+                  <dt>Оплачено с</dt>
+                  <dd className="apay__from">{p.sender}</dd>
                   {p.note && (
                     <>
                       <dt>Комментарий</dt>

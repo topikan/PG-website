@@ -9,7 +9,7 @@ import { IconCard, IconCheck, IconCoin, IconCopy, IconTelegram, IconUpload, Icon
 
 /*
   Страница подписки. Оплата — обычным переводом автору:
-  1) срок, 2) способ, 3) реквизиты и код для комментария, 4) «Я оплатил» — заявка уходит на проверку.
+  1) срок, 2) способ, 3) реквизиты, 4) «Я оплатил» — заявка уходит на проверку.
   Подписку включает автор (или его супруга) в админке, после того как увидит перевод.
 */
 
@@ -96,12 +96,12 @@ export default function Subscribe() {
             <p>Переводы проверяются вручную, обычно в течение дня. Как только оплата найдётся — подписка включится, а вам придёт уведомление.</p>
           </details>
           <details className="subfaq__item">
-            <summary>Зачем код в комментарии к переводу?</summary>
-            <p>По нему автор сразу понимает, чей это перевод, и включает подписку именно вашему аккаунту.</p>
+            <summary>Как автор поймёт, что перевод мой?</summary>
+            <p>В форме «Я оплатил» вы указываете, с чего платили: имя и последние 4 цифры карты или номер кошелька ЮMoney. Автор сверяет их с переводом и включает подписку именно вашему аккаунту. Полный номер карты не нужен и никогда не запрашивается.</p>
           </details>
           <details className="subfaq__item">
-            <summary>Забыл указать код или ошибся суммой</summary>
-            <p>Ничего страшного: в форме «Я оплатил» укажите имя отправителя и приложите снимок чека — этого достаточно.</p>
+            <summary>Ошибся суммой или не помню, с какой карты платил</summary>
+            <p>Ничего страшного: приложите в форме «Я оплатил» снимок чека — по нему перевод найдут.</p>
           </details>
         </div>
       </section>
@@ -190,7 +190,7 @@ function Copy({ value, label }: { value: string; label: string }) {
 }
 
 function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) {
-  const { account, payCode, addPayment } = useAccount();
+  const { account, addPayment } = useAccount();
   const [n, setN] = useState(1);
   const [m, setM] = useState<Method>(methods[0]);
   const [open, setOpen] = useState(!hasPending);
@@ -291,8 +291,8 @@ function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) 
           {m.id === "tg" ? (
             <div className="reqs guard-off">
               <p className="reqs__text">
-                Откройте донат-бота автора в Telegram и выберите сумму <b>{rub(amount)}</b>. В сообщении к донату укажите
-                код ниже.
+                Откройте донат-бота автора в Telegram и выберите сумму <b>{rub(amount)}</b>. Затем укажите ниже ник Telegram, с
+                которого отправили донат.
               </p>
               {req.donateBot && /^https:\/\/t\.me\//.test(req.donateBot) ? (
                 <a href={req.donateBot} target="_blank" rel="noopener noreferrer" className="sbtn sbtn--tg reqs__tg">
@@ -320,13 +320,8 @@ function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) 
               </div>
             )
           )}
-          <div className="req req--code">
-            <span className="req__label">Комментарий к переводу — ваш код</span>
-            <span className="req__value">{payCode}</span>
-            <Copy value={payCode} label="код для комментария" />
-          </div>
           <p className="step__hint">
-            Код помогает найти ваш перевод. Если банк не даёт написать комментарий — не страшно, просто приложите чек.
+            Запомните, с какой карты или кошелька платите — на следующем шаге укажете его, и автор сверит перевод.
           </p>
         </div>
       </div>
@@ -387,12 +382,17 @@ function PaidForm({
   onSubmit: (d: { sender: string; note?: string; receipt?: string }) => void;
 }) {
   const [sender, setSender] = useState("");
+  const [name, setName] = useState("");
   const [note, setNote] = useState("");
   const [receipt, setReceipt] = useState<string>();
-  const [err, setErr] = useState<{ sender?: string; file?: string }>({});
+  const [err, setErr] = useState<{ sender?: string; name?: string; file?: string }>({});
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
-  const senderLabel = method === "tg" ? "Ваш ник в Telegram" : "Имя отправителя или последние 4 цифры карты";
+  // По просьбе автора — вместо кода: реквизиты, с которых платили. Для карты — только последние 4 цифры:
+  // полный номер карты хранить на сайте нельзя (утечка = кража денег), а в банке у получателя и так видны имя и 4 последние цифры
+  const senderLabel =
+    method === "tg" ? "Ваш ник в Telegram" : method === "yoomoney" ? "Номер кошелька ЮMoney, с которого платили" : "Последние 4 цифры карты, с которой платили";
+  const digits = sender.replace(/\D/g, "");
 
   const pick = async (f?: File) => {
     if (!f) return;
@@ -416,16 +416,47 @@ function PaidForm({
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        const s = sender.trim();
-        if (s.length < 2) return setErr({ sender: "Напишите, как подписан перевод — так его быстрее найдут" });
-        onSubmit({ sender: s.slice(0, 80), note: note.trim().slice(0, 300) || undefined, receipt });
+        const n = name.trim().slice(0, 60);
+        let s = sender.trim();
+        if (method === "card") {
+          if (digits.length !== 4) return setErr({ sender: "Нужны ровно 4 последние цифры карты" });
+          if (n.length < 2) return setErr({ name: "Как вас зовут в банке — так перевод найдут быстрее" });
+          s = `${n}, карта *${digits}`;
+        } else if (method === "yoomoney") {
+          if (digits.length < 11 || digits.length > 20) return setErr({ sender: "Номер кошелька ЮMoney — от 11 до 20 цифр" });
+          s = `${n ? `${n}, ` : ""}кошелёк ${digits.replace(/(\d{4})(?=\d)/g, "$1 ")}`;
+        } else if (s.length < 2) return setErr({ sender: "Напишите ник, с которого платили" });
+        onSubmit({ sender: s.slice(0, 100), note: note.trim().slice(0, 300) || undefined, receipt });
       }}
     >
+      {method !== "tg" && (
+        <div className={`field ${err.name ? "has-error" : ""}`}>
+          <label htmlFor="pf-name">Имя отправителя, как в банке{method === "yoomoney" ? " (по желанию)" : ""}</label>
+          <div className="field__box">
+            <input id="pf-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="name" aria-invalid={!!err.name} />
+          </div>
+          {err.name && (
+            <div className="field__err" role="alert">
+              {err.name}
+            </div>
+          )}
+        </div>
+      )}
       <div className={`field ${err.sender ? "has-error" : ""}`}>
         <label htmlFor="pf-sender">{senderLabel}</label>
         <div className="field__box">
-          <input id="pf-sender" value={sender} onChange={(e) => setSender(e.target.value)} maxLength={80} aria-invalid={!!err.sender} />
+          <input
+            id="pf-sender"
+            value={sender}
+            onChange={(e) => setSender(method === "tg" ? e.target.value : e.target.value.replace(/[^\d ]/g, ""))}
+            maxLength={method === "card" ? 4 : method === "yoomoney" ? 24 : 80}
+            inputMode={method === "tg" ? "text" : "numeric"}
+            placeholder={method === "card" ? "1234" : method === "yoomoney" ? "4100 1234 5678 9012" : "@ник"}
+            autoComplete="off"
+            aria-invalid={!!err.sender}
+          />
         </div>
+        {method === "card" && <div className="field__hint">Полный номер карты не нужен и никогда не запрашивается — автору хватает имени и 4 последних цифр.</div>}
         {err.sender && (
           <div className="field__err" role="alert">
             {err.sender}
