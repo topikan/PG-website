@@ -297,3 +297,10 @@ export const IconBag = ({ size, className }: P) => (
     <path d="M9 8V6a3 3 0 0 1 6 0v2" />
   </svg>
 );
+
+export const IconZoom = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <circle cx="11" cy="11" r="6" />
+    <path d="m20 20-4.5-4.5M11 8v6M8 11h6" />
+  </svg>
+);

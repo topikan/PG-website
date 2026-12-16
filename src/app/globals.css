@@ -7571,3 +7571,195 @@ a.oway:hover {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* место под полосу прокрутки всегда занято — страница не сдвигается вбок, когда текст становится длиннее экрана */
+html {
+  scrollbar-gutter: stable;
+}
+/* FAQ: плавное раскрытие без скачков */
+.faq__item.is-open {
+  border-color: #3a3a3a;
+  box-shadow: inset 3px 0 0 var(--red);
+}
+.faq__q {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 15px 18px;
+  text-align: left;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 500;
+  color: inherit;
+  cursor: pointer;
+}
+.faq__q::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-top: -4px;
+  border-right: 2px solid var(--red-hi);
+  border-bottom: 2px solid var(--red-hi);
+  transform: rotate(45deg);
+  transition: transform 0.25s, margin 0.25s;
+}
+.faq__item.is-open .faq__q::after {
+  margin-top: 4px;
+  transform: rotate(-135deg);
+}
+.faq__wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.3s ease;
+}
+.faq__item.is-open .faq__wrap {
+  grid-template-rows: 1fr;
+}
+.faq__inner {
+  min-height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  transition: visibility 0.3s;
+}
+.faq__item.is-open .faq__inner {
+  visibility: visible;
+}
+@media (prefers-reduced-motion: reduce) {
+  .faq__wrap,
+  .faq__q::after {
+    transition: none;
+  }
+}
+.faq__head .btn { min-width: 150px; }
+
+/* ===== Фото товара: на весь экран ===== */
+.pitem__open {
+  position: absolute;
+  inset: 0;
+  display: block;
+  padding: 0;
+  cursor: zoom-in;
+}
+.pitem__zoom {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.65);
+  font-size: 12px;
+  color: #fff;
+  opacity: 0.85;
+  transition: opacity 0.2s;
+}
+.pitem__open:hover .pitem__zoom {
+  opacity: 1;
+}
+.pitem__nav,
+.pitem__count {
+  z-index: 2;
+}
+.lbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.97);
+  animation: lboxIn 0.2s ease;
+}
+@keyframes lboxIn {
+  from {
+    opacity: 0;
+  }
+}
+.lbox__stage {
+  width: min(96vw, 1600px);
+  height: min(86vh, 1000px);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  touch-action: pan-y;
+}
+.lbox__stage.is-zoom {
+  touch-action: none;
+}
+.lbox__stage img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  cursor: zoom-in;
+  transition: transform 0.25s ease;
+}
+.lbox__stage.is-zoom img {
+  transform: scale(2.2);
+  cursor: zoom-out;
+}
+.lbox__close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 2;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+.lbox__nav {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  transform: translateY(-50%);
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+.lbox__close:hover,
+.lbox__nav:hover {
+  background: var(--red);
+}
+.lbox__nav.is-prev {
+  left: 14px;
+}
+.lbox__nav.is-next {
+  right: 14px;
+}
+.lbox__count {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #ddd;
+  font-size: 14px;
+}
+.lbox__hint {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #999;
+  font-size: 13px;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .lbox__nav {
+    width: 42px;
+    height: 42px;
+    top: auto;
+    bottom: 50px;
+    transform: none;
+  }
+}

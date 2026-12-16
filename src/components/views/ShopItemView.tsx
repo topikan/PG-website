@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useCallback, useState } from "react";
 import { useAccount } from "@/components/RoleProvider";
 import { findWork, useCatalogVersion } from "@/lib/catalog";
-import { contactLinks, findProduct, loadContacts, priceText, useShopVersion, type Product } from "@/lib/shop";
+import { contactLinks, findProduct, goodsSrc, loadContacts, priceText, useShopVersion, type Product } from "@/lib/shop";
 import { sectionOf, subOf } from "@/data/shop";
 import { ProductPic } from "@/components/shop/Shop";
 import { Placeholder } from "@/components/Blocks";
 import Modal from "@/components/Modal";
-import { IconChevron, IconTelegram, IconVK } from "@/components/Icons";
+import { IconChevron, IconTelegram, IconVK, IconZoom } from "@/components/Icons";
+import Lightbox from "@/components/shop/Lightbox";
 
 // Страница товара: фото, описание, цена и кнопка «Заказать» → способы связи с Алисой
 export default function ShopItemView({ slug }: { slug: string }) {
@@ -18,6 +19,7 @@ export default function ShopItemView({ slug }: { slug: string }) {
   useShopVersion();
   const [img, setImg] = useState(0);
   const [order, setOrder] = useState(false);
+  const [view, setView] = useState<number | null>(null);
   const close = useCallback(() => setOrder(false), []);
   if (!ready)
     return (
@@ -54,7 +56,16 @@ export default function ShopItemView({ slug }: { slug: string }) {
       <div className="pitem">
         <div className="pitem__gallery">
           <div className="pitem__main">
-            <ProductPic p={p} i={cur} big />
+            {n > 0 ? (
+              <button className="pitem__open" onClick={() => setView(cur)} aria-label="Открыть фото на весь экран">
+                <ProductPic p={p} i={cur} big />
+                <span className="pitem__zoom" aria-hidden>
+                  <IconZoom size={18} /> Открыть фото
+                </span>
+              </button>
+            ) : (
+              <ProductPic p={p} i={cur} big />
+            )}
             {n > 1 && (
               <>
                 <button className="pitem__nav is-prev" aria-label="Предыдущее фото" onClick={() => setImg((cur - 1 + n) % n)}>
@@ -113,6 +124,7 @@ export default function ShopItemView({ slug }: { slug: string }) {
         </section>
       )}
       {order && <OrderModal p={p} onClose={close} />}
+      {view !== null && <Lightbox srcs={p.images.map((x) => goodsSrc(x, true))} start={view} onClose={() => setView(null)} />}
     </div>
   );
 }

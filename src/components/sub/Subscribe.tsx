@@ -154,7 +154,7 @@ function PendingCard({ p }: { p: Payment }) {
         </p>
       </div>
       <div className="pending__demo">
-        <span>Прототип, вместо админки:</span>
+        <span>Быстрая проверка:</span>
         <button className="btn btn--outline btn--sm" onClick={() => decidePayment(p.id, true)}>
           Подтвердить
         </button>
@@ -328,7 +328,6 @@ function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) 
           <p className="step__hint">
             Код помогает найти ваш перевод. Если банк не даёт написать комментарий — не страшно, просто приложите чек.
           </p>
-          {!req.card && !req.yoomoney && <p className="reqs__demo">Прототип: реквизиты ненастоящие, настоящие будут только на сайте автора.</p>}
         </div>
       </div>
 

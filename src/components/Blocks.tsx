@@ -21,7 +21,7 @@ export function AdBanner({
 }) {
   if (hidden) return null;
   const external = /^https?:\/\//.test(href);
-  const safe = external || href.startsWith("/") ? href : "/";
+  const safe = external || (href.startsWith("/") && !href.startsWith("//")) ? href : "/";
   return (
     <aside className={`ad block ${image ? "ad--img" : ""}`} aria-label="Реклама">
       {image && (

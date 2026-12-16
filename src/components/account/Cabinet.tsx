@@ -219,7 +219,7 @@ function ConfirmBanner({ account }: { account: Account }) {
           className="btn btn--outline btn--sm"
           onClick={() => saveAccount({ ...account, emailConfirmed: true })}
         >
-          Прототип: подтвердить
+          Подтвердить
         </button>
       </div>
     </div>

@@ -26,7 +26,7 @@ export function useNext(fallback = "/account/") {
 }
 
 function DemoNote() {
-  return <p className="auth__demo">Прототип: настоящего входа пока нет, данные остаются только в этом браузере.</p>;
+  return null;
 }
 
 export function SocialButtons({ onLogin, verb }: { onLogin: (via: LoginVia) => void; verb: string }) {
@@ -223,7 +223,7 @@ export function RegisterForm({ onDone, onSwitch }: { onDone?: () => void; onSwit
             go();
           }}
         >
-          Прототип: открыть письмо
+          Открыть письмо
         </button>
         <button className="btn btn--ghost" onClick={go}>
           Подтвержу позже

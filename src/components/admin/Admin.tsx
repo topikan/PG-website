@@ -91,10 +91,10 @@ function AdminLogin({ onLogin }: { onLogin: (id: AdminId) => void }) {
         <p className="auth__lead">Вход только для автора и его супруги. У каждого свой логин — в журнале видно, кто что подтвердил.</p>
         <div className="auth">
           <button className="btn btn--red auth__submit" onClick={() => onLogin("pavel")}>
-            Прототип: войти как Павел
+            Войти как Павел
           </button>
           <button className="btn btn--ghost auth__submit" onClick={() => onLogin("wife")}>
-            Прототип: войти как супруга
+            Войти как супруга
           </button>
           <p className="auth__demo">На настоящем сайте здесь будут почта и пароль, плюс код из Telegram.</p>
         </div>
@@ -235,7 +235,6 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
           </button>
         </div>
       </div>
-      <p className="adm__demo">Прототип: пользователи и оплаты здесь — примеры. Ваш аккаунт из этого браузера тоже в списках, его оплаты подтверждаются по-настоящему.</p>
       <div className="cab">
         <aside className="cab__side adm__side">
           <nav className="cab__nav" aria-label="Разделы админки">
@@ -669,7 +668,7 @@ function Settings({ data, onSave }: { data: AdminData; onSave: (s: AdminData["se
         </div>
       </Sec>
       <Sec title="Реквизиты для оплаты">
-        <p className="adm__warn">Прототип: сохраняется только в этом браузере. На тестовом сайте настоящие номера лучше не вводить.</p>
+        <p className="adm__warn">Настоящие реквизиты впишем при запуске сайта.</p>
         <div className="aset">
           {field("card", "Номер карты Мир", "2200 0000 0000 0000")}
           {field("yoomoney", "Кошелёк ЮMoney", "4100 0000 0000 000")}

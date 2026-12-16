@@ -5,7 +5,6 @@ import { IconHeart, IconStar } from "../Icons";
 export default function Thanks() {
   return (
     <div className="container page thanks">
-      <p className="tpl-note">Пример: автор пришлёт свой список.</p>
       <section className="thanks__hero">
         <IconHeart size={40} />
         <h1 className="thanks__title">Благодарности</h1>

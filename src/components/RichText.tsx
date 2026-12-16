@@ -4,7 +4,7 @@ import { Fragment } from "react";
 // Абзац со ссылками вида [слова](/адрес/) — так автор отмечает ссылки в описаниях
 export default function RichText({ text }: { text: string }) {
   const parts: React.ReactNode[] = [];
-  const re = /\[([^\]]+)\]\((\/[^)\s]*)\)/g;
+  const re = /\[([^\]]+)\]\((\/(?!\/)[^)\s]*)\)/g; // только адреса этого сайта (не //чужой-сайт)
   let last = 0;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) {

@@ -117,16 +117,23 @@ export default function Faq() {
         {[items.slice(0, Math.ceil(items.length / 2)), items.slice(Math.ceil(items.length / 2))].map((col, n) => (
           <div className="faq__col" key={n}>
             {col.map((it) => (
-              <details
-                key={it.id}
-                id={it.id}
-                className="subfaq__item faq__item"
-                open={open.has(it.id)}
-                onToggle={(e) => toggle(it.id, (e.target as HTMLDetailsElement).open)}
-              >
-                <summary>{it.q}</summary>
-                <div className="faq__a">{it.a}</div>
-              </details>
+              // ответ раскрывается плавно, ничего вокруг не дёргается
+              <div key={it.id} id={it.id} className={`subfaq__item faq__item ${open.has(it.id) ? "is-open" : ""}`}>
+                <button
+                  type="button"
+                  className="faq__q"
+                  aria-expanded={open.has(it.id)}
+                  aria-controls={`${it.id}-a`}
+                  onClick={() => toggle(it.id, !open.has(it.id))}
+                >
+                  {it.q}
+                </button>
+                <div className="faq__wrap" id={`${it.id}-a`} role="region" aria-hidden={!open.has(it.id)}>
+                  <div className="faq__inner">
+                    <div className="faq__a">{it.a}</div>
+                  </div>
+                </div>
+              </div>
             ))}
           </div>
         ))}

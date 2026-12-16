@@ -327,7 +327,7 @@ export function RoleSwitcher() {
       </button>
       {open && (
         <div className="demo-role__menu" role="menu">
-          <p>Только в прототипе: посмотреть сайт глазами разных посетителей.</p>
+          <p>Посмотреть сайт глазами разных посетителей.</p>
           {(Object.keys(roleLabel) as Role[]).map((r) => (
             <button
               key={r}

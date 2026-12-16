@@ -178,7 +178,6 @@ export default function Comments({ slug, title = "Комментарии" }: { s
         composer()
       )}
 
-      {list.some((c) => c.demo) && <p className="cmts__demo">Прототип: первые комментарии — примеры, чтобы было видно, как это выглядит.</p>}
 
       {roots.length === 0 ? (
         <p className="cmts__empty">Пока никто не написал. Будьте первым!</p>

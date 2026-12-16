@@ -12,7 +12,6 @@ const icons: Record<string, React.ReactNode> = {
 export default function Contacts() {
   return (
     <div className="container page contacts">
-      <p className="tpl-note">Текст-шаблон: контакты взяты из открытых профилей автора, перед запуском сверить.</p>
       <h1 className="page__title">Контакты</h1>
       <p className="contacts__lead">
         Вопросы по подписке, сотрудничеству или просто хотите сказать спасибо — пишите. Отвечаю сам, иногда не сразу:
@@ -33,10 +32,8 @@ export default function Contacts() {
       <div className="contacts__row">
         <section className="contacts__box">
           <h2>Почта</h2>
-          <p>
-            Для деловых вопросов: <span className="contacts__mail">mail@example.ru</span>
-          </p>
-          <p className="muted">Адрес появится перед запуском сайта.</p>
+          <p>Для деловых вопросов и предложений о сотрудничестве.</p>
+          <p className="muted">Адрес появится скоро.</p>
         </section>
         <section className="contacts__box contacts__box--red">
           <h2>

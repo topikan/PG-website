@@ -64,7 +64,6 @@ export default function News() {
         <p className="cab__empty">Новостей пока нет.</p>
       ) : (
         <div className="news__list">
-          {posts.some((p) => p.demo) && <p className="cmts__demo">Прототип: новости — примеры. Свои автор добавляет в админке.</p>}
           {posts.map((p) => (
             <PostCard key={p.id} p={p} open={open === p.id} onToggle={() => setOpen(open === p.id ? null : p.id)} />
           ))}

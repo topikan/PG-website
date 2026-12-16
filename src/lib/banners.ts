@@ -31,6 +31,9 @@ export type Ad = { id: string; title: string; text: string; cta: string; href: s
 export type BannerState = { slides: Slide[]; ads: Ad[]; autoOff: string[]; autoDays: number; coverPos: Record<string, Pos> };
 
 // Кадр для слайда: своя картинка — свой кадр; обложка — кадр книги из админки, иначе заданный в данных
+// картинки из админки — только загруженные (data:image), никаких чужих адресов
+const okImage = (v: unknown) => (typeof v === "string" && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : undefined);
+
 export function slidePos(s: Slide, work: Work | undefined, b: BannerState): Pos {
   if (s.image) return s.pos || POS0;
   return (s.slug && b.coverPos[s.slug]) || parsePos(work?.bannerPos) || { x: 50, y: 52, z: 1 };
@@ -68,8 +71,8 @@ export function loadBanners(): BannerState {
         coverPos,
         autoOff: Array.isArray(v.autoOff) ? v.autoOff : [],
         autoDays: Math.min(365, Math.max(1, Number(v.autoDays) || 30)),
-        slides: v.slides.map((s: Slide) => ({ ...s, pos: cleanPos(s.pos) })),
-        ads: v.ads.filter((a: Ad) => a.id !== "dev").map((a: Ad) => ({ ...a, pos: cleanPos(a.pos) })),
+        slides: v.slides.map((s: Slide) => ({ ...s, image: okImage(s.image), pos: cleanPos(s.pos) })),
+        ads: v.ads.filter((a: Ad) => a.id !== "dev").map((a: Ad) => ({ ...a, image: okImage(a.image), pos: cleanPos(a.pos) })),
       };
     }
   } catch {}

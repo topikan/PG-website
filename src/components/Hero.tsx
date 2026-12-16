@@ -35,7 +35,7 @@ export default function Slider() {
   const work = works.find((w) => w.slug === s.slug);
   const cover = s.image || work?.cover;
   // своя ссылка — только адрес сайта или https://, иначе на главную
-  const href = s.slug ? `/book/${s.slug}/` : s.href && (/^https?:\/\//.test(s.href) || s.href.startsWith("/")) ? s.href : "/";
+  const href = s.slug ? `/book/${s.slug}/` : s.href && (/^https?:\/\//.test(s.href) || (s.href.startsWith("/") && !s.href.startsWith("//"))) ? s.href : "/";
   const external = /^https?:\/\//.test(href);
 
   const label = [s.kicker, s.title, s.text].filter(Boolean).join(". ");
