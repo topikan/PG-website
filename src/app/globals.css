@@ -8201,3 +8201,11 @@ html {
   background: var(--red);
   transform: rotate(45deg);
 }
+.pcard__note {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}

@@ -107,34 +107,40 @@ const SIGN = "Подпись Паля Городенского от руки (а
 const PRINT_ILL = "Чёрно-белая печать текста и авторских иллюстраций (максимальное качество)";
 const PRINT = "Чёрно-белая печать текста (максимальное качество)";
 const BONUS = "Бонусный девятый эпизод цикла (доступный только в бумажной версии сборника)";
-const round = (kind: "magnit" | "znachok", key: string, name: string, photo: boolean): Product => ({
+// Магнитики и значки — по документу автора «По книгам в Магазине 2» (17.12.2026)
+const ROUND = ["Ручная работа", "Цветная печать", "Лицевая часть: пластиковая зашитая плёнка"];
+const round = (kind: "magnit" | "znachok", key: string, name: string, back = kind === "magnit" ? "магнит" : "булавка"): Product => ({
   slug: `${kind}-${key}`,
-  title: `Круглый ${kind === "magnit" ? "магнитик" : "значок"} "${name}"`,
+  title: `Круглый ${kind === "magnit" ? "магнитик" : "значок"} «${name}»`,
   cat: kind === "magnit" ? "magnets" : "badges",
-  price: 0,
-  text: TBD,
-  images: photo ? pics(`${kind}-${key}`, 1) : [],
+  price: kind === "magnit" ? 4 : 3.5,
+  text: [...ROUND, `Задняя часть: металл, ${back}`].map((t) => `- ${t}`).join("\n"),
+  images: pics(`${kind}-${key}`, 1),
 });
 
 export function defaultProducts(): Product[] {
+  // «Над уровнем моря» магнита и значка не будет (решение автора)
   const r = (kind: "magnit" | "znachok") => [
-    round(kind, "avatar", "Официальный аватар Городенского", true),
-    round(kind, "lyudi-nelyudi", "Люди-Нелюди", true),
-    round(kind, "nad-urovnem-morya", "Над уровнем моря", false), // фото нет в архиве
-    round(kind, "gorod", "Город", true),
-    round(kind, "dezaktivatsiya", "Дезактивация", true),
+    round(kind, "avatar", "Официальный аватар Городенского"),
+    round(kind, "lyudi-nelyudi", "Люди-Нелюди"),
+    round(kind, "gorod", "Город"),
+    // у значка «Дезактивация» в документе автора задняя часть — «металл, магнит»; так и оставлено
+    round(kind, "dezaktivatsiya", "Дезактивация", "магнит"),
   ];
   return [
     book("lyudi-nelyudi-1", "Люди-Нелюди (том первый)", 4, {
       edition: "Тираж №5",
+      price: 40,
       text: ["Сборник постапокалиптических рассказов с сильной эмоциональной нагрузкой и неожиданными финалами", ...NUM, PRINT, BONUS, SIGN],
     }),
     book("lyudi-nelyudi-2", "Люди-Нелюди (том второй)", 4, {
       edition: "Тираж №2",
+      price: 40,
       text: ["Вторая часть сборника постапокалиптических рассказов с сильной эмоциональной нагрузкой и неожиданными финалами", ...NUM, PRINT, BONUS, SIGN],
     }),
     book("nad-urovnem-morya", "Над уровнем моря", 5, {
       edition: "Тираж №2",
+      price: 40,
       text: ["Нетипичный роман-катастрофа с элементами реалистичного выживания", ...NUM, PRINT_ILL, BONUS, SIGN],
     }),
     book("dezaktivatsiya", "Дезактивация", 5, {

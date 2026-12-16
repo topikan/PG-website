@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { allText, sections, shopIntro, subs, type Product } from "@/data/shop";
-import { goodsSrc, loadProducts, priceText, useShopVersion } from "@/lib/shop";
+import { goodsSrc, loadProducts, PRICE_NOTE, priceText, useShopVersion } from "@/lib/shop";
 import { useAccount } from "../RoleProvider";
 
 // Фото товара или фирменная заглушка (если фото ещё нет)
@@ -26,8 +26,12 @@ export function ProductCard({ p }: { p: Product }) {
       <span className="pcard__pic">
         <ProductPic p={p} />
       </span>
-      <span className="pcard__title">{p.title}</span>
-      <span className="pcard__price">{priceText(p.price)}</span>
+      {/* дефис не переносим: «Люди-Нелюди» не разрывается на две строки */}
+      <span className="pcard__title">{p.title.replace(/-/g, "\u2011")}</span>
+      <span className="pcard__price">
+        {priceText(p.price)}
+        {p.price > 0 && <small className="pcard__note"> {PRICE_NOTE}</small>}
+      </span>
     </Link>
   );
 }

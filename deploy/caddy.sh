@@ -14,7 +14,9 @@ else
     echo "$HASH" > "$GATE_FILE"
     chmod 600 "$GATE_FILE"
   fi
-  GATE="basicauth {
+  # иконка и сервис-воркер — без пароля: иначе браузер не может прочитать манифест и не предлагает установить иконку ПГ
+  GATE="@gated not path /manifest.webmanifest /sw.js /icons/* /favicon.ico
+	basicauth @gated {
 		pg $(cat "$GATE_FILE")
 	}"
   ROBOTS='X-Robots-Tag "noindex, nofollow"'

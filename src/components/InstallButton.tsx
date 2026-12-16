@@ -51,6 +51,12 @@ export default function InstallButton({ className = "", label = "Иконка П
   const setInstalled = (v: boolean) => v && setState("hide");
 
   const click = async () => {
+    // браузер мог ещё не успеть сообщить, что сайт можно установить, — даём ему секунду
+    if (!deferred && platform() === "desktop")
+      await new Promise<void>((ok) => {
+        const t = setTimeout(ok, 1200);
+        window.addEventListener("beforeinstallprompt", () => (clearTimeout(t), setTimeout(ok, 0)), { once: true });
+      });
     if (deferred) {
       await deferred.prompt();
       const r = await deferred.userChoice;

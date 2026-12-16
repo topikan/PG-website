@@ -260,7 +260,7 @@ function ProductForm({
           let k = 2;
           while (taken.includes(slug)) slug = `${base}-${k++}`;
         }
-        onSave({ ...p, slug, title, text: p.text.trim(), price: Math.max(0, Math.round(p.price)) });
+        onSave({ ...p, slug, title, text: p.text.trim(), price: Math.max(0, Math.round(p.price * 100) / 100) });
       }}
     >
       <h3 className="cab__sub-h">{isNew ? "Новый товар" : "Изменить товар"}</h3>
@@ -289,7 +289,7 @@ function ProductForm({
       <div className="aed__two">
         <label className="field">
           <span className="field__label">Цена, $ (0 — «цена уточняется»)</span>
-          <input type="number" min={0} max={100000} value={p.price || ""} onChange={(e) => setP({ ...p, price: Number(e.target.value) || 0 })} />
+          <input type="number" min={0} max={100000} step={0.01} value={p.price || ""} onChange={(e) => setP({ ...p, price: Number(e.target.value) || 0 })} />
         </label>
         <label className="field">
           <span className="field__label">Тираж (в красной рамке, например «Тираж №2»)</span>

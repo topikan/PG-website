@@ -50,7 +50,7 @@ function clean(p: Product): Product | null {
     slug: p.slug,
     title: p.title.slice(0, 120),
     cat: subs.some((s) => s.id === p.cat) ? p.cat : "numbered",
-    price: Math.max(0, Math.min(100_000, Math.round(Number(p.price) || 0))),
+    price: Math.max(0, Math.min(100_000, Math.round((Number(p.price) || 0) * 100) / 100)),
     edition: typeof p.edition === "string" && p.edition.trim() ? p.edition.trim().slice(0, 60) : undefined,
     text: String(p.text || "").slice(0, 4000),
     images: Array.isArray(p.images) ? p.images.filter(okImg).slice(0, 10) : [],
@@ -137,9 +137,10 @@ export function goodsSrc(src: string, big = false): string {
 }
 
 // цены магазина — в долларах, оплата по курсу на момент предоплаты (решение автора)
-export const usdText = (n: number) => `${n.toLocaleString("ru-RU")}$`;
+// как у автора: «45 $ (по курсу на момент предоплаты)», дробные — через точку: «3.5 $»
+export const usdText = (n: number) => `${Math.round(n * 100) / 100} $`;
 export const priceText = (n: number) => (n ? usdText(n) : "Цена уточняется");
-export const PRICE_NOTE = "по курсу на момент предоплаты";
+export const PRICE_NOTE = "(по курсу на момент предоплаты)";
 
 export function useShopVersion() {
   const [v, setV] = useState(0);
