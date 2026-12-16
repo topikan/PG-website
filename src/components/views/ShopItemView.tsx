@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useState } from "react";
 import { useAccount } from "@/components/RoleProvider";
 import { findWork, useCatalogVersion } from "@/lib/catalog";
-import { contactLinks, findProduct, goodsSrc, loadContacts, priceText, useShopVersion, type Product } from "@/lib/shop";
+import { contactLinks, findProduct, goodsSrc, loadContacts, PRICE_NOTE, priceText, useShopVersion, type Product } from "@/lib/shop";
 import { sectionOf, subOf } from "@/data/shop";
 import { ProductPic } from "@/components/shop/Shop";
 import { Placeholder } from "@/components/Blocks";
@@ -95,12 +95,10 @@ export default function ShopItemView({ slug }: { slug: string }) {
           <h1 className="book__title">{p.title}</h1>
           <div className="pitem__row">
             <span className="pitem__price">{priceText(p.price)}</span>
+            {p.price > 0 && <span className="pitem__note">{PRICE_NOTE}</span>}
           </div>
-          <div className="pitem__text">
-            {p.text.split(/\n+/).map((t, i) => (
-              <p key={i}>{t}</p>
-            ))}
-          </div>
+          {p.edition && <div className="pitem__edition">{p.edition}</div>}
+          <ProductText text={p.text} />
           <div className="shopitem__box">
             <p>Все товары магазина — только по предзаказу. Сроки изготовления, доставку и оплату вы обсуждаете напрямую с представителем автора.</p>
             <button className="btn btn--red btn--lg" onClick={() => setOrder(true)}>
@@ -130,6 +128,33 @@ export default function ShopItemView({ slug }: { slug: string }) {
 
 // «Алиса» → «Алисе» (дательный падеж для кнопки); прочие имена — как вписаны
 const who = (n: string) => (/а$/i.test(n) ? n.replace(/а$/i, "е") : /я$/i.test(n) ? n.replace(/я$/i, "е") : n);
+
+// Описание: строки «- …» идут списком, остальные — абзацами
+function ProductText({ text }: { text: string }) {
+  const lines = text.split(/\n+/).map((t) => t.trim()).filter(Boolean);
+  const out: React.ReactNode[] = [];
+  let list: string[] = [];
+  const flush = () => {
+    if (list.length)
+      out.push(
+        <ul key={`l${out.length}`} className="pitem__list">
+          {list.map((t, i) => (
+            <li key={i}>{t}</li>
+          ))}
+        </ul>,
+      );
+    list = [];
+  };
+  for (const l of lines) {
+    if (/^[-–—•]\s+/.test(l)) list.push(l.replace(/^[-–—•]\s+/, ""));
+    else {
+      flush();
+      out.push(<p key={`p${out.length}`}>{l}</p>);
+    }
+  }
+  flush();
+  return <div className="pitem__text">{out}</div>;
+}
 
 function OrderModal({ p, onClose }: { p: Product; onClose: () => void }) {
   const c = loadContacts();

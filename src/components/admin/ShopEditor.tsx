@@ -288,8 +288,12 @@ function ProductForm({
       </div>
       <div className="aed__two">
         <label className="field">
-          <span className="field__label">Цена, ₽ (0 — «цена уточняется»)</span>
-          <input type="number" min={0} max={1000000} value={p.price || ""} onChange={(e) => setP({ ...p, price: Number(e.target.value) || 0 })} />
+          <span className="field__label">Цена, $ (0 — «цена уточняется»)</span>
+          <input type="number" min={0} max={100000} value={p.price || ""} onChange={(e) => setP({ ...p, price: Number(e.target.value) || 0 })} />
+        </label>
+        <label className="field">
+          <span className="field__label">Тираж (в красной рамке, например «Тираж №2»)</span>
+          <input value={p.edition || ""} onChange={(e) => setP({ ...p, edition: e.target.value || undefined })} maxLength={60} />
         </label>
         <label className="field">
           <span className="field__label">Книга на сайте (кнопка «Слушать и читать»)</span>
@@ -305,7 +309,7 @@ function ProductForm({
         </label>
       </div>
       <label className="field">
-        <span className="field__label">Описание (номер тиража, характеристики, бонусы)</span>
+        <span className="field__label">Описание (строки, начинающиеся с «- », станут списком)</span>
         <textarea className="aform__ta" rows={5} value={p.text} onChange={(e) => setP({ ...p, text: e.target.value })} maxLength={4000} />
       </label>
       <div className="field">

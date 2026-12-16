@@ -5,7 +5,8 @@ export type Product = {
   slug: string;
   title: string;
   cat: string; // подраздел (id из cats)
-  price: number; // ₽; 0 — «цена уточняется»
+  price: number; // в долларах (по курсу на момент предоплаты); 0 — «цена уточняется»
+  edition?: string; // «Тираж №2» — в красной рамке в начале описания
   text: string;
   images: string[]; // /goods/<имя> (на сайте лежат -600 и -1400.webp), /covers/<имя> или загруженные в админке
   work?: string; // связанная книга на сайте
@@ -82,7 +83,30 @@ export const subs: Sub[] = [
 const TBD = "Подробное описание товара скоро появится.";
 const pics = (slug: string, n: number) => Array.from({ length: n }, (_, i) => `/goods/${slug}-${i}`);
 
-const book = (slug: string, title: string, n: number): Product => ({ slug, title, cat: "numbered", price: 0, text: TBD, images: pics(slug, n), work: slug });
+const book = (slug: string, title: string, n: number, info?: { edition: string; text: string[]; price?: number }): Product => ({
+  slug,
+  title,
+  cat: "numbered",
+  price: info?.price || 0,
+  edition: info?.edition,
+  text: info ? info.text.map((t) => `- ${t}`).join("\n") : TBD,
+  images: pics(slug, n),
+  work: slug,
+});
+
+// Общие пункты описания номерных тиражей (по документу автора «По книгам в Магазине», 17.12.2026)
+const NUM = [
+  "Авторское издание Городенского",
+  "Номерные тиражи (каждая серия предзаказов получает свой уникальный номер (актуальный номер тиража смотрите выше))",
+  "Ваше имя в списке обладателей тиража в конце книги",
+  "Формат книги А5 (удобный, плотный, классический книжный)",
+  "Твёрдая авторская обложка с цветной печатью (максимальное качество)",
+  "Шитый блок (максимальная долговечность)",
+];
+const SIGN = "Подпись Паля Городенского от руки (автограф)";
+const PRINT_ILL = "Чёрно-белая печать текста и авторских иллюстраций (максимальное качество)";
+const PRINT = "Чёрно-белая печать текста (максимальное качество)";
+const BONUS = "Бонусный девятый эпизод цикла (доступный только в бумажной версии сборника)";
 const round = (kind: "magnit" | "znachok", key: string, name: string, photo: boolean): Product => ({
   slug: `${kind}-${key}`,
   title: `Круглый ${kind === "magnit" ? "магнитик" : "значок"} "${name}"`,
@@ -101,10 +125,29 @@ export function defaultProducts(): Product[] {
     round(kind, "dezaktivatsiya", "Дезактивация", true),
   ];
   return [
-    book("lyudi-nelyudi-1", "Люди-Нелюди (том первый)", 4),
-    book("lyudi-nelyudi-2", "Люди-Нелюди (том второй)", 4),
-    book("nad-urovnem-morya", "Над уровнем моря", 5),
-    book("dezaktivatsiya", "Дезактивация", 5),
+    book("lyudi-nelyudi-1", "Люди-Нелюди (том первый)", 4, {
+      edition: "Тираж №5",
+      text: ["Сборник постапокалиптических рассказов с сильной эмоциональной нагрузкой и неожиданными финалами", ...NUM, PRINT, BONUS, SIGN],
+    }),
+    book("lyudi-nelyudi-2", "Люди-Нелюди (том второй)", 4, {
+      edition: "Тираж №2",
+      text: ["Вторая часть сборника постапокалиптических рассказов с сильной эмоциональной нагрузкой и неожиданными финалами", ...NUM, PRINT, BONUS, SIGN],
+    }),
+    book("nad-urovnem-morya", "Над уровнем моря", 5, {
+      edition: "Тираж №2",
+      text: ["Нетипичный роман-катастрофа с элементами реалистичного выживания", ...NUM, PRINT_ILL, BONUS, SIGN],
+    }),
+    book("dezaktivatsiya", "Дезактивация", 5, {
+      edition: "Тираж №2",
+      price: 45,
+      text: [
+        "Проект двух писателей (П. Городенского. В. Шешикова)",
+        "Реалистичная антиутопия, постапокалипсис, психологический триллер, боевик",
+        ...NUM,
+        PRINT_ILL,
+        SIGN,
+      ],
+    }),
     ...r("magnit"),
     ...r("znachok"),
   ];

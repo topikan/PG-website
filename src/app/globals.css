@@ -8146,3 +8146,58 @@ html {
 .auth-card .auth__lead + .auth__form {
   margin-top: 18px;
 }
+
+/* Магазин: названия под фото — тем же шрифтом, что названия книг под обложками (узкий капс сливался) */
+.pcard__title {
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-transform: none;
+  letter-spacing: 0;
+  color: #f4f2ee;
+}
+@media (max-width: 760px) {
+  .pcard__title {
+    font-size: 14px;
+  }
+}
+/* страница товара: тираж в красной полупрозрачной рамке, описание списком, цена в $ */
+.pitem__edition {
+  display: inline-block;
+  margin: 0 0 14px;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 60, 60, 0.85);
+  background: rgba(209, 26, 26, 0.22);
+  color: #fff;
+  font-family: var(--font-head);
+  font-size: 18px;
+  letter-spacing: 0.04em;
+}
+.pitem__note {
+  color: var(--muted);
+  font-size: 14px;
+}
+.pitem__list {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.pitem__list li {
+  position: relative;
+  padding-left: 20px;
+  line-height: 1.5;
+  color: #e2dfda;
+}
+.pitem__list li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.6em;
+  width: 7px;
+  height: 7px;
+  background: var(--red);
+  transform: rotate(45deg);
+}
