@@ -111,15 +111,16 @@ export default function ShopItemView({ slug }: { slug: string }) {
             </Link>
           )}
         </div>
+        {/* описание раздела: на ПК — под фото (без пустоты слева), на телефоне — после описания товара */}
+        {sub && sub.text.length > 0 && (
+          <section className="pitem__about">
+            <h2 className="shop__h3">{sub.title}</h2>
+            {sub.text.map((t) => (
+              <p key={t}>{t}</p>
+            ))}
+          </section>
+        )}
       </div>
-      {sub && sub.text.length > 0 && (
-        <section className="pitem__about">
-          <h2 className="shop__h3">{sub.title}</h2>
-          {sub.text.map((t) => (
-            <p key={t}>{t}</p>
-          ))}
-        </section>
-      )}
       {order && <OrderModal p={p} onClose={close} />}
       {view !== null && <Lightbox srcs={p.images.map((x) => goodsSrc(x, true))} start={view} onClose={() => setView(null)} />}
     </div>

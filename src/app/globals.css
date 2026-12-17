@@ -8221,3 +8221,29 @@ html {
   background-size: cover;
   background-position: center;
 }
+/* страница товара на ПК: слева фото и описание раздела, справа — информация о товаре */
+@media (min-width: 761px) {
+  .pitem {
+    grid-template-areas:
+      "gal info"
+      "about info";
+    grid-template-rows: auto 1fr;
+    row-gap: 22px;
+  }
+  .pitem__gallery {
+    grid-area: gal;
+  }
+  .pitem__info {
+    grid-area: info;
+  }
+  .pitem .pitem__about {
+    grid-area: about;
+    align-self: start;
+    margin-top: 0;
+  }
+}
+@media (max-width: 760px) {
+  .pitem .pitem__about {
+    margin-top: 6px;
+  }
+}
