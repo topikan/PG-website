@@ -1,0 +1,143 @@
+import "server-only";
+import fs from "node:fs";
+import path from "node:path";
+import nodemailer from "nodemailer";
+
+/*
+  Письма сайта — с ящика mail@gorodensky.net (SMTP Beget).
+  Настройки — в /etc/pg-site/mail.env (SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS), их вписывает владелец сервера.
+  Для проверки без отправки: PG_MAIL_DIR — письма складываются файлами в эту папку.
+*/
+export const SITE = (process.env.SITE_URL || "https://gorodensky.net").replace(/\/$/, "");
+
+let transport: nodemailer.Transporter | null = null;
+function smtp() {
+  if (transport) return transport;
+  const host = process.env.SMTP_HOST;
+  if (!host || !process.env.SMTP_USER || !process.env.SMTP_PASS) return null;
+  const port = Number(process.env.SMTP_PORT || 465);
+  transport = nodemailer.createTransport({
+    host,
+    port,
+    secure: port === 465,
+    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+    tls: { minVersion: "TLSv1.2" },
+  });
+  return transport;
+}
+
+export const mailReady = () => !!process.env.PG_MAIL_DIR || !!smtp();
+
+export async function sendMail(to: string, subject: string, html: string, text: string): Promise<boolean> {
+  const dir = process.env.PG_MAIL_DIR;
+  if (dir) {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, `${Date.now()}-${Math.random().toString(36).slice(2, 7)}.json`), JSON.stringify({ to, subject, html, text }));
+    return true;
+  }
+  const t = smtp();
+  if (!t) {
+    console.error("Почта не настроена: нет /etc/pg-site/mail.env");
+    return false;
+  }
+  try {
+    await t.sendMail({ from: `"Паль Городенский" <${process.env.SMTP_USER}>`, to, subject, html, text });
+    return true;
+  } catch (e) {
+    console.error("Письмо не отправлено:", (e as Error).message);
+    return false;
+  }
+}
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+/*
+  Письмо с кодом в стиле сайта: тёмный фон, красный акцент, знак ПГ, крупный код и красная кнопка.
+  Только таблицы и встроенные стили — так письмо одинаково выглядит в Gmail, Яндексе, Mail.ru и Outlook.
+*/
+export function codeEmail(o: { title: string; nick: string; lead: string; code: string; button: string; url: string; foot: string }) {
+  const digits = o.code
+    .split("")
+    .map(
+      (d) =>
+        `<td style="padding:0 4px"><div style="width:44px;height:56px;line-height:56px;background:#141414;border:1px solid #d11a1a;border-radius:4px;color:#ffffff;font-family:'Courier New',Courier,monospace;font-size:30px;font-weight:bold;text-align:center">${d}</div></td>`,
+    )
+    .join("");
+  const html = `<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><title>${esc(o.title)}</title></head>
+<body style="margin:0;padding:0;background:#050505">
+<div style="display:none;max-height:0;overflow:hidden;color:#050505">Ваш код: ${o.code}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#050505;background-image:radial-gradient(ellipse at top,#3a0a0a 0%,#050505 60%)">
+<tr><td align="center" style="padding:32px 12px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#0e0e0e;border:1px solid #2a2a2a;border-top:3px solid #d11a1a">
+    <tr><td align="center" style="padding:30px 28px 8px">
+      <img src="${SITE}/icons/icon-192.png" width="64" height="64" alt="ПГ" style="display:block;border:0;border-radius:8px">
+      <div style="margin-top:14px;font-family:Impact,'Arial Narrow Bold','Arial Black',Arial,sans-serif;font-size:13px;letter-spacing:3px;color:#9a9a9a;text-transform:uppercase">Паль Городенский</div>
+    </td></tr>
+    <tr><td align="center" style="padding:10px 28px 0">
+      <h1 style="margin:0;font-family:Impact,'Arial Narrow Bold','Arial Black',Arial,sans-serif;font-weight:normal;font-size:28px;line-height:1.15;letter-spacing:1px;color:#ffffff;text-transform:uppercase">${esc(o.title)}</h1>
+    </td></tr>
+    <tr><td style="padding:18px 32px 0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.55;color:#d9d5d0">
+      <p style="margin:0 0 10px">Здравствуйте, <b style="color:#ffffff">${esc(o.nick)}</b>!</p>
+      <p style="margin:0">${esc(o.lead)}</p>
+    </td></tr>
+    <tr><td align="center" style="padding:24px 20px 6px">
+      <table role="presentation" cellpadding="0" cellspacing="0"><tr>${digits}</tr></table>
+      <div style="margin-top:10px;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#8a8a8a">Код действует 30 минут</div>
+    </td></tr>
+    <tr><td align="center" style="padding:18px 28px 6px;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#8a8a8a">или просто нажмите кнопку</td></tr>
+    <tr><td align="center" style="padding:6px 28px 30px">
+      <table role="presentation" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="#d11a1a" style="border-radius:4px">
+        <a href="${o.url}" target="_blank" style="display:inline-block;padding:15px 30px;font-family:Impact,'Arial Narrow Bold','Arial Black',Arial,sans-serif;font-size:17px;letter-spacing:1px;color:#ffffff;text-decoration:none;text-transform:uppercase">${esc(o.button)}</a>
+      </td></tr></table>
+    </td></tr>
+    <tr><td style="padding:16px 32px 26px;border-top:1px solid #222;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.55;color:#777">
+      ${esc(o.foot)}<br>
+      Если кнопка не работает, скопируйте ссылку в браузер:<br><span style="color:#999;word-break:break-all">${o.url}</span>
+    </td></tr>
+  </table>
+  <div style="padding:16px;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#555">© Паль Городенский · <a href="${SITE}" style="color:#888;text-decoration:none">${SITE.replace(/^https?:\/\//, "")}</a></div>
+</td></tr></table>
+</body></html>`;
+  const text = `${o.title}\n\nЗдравствуйте, ${o.nick}!\n${o.lead}\n\nКод: ${o.code} (действует 30 минут)\n\n${o.button}: ${o.url}\n\n${o.foot}\n\n© Паль Городенский · ${SITE}`;
+  return { html, text };
+}
+
+export async function sendConfirm(to: string, nick: string, code: string, link: string) {
+  const m = codeEmail({
+    title: "Подтверждение регистрации",
+    nick,
+    lead: "Вы зарегистрировались на сайте Паля Городенского. Чтобы завершить регистрацию, введите на сайте этот код:",
+    code,
+    button: "Подтвердить создание аккаунта",
+    url: `${SITE}/confirm/?t=${link}`,
+    foot: "Если вы не регистрировались на сайте — просто проигнорируйте это письмо, аккаунт без подтверждения удалится сам через 7 дней.",
+  });
+  return sendMail(to, `Код подтверждения: ${code}`, m.html, m.text);
+}
+
+export async function sendReset(to: string, nick: string, code: string, link: string) {
+  const m = codeEmail({
+    title: "Восстановление пароля",
+    nick,
+    lead: "Кто-то (надеемся, вы) запросил смену пароля на сайте Паля Городенского. Код для смены пароля:",
+    code,
+    button: "Задать новый пароль",
+    url: `${SITE}/reset/?t=${link}`,
+    foot: "Если вы не запрашивали смену пароля — ничего не делайте, ваш пароль останется прежним.",
+  });
+  return sendMail(to, `Восстановление пароля: ${code}`, m.html, m.text);
+}
+
+export async function sendEmailChange(to: string, nick: string, code: string, link: string) {
+  const m = codeEmail({
+    title: "Новая почта",
+    nick,
+    lead: "Чтобы привязать эту почту к вашему аккаунту на сайте Паля Городенского, введите код:",
+    code,
+    button: "Подтвердить новую почту",
+    url: `${SITE}/confirm/?t=${link}&e=1`,
+    foot: "Если вы ничего не меняли — просто проигнорируйте письмо.",
+  });
+  return sendMail(to, `Подтверждение почты: ${code}`, m.html, m.text);
+}

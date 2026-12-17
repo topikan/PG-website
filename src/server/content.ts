@@ -37,7 +37,7 @@ function sniff(buf: Buffer): "webp" | "jpg" | "png" | null {
   return null;
 }
 
-function saveImage(s: string): string {
+export function saveImage(s: string): string {
   const m = DATA_IMG.exec(s);
   if (!m) throw new BadData("Картинка повреждена");
   const buf = Buffer.from(m[2], "base64");

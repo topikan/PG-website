@@ -1,6 +1,7 @@
 import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
 import { adminFromRequest, sameOrigin, type Admin } from "./auth";
+import { userFromRequest, type UserRow } from "./users";
 
 export const json = (data: unknown, status = 200) =>
   NextResponse.json(data, { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
@@ -40,4 +41,20 @@ export function guardAdmin(req: NextRequest, write: boolean): { ok: true; admin:
   const admin = adminFromRequest(req);
   if (!admin) return { ok: false, res: fail(401, "Нужно войти в админку") };
   return { ok: true, admin };
+}
+
+// ---- читатели ----
+
+// действие пользователя: только с нашей страницы (CSRF) и только вошедший; confirmed — с подтверждённой почтой
+export function guardUser(req: NextRequest, opts: { write?: boolean; confirmed?: boolean } = {}): { ok: true; user: UserRow } | { ok: false; res: NextResponse } {
+  if (opts.write && !sameOrigin(req)) return { ok: false, res: fail(403, "Запрос отклонён") };
+  const user = userFromRequest(req);
+  if (!user) return { ok: false, res: fail(401, "Нужно войти в аккаунт") };
+  if (opts.confirmed && !user.confirmed) return { ok: false, res: fail(403, "Сначала подтвердите почту — код в письме") };
+  return { ok: true, user };
+}
+
+// запись без входа (регистрация, вход, сброс пароля): только с нашей страницы
+export function guardOrigin(req: NextRequest): NextResponse | null {
+  return sameOrigin(req) ? null : fail(403, "Запрос отклонён");
 }

@@ -10,7 +10,8 @@ import BannersEditor from "./BannersEditor";
 import ShopEditor from "./ShopEditor";
 import NewsEditor from "./NewsEditor";
 import { loadNews } from "@/lib/news";
-import { load as loadComments, saveComments, type C } from "@/lib/comments";
+import type { C } from "@/lib/comments";
+import { api } from "@/lib/api";
 import {
   ADMINS,
   loadAdmin,
@@ -244,230 +245,107 @@ function AdminLogin({ onLogin }: { onLogin: (id: AdminId) => void }) {
 }
 
 function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
-  const {
-    account,
-    payments,
-    payCode,
-    decidePayment,
-    saveAccount,
-    role,
-    logout,
-  } = useAccount();
+  // настройки уведомлений админки — пока в браузере; пользователи, оплаты и комментарии — с сервера
   const [data, setData] = useState<AdminData | null>(null);
+  const [srv, setSrv] = useState<{ users: AUser[]; payments: APay[] } | null>(
+    null,
+  );
+  const [flatComments, setFlat] = useState<(C & { slug: string })[]>([]);
   const [tab, go] = useTab();
-  const [comments, setComments] = useState<Record<string, C[]>>({});
+
+  const reload = useCallback(async () => {
+    const [u, c] = await Promise.all([
+      api<{ users: AUser[]; payments: APay[] }>("admin/users/"),
+      api<(C & { slug: string })[]>("admin/comments/"),
+    ]);
+    if (u.ok) setSrv(u.data);
+    if (c.ok && Array.isArray(c.data)) setFlat(c.data);
+  }, []);
 
   useEffect(() => {
     setData(loadAdmin());
-    const all: Record<string, C[]> = {};
-    for (const w of allWorks()) all[w.slug] = loadComments(w.slug);
-    for (const n of loadNews())
-      all[`news-${n.id}`] = loadComments(`news-${n.id}`, false);
-    setComments(all);
-  }, []);
+    reload();
+    const id = setInterval(reload, 60000); // новые оплаты и жалобы появляются сами
+    return () => clearInterval(id);
+  }, [reload]);
 
   const save = useCallback((next: AdminData) => {
     setData(next);
     saveAdmin(next);
   }, []);
-  const log = (next: AdminData, text: string): AdminData => ({
-    ...next,
-    log: [{ t: Date.now(), who: ADMINS[who], text }, ...next.log].slice(0, 50),
-  });
+  // журнал ведёт сервер (кто что сделал) — здесь ничего не дописываем
+  const log = (next: AdminData, text: string): AdminData => (void text, next);
 
-  // аккаунт из этого браузера — тоже в списках, чтобы проверить весь путь целиком
-  const meUser: AUser | null = account
-    ? {
-        id: `u${account.created}`,
-        name: account.name,
-        email: account.email,
-        tg: account.tg,
-        vk: account.vk,
-        created: account.created,
-        subUntil: account.subUntil,
-        hue: account.hue,
-        me: true,
-      }
-    : null;
-  const users = useMemo(
-    () => (data ? [...(meUser ? [meUser] : []), ...data.users] : []),
-    [data, meUser],
-  );
-  const allPays: APay[] = useMemo(() => {
-    if (!data) return [];
-    const mine: APay[] = account
-      ? payments.map((p) => ({
-          ...p,
-          userId: `u${account.created}`,
-          userName: account.name,
-          code: payCode,
-          me: true,
-        }))
-      : [];
-    return [...mine, ...data.payments].sort((a, b) => b.created - a.created);
-  }, [data, payments, account, payCode]);
+  const post = async (path: string, body: unknown) => {
+    const r = await api(`admin/${path}`, "POST", body);
+    if (!r.ok) alert(r.data.error || "Не получилось");
+    await reload();
+  };
 
-  if (!data)
+  if (!data || !srv)
     return (
       <div className="container page">
         <div className="auth__skeleton" />
       </div>
     );
 
+  const users = srv.users;
+  const allPays = srv.payments;
   const pending = allPays.filter((p) => p.status === "pending").length;
-  const flatComments = Object.entries(comments).flatMap(([slug, list]) =>
-    list.map((c) => ({ ...c, slug })),
-  );
   const reported = flatComments.filter(
     (c) => (c.reports?.length || 0) > 0 && !c.hidden && !c.deleted,
   ).length;
+  const bans = users.filter((u) => u.noComments).map((u) => u.id);
+  const blockedIds = users.filter((u) => u.blocked).map((u) => u.id);
 
-  const decide = (p: APay, ok: boolean, reason?: string) => {
-    if (p.me) {
-      decidePayment(p.id, ok, reason);
-      save(
-        log(
-          data,
-          `${ok ? "Подтвердил(а)" : "Отклонил(а)"} оплату ${money(p.amount, p.cur)} от ${p.userName}`,
-        ),
-      );
-      return;
-    }
-    let next: AdminData = {
-      ...data,
-      payments: data.payments.map((x) =>
-        x.id === p.id
-          ? {
-              ...x,
-              status: ok ? "ok" : "rejected",
-              reason,
-              decided: Date.now(),
-              decidedBy: ADMINS[who],
-            }
-          : x,
-      ),
-    };
-    if (ok)
-      next = {
-        ...next,
-        users: next.users.map((u) =>
-          u.id === p.userId
-            ? {
-                ...u,
-                subUntil: addMonths(
-                  Math.max(Date.now(), u.subUntil || 0),
-                  p.months,
-                ),
-              }
-            : u,
-        ),
-      };
-    save(
-      log(
-        next,
-        `${ok ? "Подтвердил(а)" : "Отклонил(а)"} оплату ${money(p.amount, p.cur)} от ${p.userName}`,
-      ),
-    );
-  };
-
-  const setSub = (u: AUser, until: number | undefined, text: string) => {
-    if (u.me && account) saveAccount({ ...account, subUntil: until });
-    else
-      save(
-        log(
-          {
-            ...data,
-            users: data.users.map((x) =>
-              x.id === u.id ? { ...x, subUntil: until } : x,
-            ),
-          },
-          text,
-        ),
-      );
-    if (u.me) save(log(data, text));
-  };
-
-  const toggleBan = (u: AUser) => {
-    const banned = data.bans.includes(u.id);
-    save(
-      log(
-        {
-          ...data,
-          bans: banned
-            ? data.bans.filter((b) => b !== u.id)
-            : [...data.bans, u.id],
-        },
-        `${banned ? "Снял(а) запрет на комментарии" : "Запретил(а) комментарии"}: ${u.name}`,
-      ),
-    );
-  };
-
+  const decide = (p: APay, ok: boolean, reason?: string) =>
+    post("payments/decide/", { id: p.id, ok, reason });
+  const setSub = (u: AUser, until: number | undefined) =>
+    post("users/action/", {
+      id: u.id,
+      action: "sub",
+      until: until && until > 0 ? until : 0,
+    });
+  const toggleBan = (u: AUser) =>
+    post("users/action/", {
+      id: u.id,
+      action: u.noComments ? "unmute" : "mute",
+    });
   const toggleBlock = (u: AUser) => {
-    const on = data.blocked.some((b) => b.id === u.id);
     if (
-      !on &&
+      !u.blocked &&
       !confirm(
-        `Заблокировать «${u.name}»? Пользователь не сможет войти и будет видеть сайт как гость.`,
+        `Заблокировать «${u.name}»? Пользователь не сможет войти, все его входы завершатся.`,
       )
     )
       return;
-    save(
-      log(
-        {
-          ...data,
-          blocked: on
-            ? data.blocked.filter((b) => b.id !== u.id)
-            : [
-                ...data.blocked,
-                { id: u.id, name: u.name, email: u.email, t: Date.now() },
-              ],
-        },
-        `${on ? "Разблокировал(а)" : "Заблокировал(а)"}: ${u.name}`,
-      ),
-    );
+    post("users/action/", {
+      id: u.id,
+      action: u.blocked ? "unblock" : "block",
+    });
   };
-
-  // удалить пользователя: аккаунт, оплаты, комментарии (комментарии превращаются в «удалён», чтобы не рвать ветки ответов)
   const removeUser = (u: AUser) => {
     if (
       !confirm(
-        `Удалить пользователя «${u.name}» навсегда? Аккаунт, его оплаты и комментарии будут удалены. Отменить нельзя.`,
+        `Удалить пользователя «${u.name}» навсегда? Аккаунт и его оплаты будут удалены, комментарии останутся как «удалённый пользователь». Отменить нельзя.`,
       )
     )
       return;
-    const nextComments: Record<string, C[]> = {};
-    for (const [slug, list] of Object.entries(comments)) {
-      if (!list.some((c) => c.authorId === u.id)) continue;
-      nextComments[slug] = list.map((c) =>
-        c.authorId === u.id
-          ? { ...c, deleted: true, text: "", avatar: undefined }
-          : c,
-      );
-      saveComments(slug, nextComments[slug]);
-    }
-    setComments({ ...comments, ...nextComments });
-    const next = log(
-      {
-        ...data,
-        users: data.users.filter((x) => x.id !== u.id),
-        payments: data.payments.filter((p) => p.userId !== u.id),
-        bans: data.bans.filter((b) => b !== u.id),
-        blocked: data.blocked.filter((b) => b.id !== u.id),
-      },
-      `Удалил(а) пользователя: ${u.name}`,
-    );
-    save(next);
-    if (u.me) logout();
+    post("users/action/", { id: u.id, action: "delete" });
   };
-
-  const patchComment = (slug: string, id: string, p: Partial<C> | null) => {
-    const list = comments[slug] || [];
-    const next =
-      p === null
-        ? list.filter((c) => c.id !== id)
-        : list.map((c) => (c.id === id ? { ...c, ...p } : c));
-    saveComments(slug, next);
-    setComments({ ...comments, [slug]: next });
+  // модерация: скрыть / вернуть / снять жалобы / удалить
+  const patchComment = (_slug: string, id: string, p: Partial<C> | null) => {
+    const action =
+      p === null || p.deleted
+        ? "delete"
+        : p.hidden === true
+          ? "hide"
+          : p.hidden === false
+            ? "unhide"
+            : p.reports
+              ? "dismiss"
+              : null;
+    if (action) post("comments/action/", { id, action });
   };
 
   const counts: Partial<Record<Tab, number>> = {
@@ -535,13 +413,13 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
             <Users
               users={users}
               pays={allPays}
-              bans={data.bans}
-              blocked={data.blocked.map((b) => b.id)}
+              bans={bans}
+              blocked={blockedIds}
               onSub={setSub}
               onBan={toggleBan}
               onBlock={toggleBlock}
               onDelete={removeUser}
-              myRole={role}
+              myRole="guest"
             />
           )}
           {tab === "comments" && (
@@ -549,9 +427,7 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
           )}
           {tab === "works" && <WorksEditor />}
           {tab === "banners" && <BannersEditor />}
-          {tab === "shop" && (
-            <ShopEditor onLog={(text) => save(log(data, text))} />
-          )}
+          {tab === "shop" && <ShopEditor onLog={() => {}} />}
           {tab === "news" &&
             (who === "pavel" ? (
               <NewsEditor />
@@ -721,7 +597,9 @@ function Overview({
 
 // Общий журнал с сервера: кто из администраторов что сделал и когда
 function ServerLog() {
-  const [list, setList] = useState<{ t: number; who: string; text: string }[] | null>(null);
+  const [list, setList] = useState<
+    { t: number; who: string; text: string }[] | null
+  >(null);
   const [all, setAll] = useState(false);
   useEffect(() => {
     let off = false;
@@ -741,13 +619,16 @@ function ServerLog() {
   return (
     <Sec title="Последние действия">
       {list === null ? null : list.length === 0 ? (
-        <p className="cab__empty">Пока пусто. Здесь видно, кто из вас что добавил, изменил и подтвердил.</p>
+        <p className="cab__empty">
+          Пока пусто. Здесь видно, кто из вас что добавил, изменил и подтвердил.
+        </p>
       ) : (
         <>
           <ol className="adm__log">
             {shown.map((l, i) => (
               <li key={i}>
-                <time>{dt(l.t)}</time> <b>{l.who.replace(/ \(.*\)$/, "")}</b> {l.text}
+                <time>{dt(l.t)}</time> <b>{l.who.replace(/ \(.*\)$/, "")}</b>{" "}
+                {l.text}
               </li>
             ))}
           </ol>

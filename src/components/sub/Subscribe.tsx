@@ -2,10 +2,30 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { isUsd, methods, money, months, plans, PRICE_USD, RUB_DEFAULT, rub, usd, type Method } from "@/data/payment";
+import {
+  isUsd,
+  methods,
+  money,
+  months,
+  plans,
+  PRICE_USD,
+  RUB_DEFAULT,
+  rub,
+  usd,
+  type Method,
+} from "@/data/payment";
 import { adminRequisites } from "@/lib/adminData";
 import { useAccount, type Payment, type PayMethod } from "../RoleProvider";
-import { IconCard, IconCheck, IconCoin, IconCopy, IconTelegram, IconUpload, IconWallet } from "../Icons";
+import { api } from "@/lib/api";
+import {
+  IconCard,
+  IconCheck,
+  IconCoin,
+  IconCopy,
+  IconTelegram,
+  IconUpload,
+  IconWallet,
+} from "../Icons";
 
 /*
   Страница подписки. Оплата — обычным переводом автору:
@@ -14,7 +34,14 @@ import { IconCard, IconCheck, IconCoin, IconCopy, IconTelegram, IconUpload, Icon
 */
 
 const DAY = 86400000;
-const date = (t: number) => new Date(t).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" }).replace(/ г\.$/, "");
+const date = (t: number) =>
+  new Date(t)
+    .toLocaleDateString("ru-RU", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    })
+    .replace(/ г\.$/, "");
 const addMonths = (from: number, n: number) => {
   const d = new Date(from);
   d.setMonth(d.getMonth() + n);
@@ -27,7 +54,8 @@ const methodIcon: Record<PayMethod, React.ReactNode> = {
   tg: <IconTelegram size={22} />,
   crypto: <IconCoin size={22} />,
 };
-export const methodName = (m: PayMethod) => methods.find((x) => x.id === m)?.title || m;
+export const methodName = (m: PayMethod) =>
+  methods.find((x) => x.id === m)?.title || m;
 
 export default function Subscribe() {
   const { ready, account, role, payments } = useAccount();
@@ -44,9 +72,14 @@ export default function Subscribe() {
             <span>{usd(PRICE_USD)} в месяц</span>
           </h1>
           <ul className="subhero__perks">
-            <li>Все книги, аудиофильмы и видео целиком — уже вышедшие и новые</li>
+            <li>
+              Все книги, аудиофильмы и видео целиком — уже вышедшие и новые
+            </li>
             <li>Звезда подписчика у аватара в комментариях</li>
-            <li>Без автосписаний: платите переводом, когда удобно. За 3 дня до конца напомним</li>
+            <li>
+              Без автосписаний: платите переводом, когда удобно. За 3 дня до
+              конца напомним
+            </li>
           </ul>
         </div>
         <Compare />
@@ -57,7 +90,10 @@ export default function Subscribe() {
       ) : !account ? (
         <div className="paybox paybox--guest">
           <h2>Сначала — аккаунт</h2>
-          <p>Подписка привязывается к аккаунту, чтобы открыть всё на любом устройстве. Регистрация бесплатная и займёт минуту.</p>
+          <p>
+            Подписка привязывается к аккаунту, чтобы открыть всё на любом
+            устройстве. Регистрация бесплатная и займёт минуту.
+          </p>
           <div className="paybox__row">
             <Link href="/register/?next=/subscribe/" className="btn btn--red">
               Зарегистрироваться
@@ -67,13 +103,27 @@ export default function Subscribe() {
             </Link>
           </div>
         </div>
+      ) : account.emailConfirmed === false ? (
+        <div className="paybox paybox--guest">
+          <h2>Подтвердите почту</h2>
+          <p>
+            Чтобы оформить подписку, подтвердите почту {account.email} — код
+            пришёл в письме при регистрации.
+          </p>
+          <div className="paybox__row">
+            <Link href="/account/" className="btn btn--red">
+              Ввести код
+            </Link>
+          </div>
+        </div>
       ) : (
         <>
           {sub && account.subUntil && (
             <div className="substatus">
               <IconCheck size={20} />
               <span>
-                Подписка активна до <b>{date(account.subUntil)}</b>. Можно продлить заранее — новый срок добавится к текущему.
+                Подписка активна до <b>{date(account.subUntil)}</b>. Можно
+                продлить заранее — новый срок добавится к текущему.
               </span>
             </div>
           )}
@@ -113,7 +163,11 @@ function Compare() {
       {rows.map((r) => (
         <div className="compare__row" role="row" key={r[0]}>
           {r.map((c, i) => (
-            <span key={i} role={i ? "cell" : "rowheader"} className={i === 3 ? "is-sub" : c === "—" ? "is-no" : ""}>
+            <span
+              key={i}
+              role={i ? "cell" : "rowheader"}
+              className={i === 3 ? "is-sub" : c === "—" ? "is-no" : ""}
+            >
               {c}
             </span>
           ))}
@@ -130,9 +184,15 @@ function PendingCard({ p }: { p: Payment }) {
       <div className="pending__body">
         <b>Оплата на проверке</b>
         <p>
-          {money(p.amount, p.cur)} за {p.months} {months(p.months)} · {methodName(p.method)} · отправлено{" "}
-          {new Date(p.created).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}.
-          Обычно проверяем в течение дня — пришлём уведомление.
+          {money(p.amount, p.cur)} за {p.months} {months(p.months)} ·{" "}
+          {methodName(p.method)} · отправлено{" "}
+          {new Date(p.created).toLocaleString("ru-RU", {
+            day: "numeric",
+            month: "long",
+            hour: "2-digit",
+            minute: "2-digit",
+          })}
+          . Обычно проверяем в течение дня — пришлём уведомление.
         </p>
       </div>
     </div>
@@ -162,8 +222,14 @@ function Copy({ value, label }: { value: string; label: string }) {
   );
 }
 
-function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) {
-  const { account, addPayment } = useAccount();
+function Wizard({
+  renew,
+  hasPending,
+}: {
+  renew: boolean;
+  hasPending: boolean;
+}) {
+  const { account, refresh } = useAccount();
   const [n, setN] = useState(1);
   const plan = plans.find((p) => p.months === n) || plans[0];
   const [m, setM] = useState<Method>(methods[0]);
@@ -175,17 +241,28 @@ function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) 
   useEffect(() => setReq(adminRequisites()), []);
   // Мир и ЮMoney — в рублях (сумму задаёт автор в админке), Telegram и крипта — в долларах
   const rubFor = (months: number) => {
-    const v = Math.round(Number(String((months === 12 ? req.rubYear : req.rubMonth) || "").replace(/\s/g, "")));
+    const v = Math.round(
+      Number(
+        String((months === 12 ? req.rubYear : req.rubMonth) || "").replace(
+          /\s/g,
+          "",
+        ),
+      ),
+    );
     return v > 0 && v < 1_000_000 ? v : RUB_DEFAULT[months];
   };
   const cur = isUsd(m.id) ? "USD" : "RUB";
   const amount = cur === "USD" ? plan.usd : rubFor(n);
   const sum = money(amount, cur);
-  const reqValue = (x: Method) => (x.id === "card" && req.card) || (x.id === "yoomoney" && req.yoomoney) || "";
+  const reqValue = (x: Method) =>
+    (x.id === "card" && req.card) ||
+    (x.id === "yoomoney" && req.yoomoney) ||
+    "";
   const until = addMonths(Math.max(Date.now(), account?.subUntil || 0), n);
 
   useEffect(() => {
-    if (paid) formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (paid)
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [paid]);
 
   if (sent)
@@ -195,7 +272,10 @@ function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) 
           <IconCheck size={30} />
         </div>
         <h2>Заявка отправлена</h2>
-        <p>Как только автор увидит перевод, подписка включится — пришлём уведомление. Обычно это занимает до суток.</p>
+        <p>
+          Как только автор увидит перевод, подписка включится — пришлём
+          уведомление. Обычно это занимает до суток.
+        </p>
         <div className="paybox__row">
           <Link href="/account/#sub" className="btn btn--ghost">
             Мои платежи
@@ -209,20 +289,29 @@ function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) 
 
   if (!open)
     return (
-      <button className="btn btn--ghost subpage__more" onClick={() => setOpen(true)}>
+      <button
+        className="btn btn--ghost subpage__more"
+        onClick={() => setOpen(true)}
+      >
         Оплатить ещё
       </button>
     );
 
   return (
     <div className="paybox">
-      <h2>{renew ? "Продлить платную подписку" : "Оформить платную подписку"}</h2>
+      <h2>
+        {renew ? "Продлить платную подписку" : "Оформить платную подписку"}
+      </h2>
 
       <div className="step">
         <div className="step__num">1</div>
         <div className="step__body">
           <h3>Срок</h3>
-          <div className="choice choice--period" role="radiogroup" aria-label="Срок подписки">
+          <div
+            className="choice choice--period"
+            role="radiogroup"
+            aria-label="Срок подписки"
+          >
             {plans.map((p) => (
               <button
                 key={p.months}
@@ -234,11 +323,15 @@ function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) 
               >
                 <span className="choice__title">{p.label}</span>
                 <span className="choice__price">{usd(p.usd)}</span>
-                <span className="choice__sub">или {rub(rubFor(p.months))} картой Мир / ЮMoney</span>
+                <span className="choice__sub">
+                  или {rub(rubFor(p.months))} картой Мир / ЮMoney
+                </span>
               </button>
             ))}
           </div>
-          <p className="step__hint">Подписка будет действовать до {date(until)}.</p>
+          <p className="step__hint">
+            Подписка будет действовать до {date(until)}.
+          </p>
         </div>
       </div>
 
@@ -246,7 +339,11 @@ function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) 
         <div className="step__num">2</div>
         <div className="step__body">
           <h3>Способ оплаты</h3>
-          <div className="choice choice--method" role="radiogroup" aria-label="Способ оплаты">
+          <div
+            className="choice choice--method"
+            role="radiogroup"
+            aria-label="Способ оплаты"
+          >
             {methods.map((x) => (
               <button
                 key={x.id}
@@ -259,7 +356,9 @@ function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) 
               >
                 <span className="choice__icon">{methodIcon[x.id]}</span>
                 <span className="choice__title">{x.title}</span>
-                <span className="choice__sub">{x.soon ? "Скоро" : x.where}</span>
+                <span className="choice__sub">
+                  {x.soon ? "Скоро" : x.where}
+                </span>
               </button>
             ))}
           </div>
@@ -273,15 +372,26 @@ function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) 
           {m.id === "tg" ? (
             <div className="reqs guard-off">
               <p className="reqs__text">
-                Откройте донат-бота автора в Telegram и отправьте донат на сумму <b>{sum}</b> (или эквивалент в другой валюте). Затем укажите ниже ник Telegram, с
-                которого отправили донат.
+                Откройте донат-бота автора в Telegram и отправьте донат на сумму{" "}
+                <b>{sum}</b> (или эквивалент в другой валюте). Затем укажите
+                ниже ник Telegram, с которого отправили донат.
               </p>
               {req.donateBot && /^https:\/\/t\.me\//.test(req.donateBot) ? (
-                <a href={req.donateBot} target="_blank" rel="noopener noreferrer" className="sbtn sbtn--tg reqs__tg">
+                <a
+                  href={req.donateBot}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="sbtn sbtn--tg reqs__tg"
+                >
                   <IconTelegram size={20} /> Открыть донат-бота
                 </a>
               ) : (
-                <button type="button" className="sbtn sbtn--tg reqs__tg" disabled title="Ссылка появится на настоящем сайте">
+                <button
+                  type="button"
+                  className="sbtn sbtn--tg reqs__tg"
+                  disabled
+                  title="Ссылка появится на настоящем сайте"
+                >
                   <IconTelegram size={20} /> Открыть донат-бота
                 </button>
               )}
@@ -289,7 +399,9 @@ function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) 
           ) : (
             m.requisite &&
             (!reqValue(m) ? (
-              <p className="reqs__text">Реквизиты появятся здесь после запуска сайта.</p>
+              <p className="reqs__text">
+                Реквизиты появятся здесь после запуска сайта.
+              </p>
             ) : (
               <div className="reqs guard-off">
                 <div className="req">
@@ -306,7 +418,8 @@ function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) 
             ))
           )}
           <p className="step__hint">
-            Запомните, с какой карты или кошелька платите — на следующем шаге укажете его, и автор сверит перевод.
+            Запомните, с какой карты или кошелька платите — на следующем шаге
+            укажете его, и автор сверит перевод.
           </p>
         </div>
       </div>
@@ -316,16 +429,27 @@ function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) 
         <div className="step__body">
           <h3>Сообщите об оплате</h3>
           {!paid ? (
-            <button className="btn btn--red btn--lg" onClick={() => setPaid(true)}>
+            <button
+              className="btn btn--red btn--lg"
+              onClick={() => setPaid(true)}
+            >
               Я оплатил
             </button>
           ) : (
             <PaidForm
               method={m.id}
-              onSubmit={(data) => {
-                addPayment({ months: n, amount, cur, method: m.id, ...data });
+              onSubmit={async (data) => {
+                // сумму сервер считает сам — по цене и реквизитам из админки
+                const r = await api("payments/", "POST", {
+                  months: n,
+                  method: m.id,
+                  ...data,
+                });
+                if (!r.ok) return r.data.error || "Не удалось отправить заявку";
+                await refresh();
                 setSent(true);
                 window.scrollTo({ top: 0, behavior: "smooth" });
+                return null;
               }}
             />
           )}
@@ -364,26 +488,45 @@ function PaidForm({
   onSubmit,
 }: {
   method: PayMethod;
-  onSubmit: (d: { sender: string; note?: string; receipt?: string }) => void;
+  onSubmit: (d: {
+    sender: string;
+    note?: string;
+    receipt?: string;
+  }) => Promise<string | null>;
 }) {
   const [sender, setSender] = useState("");
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
   const [receipt, setReceipt] = useState<string>();
-  const [err, setErr] = useState<{ sender?: string; name?: string; file?: string }>({});
+  const [err, setErr] = useState<{
+    sender?: string;
+    name?: string;
+    file?: string;
+    form?: string;
+  }>({});
+  const [sending, setSending] = useState(false);
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   // По просьбе автора — вместо кода: реквизиты, с которых платили. Для карты — только последние 4 цифры:
   // полный номер карты хранить на сайте нельзя (утечка = кража денег), а в банке у получателя и так видны имя и 4 последние цифры
   const senderLabel =
-    method === "tg" ? "Ваш ник в Telegram" : method === "yoomoney" ? "Номер кошелька ЮMoney, с которого платили" : "Последние 4 цифры карты, с которой платили";
+    method === "tg"
+      ? "Ваш ник в Telegram"
+      : method === "yoomoney"
+        ? "Номер кошелька ЮMoney, с которого платили"
+        : "Последние 4 цифры карты, с которой платили";
   const digits = sender.replace(/\D/g, "");
 
   const pick = async (f?: File) => {
     if (!f) return;
     setErr((e) => ({ ...e, file: undefined }));
-    if (!/^image\/(jpeg|png|webp|heic|heif)$/.test(f.type)) return setErr((e) => ({ ...e, file: "Нужен снимок экрана или фото: JPG, PNG, WebP" }));
-    if (f.size > 10 * 1024 * 1024) return setErr((e) => ({ ...e, file: "Файл больше 10 МБ" }));
+    if (!/^image\/(jpeg|png|webp|heic|heif)$/.test(f.type))
+      return setErr((e) => ({
+        ...e,
+        file: "Нужен снимок экрана или фото: JPG, PNG, WebP",
+      }));
+    if (f.size > 10 * 1024 * 1024)
+      return setErr((e) => ({ ...e, file: "Файл больше 10 МБ" }));
     setBusy(true);
     try {
       setReceipt(await shrink(f));
@@ -399,26 +542,51 @@ function PaidForm({
     <form
       className="auth__form paidform"
       noValidate
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
         const n = name.trim().slice(0, 60);
         let s = sender.trim();
         if (method === "card") {
-          if (digits.length !== 4) return setErr({ sender: "Нужны ровно 4 последние цифры карты" });
-          if (n.length < 2) return setErr({ name: "Как вас зовут в банке — так перевод найдут быстрее" });
+          if (digits.length !== 4)
+            return setErr({ sender: "Нужны ровно 4 последние цифры карты" });
+          if (n.length < 2)
+            return setErr({
+              name: "Как вас зовут в банке — так перевод найдут быстрее",
+            });
           s = `${n}, карта *${digits}`;
         } else if (method === "yoomoney") {
-          if (digits.length < 11 || digits.length > 20) return setErr({ sender: "Номер кошелька ЮMoney — от 11 до 20 цифр" });
+          if (digits.length < 11 || digits.length > 20)
+            return setErr({
+              sender: "Номер кошелька ЮMoney — от 11 до 20 цифр",
+            });
           s = `${n ? `${n}, ` : ""}кошелёк ${digits.replace(/(\d{4})(?=\d)/g, "$1 ")}`;
-        } else if (s.length < 2) return setErr({ sender: "Напишите ник, с которого платили" });
-        onSubmit({ sender: s.slice(0, 100), note: note.trim().slice(0, 300) || undefined, receipt });
+        } else if (s.length < 2)
+          return setErr({ sender: "Напишите ник, с которого платили" });
+        setSending(true);
+        const problem = await onSubmit({
+          sender: s.slice(0, 100),
+          note: note.trim().slice(0, 300) || undefined,
+          receipt,
+        });
+        setSending(false);
+        if (problem) setErr({ form: problem });
       }}
     >
       {method !== "tg" && (
         <div className={`field ${err.name ? "has-error" : ""}`}>
-          <label htmlFor="pf-name">Имя отправителя, как в банке{method === "yoomoney" ? " (по желанию)" : ""}</label>
+          <label htmlFor="pf-name">
+            Имя отправителя, как в банке
+            {method === "yoomoney" ? " (по желанию)" : ""}
+          </label>
           <div className="field__box">
-            <input id="pf-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="name" aria-invalid={!!err.name} />
+            <input
+              id="pf-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={60}
+              autoComplete="name"
+              aria-invalid={!!err.name}
+            />
           </div>
           {err.name && (
             <div className="field__err" role="alert">
@@ -433,15 +601,32 @@ function PaidForm({
           <input
             id="pf-sender"
             value={sender}
-            onChange={(e) => setSender(method === "tg" ? e.target.value : e.target.value.replace(/[^\d ]/g, ""))}
+            onChange={(e) =>
+              setSender(
+                method === "tg"
+                  ? e.target.value
+                  : e.target.value.replace(/[^\d ]/g, ""),
+              )
+            }
             maxLength={method === "card" ? 4 : method === "yoomoney" ? 24 : 80}
             inputMode={method === "tg" ? "text" : "numeric"}
-            placeholder={method === "card" ? "1234" : method === "yoomoney" ? "4100 1234 5678 9012" : "@ник"}
+            placeholder={
+              method === "card"
+                ? "1234"
+                : method === "yoomoney"
+                  ? "4100 1234 5678 9012"
+                  : "@ник"
+            }
             autoComplete="off"
             aria-invalid={!!err.sender}
           />
         </div>
-        {method === "card" && <div className="field__hint">Полный номер карты не нужен и никогда не запрашивается — автору хватает имени и 4 последних цифр.</div>}
+        {method === "card" && (
+          <div className="field__hint">
+            Полный номер карты не нужен и никогда не запрашивается — автору
+            хватает имени и 4 последних цифр.
+          </div>
+        )}
         {err.sender && (
           <div className="field__err" role="alert">
             {err.sender}
@@ -455,12 +640,21 @@ function PaidForm({
           <div className="receipt">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={receipt} alt="Чек" />
-            <button type="button" className="ways__btn" onClick={() => setReceipt(undefined)}>
+            <button
+              type="button"
+              className="ways__btn"
+              onClick={() => setReceipt(undefined)}
+            >
               Убрать
             </button>
           </div>
         ) : (
-          <button type="button" className="drop" onClick={() => file.current?.click()} disabled={busy}>
+          <button
+            type="button"
+            className="drop"
+            onClick={() => file.current?.click()}
+            disabled={busy}
+          >
             <IconUpload size={20} /> {busy ? "Загружаю…" : "Приложить чек"}
           </button>
         )}
@@ -469,25 +663,56 @@ function PaidForm({
             {err.file}
           </div>
         )}
-        <input ref={file} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
+        <input
+          ref={file}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(e) => pick(e.target.files?.[0])}
+        />
       </div>
 
       <div className="field">
         <label htmlFor="pf-note">Комментарий (по желанию)</label>
-        <textarea id="pf-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} rows={2} />
+        <textarea
+          id="pf-note"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          maxLength={300}
+          rows={2}
+        />
       </div>
 
-      <button className="btn btn--red auth__submit">Отправить на проверку</button>
+      {err.form && (
+        <div className="field__err" role="alert">
+          {err.form}
+        </div>
+      )}
+      <button className="btn btn--red auth__submit" disabled={sending || busy}>
+        {sending ? "Отправляем…" : "Отправить на проверку"}
+      </button>
     </form>
   );
 }
 
 // Частые вопросы о подписке: две колонки (при раскрытии соседние вопросы не перескакивают), ответ раскрывается плавно
 const SUB_FAQ = [
-  { q: "Почему не оплата картой прямо на сайте?", a: "Автор принимает оплату напрямую, без посредников. Поэтому это обычный перевод: вы видите, кому платите, и ничего не списывается само." },
-  { q: "Как быстро включится подписка?", a: "Переводы проверяются вручную, обычно в течение дня. Как только оплата найдётся — подписка включится, а вам придёт уведомление." },
-  { q: "Как автор поймёт, что перевод мой?", a: "В форме «Я оплатил» вы указываете, с чего платили: имя и последние 4 цифры карты или номер кошелька ЮMoney. Автор сверяет их с переводом и включает подписку именно вашему аккаунту. Полный номер карты не нужен и никогда не запрашивается." },
-  { q: "Ошибся суммой или не помню, с какой карты платил", a: "Ничего страшного: приложите в форме «Я оплатил» снимок чека — по нему перевод найдут." },
+  {
+    q: "Почему не оплата картой прямо на сайте?",
+    a: "Автор принимает оплату напрямую, без посредников. Поэтому это обычный перевод: вы видите, кому платите, и ничего не списывается само.",
+  },
+  {
+    q: "Как быстро включится подписка?",
+    a: "Переводы проверяются вручную, обычно в течение дня. Как только оплата найдётся — подписка включится, а вам придёт уведомление.",
+  },
+  {
+    q: "Как автор поймёт, что перевод мой?",
+    a: "В форме «Я оплатил» вы указываете, с чего платили: имя и последние 4 цифры карты или номер кошелька ЮMoney. Автор сверяет их с переводом и включает подписку именно вашему аккаунту. Полный номер карты не нужен и никогда не запрашивается.",
+  },
+  {
+    q: "Ошибся суммой или не помню, с какой карты платил",
+    a: "Ничего страшного: приложите в форме «Я оплатил» снимок чека — по нему перевод найдут.",
+  },
 ];
 
 function SubFaq() {
@@ -508,11 +733,25 @@ function SubFaq() {
             const i = c * half + k;
             const on = open.has(i);
             return (
-              <div key={i} className={`subfaq__item faq__item ${on ? "is-open" : ""}`}>
-                <button type="button" className="faq__q" aria-expanded={on} aria-controls={`subfaq-${i}`} onClick={() => toggle(i)}>
+              <div
+                key={i}
+                className={`subfaq__item faq__item ${on ? "is-open" : ""}`}
+              >
+                <button
+                  type="button"
+                  className="faq__q"
+                  aria-expanded={on}
+                  aria-controls={`subfaq-${i}`}
+                  onClick={() => toggle(i)}
+                >
                   {it.q}
                 </button>
-                <div className="faq__wrap" id={`subfaq-${i}`} role="region" aria-hidden={!on}>
+                <div
+                  className="faq__wrap"
+                  id={`subfaq-${i}`}
+                  role="region"
+                  aria-hidden={!on}
+                >
                   <div className="faq__inner">
                     <p className="faq__a">{it.a}</p>
                   </div>

@@ -14,7 +14,10 @@ export default function AuthPage({
   guestOnly?: boolean;
 }) {
   const { account, ready, logout } = useAccount();
-  const signedIn = ready && account && !(account.via === "email" && account.emailConfirmed === false);
+  const signedIn =
+    ready &&
+    account &&
+    !(account.via === "email" && account.emailConfirmed === false);
   return (
     <div className="container page auth-page">
       <div className="auth-card">

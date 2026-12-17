@@ -8247,3 +8247,15 @@ html {
     margin-top: 6px;
   }
 }
+/* ввод кода из письма */
+.code-input {
+  text-align: center;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 28px !important;
+  letter-spacing: 0.4em;
+}
+.auth__code {
+  width: 100%;
+  max-width: 320px;
+  margin: 6px auto 0;
+}

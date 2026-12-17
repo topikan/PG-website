@@ -10,29 +10,30 @@ import {
 import { roleLabel, type Role } from "@/lib/access";
 import { markHydrated } from "@/lib/overrides";
 import { loadContent } from "@/lib/store";
-import { isBlocked } from "@/lib/adminData";
+import { api } from "@/lib/api";
+import { setMyLikes } from "@/lib/likes";
 
 /*
-  Аккаунт посетителя. В прототипе всё хранится только в этом браузере (localStorage):
-  настоящей регистрации, паролей и писем здесь нет — их сделает сервер.
-  Роль (гость / зарегистрирован / подписчик) выводится из аккаунта:
-  нет аккаунта — гость; подписка не истекла — подписчик; иначе — зарегистрирован.
+  Аккаунт посетителя — на сервере (/api/me): почта, ник, подписка, оплаты, книги, за которыми следит.
+  Роль (гость / зарегистрирован / подписчик): нет аккаунта — гость; подписка не истекла — подписчик; иначе — зарегистрирован.
+  Сайт показывает роль для удобства, но что открыть — решает сервер.
 */
 
 export type LoginVia = "email" | "tg" | "vk" | "google" | "yandex";
 
 export type Account = {
-  name: string;
+  id: number;
+  name: string; // ник
   email?: string;
   emailConfirmed?: boolean;
-  tg?: string; // @username из Telegram
-  vk?: string; // имя страницы ВКонтакте
+  tg?: string;
+  vk?: string;
   via: LoginVia;
   created: number;
   subUntil?: number; // до какого момента оплачена подписка
   hue: number; // цвет кружка-аватара, пока нет фото
-  code?: string; // номер для комментария к переводу, по нему находят оплату
-  avatar?: string; // фото 256×256 (в прототипе — внутри браузера)
+  avatar?: string; // /media/img/… — фото профиля
+  noComments?: boolean; // администратор запретил комментарии
 };
 
 export type PayMethod = "card" | "yoomoney" | "tg" | "crypto";
@@ -44,7 +45,8 @@ export type Payment = {
   method: PayMethod;
   sender: string; // как подписан перевод: имя / последние цифры карты / ник
   note?: string;
-  receipt?: string; // снимок чека (сжатый)
+  receipt?: string; // снимок чека (сжатый) — отправляется на сервер
+  hasReceipt?: boolean;
   created: number;
   status: "pending" | "ok" | "rejected";
   reason?: string; // почему отклонено
@@ -55,7 +57,7 @@ export type Notify = {
   newBooks: boolean;
   followed: boolean;
   subEnd: boolean;
-  news?: boolean;
+  news: boolean;
 };
 
 /** 18+: yes — возраст подтверждён; hide — не показывать 18+ вообще; unknown — ещё не спрашивали */
@@ -64,116 +66,64 @@ export type AdultPref = "yes" | "hide" | "unknown";
 type Ctx = {
   ready: boolean;
   role: Role;
-  setRole: (r: Role) => void;
   account: Account | null;
-  saveAccount: (a: Account | null) => void;
-  logout: () => void;
+  refresh: () => Promise<void>;
+  logout: () => Promise<void>;
   blocked: boolean;
   adult: AdultPref;
   setAdult: (v: AdultPref) => void;
   follows: string[];
   toggleFollow: (slug: string) => void;
+  likes: string[];
+  setLiked: (slug: string, on: boolean) => void;
   notify: Notify;
   setNotify: (n: Notify) => void;
   payments: Payment[];
-  addPayment: (p: Omit<Payment, "id" | "created" | "status">) => void;
-  decidePayment: (id: string, ok: boolean, reason?: string) => void;
-  payCode: string;
 };
 
-const DAY = 86400000;
-const defaultNotify: Notify = { newBooks: true, followed: true, subEnd: true };
+const defaultNotify: Notify = {
+  newBooks: true,
+  followed: true,
+  subEnd: true,
+  news: false,
+};
 
 const AccountCtx = createContext<Ctx>({
   ready: false,
   role: "guest",
-  setRole: () => {},
   account: null,
-  saveAccount: () => {},
-  logout: () => {},
+  refresh: async () => {},
+  logout: async () => {},
   blocked: false,
   adult: "unknown",
   setAdult: () => {},
   follows: [],
   toggleFollow: () => {},
+  likes: [],
+  setLiked: () => {},
   notify: defaultNotify,
   setNotify: () => {},
   payments: [],
-  addPayment: () => {},
-  decidePayment: () => {},
-  payCode: "",
 });
 
 export const useAccount = () => useContext(AccountCtx);
 export const useRole = () => {
-  const { role, setRole } = useContext(AccountCtx);
-  return { role, setRole };
+  const { role } = useContext(AccountCtx);
+  return { role };
 };
-
-function read<T>(key: string, check: (v: unknown) => v is T): T | null {
-  try {
-    const v = JSON.parse(localStorage.getItem(key) || "null");
-    return check(v) ? v : null;
-  } catch {
-    return null;
-  }
-}
-function write(key: string, v: unknown) {
-  try {
-    if (v === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, JSON.stringify(v));
-  } catch {}
-}
-
-const isAccount = (v: unknown): v is Account =>
-  !!v &&
-  typeof v === "object" &&
-  typeof (v as Account).name === "string" &&
-  ["email", "tg", "vk", "google", "yandex"].includes((v as Account).via) &&
-  // фото — только картинка, сделанная самим сайтом
-  ((v as Account).avatar === undefined ||
-    /^data:image\/(webp|jpeg|png);base64,/.test(String((v as Account).avatar)));
-const isStrings = (v: unknown): v is string[] =>
-  Array.isArray(v) && v.every((x) => typeof x === "string");
-const isPayments = (v: unknown): v is Payment[] =>
-  Array.isArray(v) &&
-  v.every((p) => p && typeof p.id === "string" && typeof p.months === "number");
-const isNotify = (v: unknown): v is Notify =>
-  !!v && typeof v === "object" && "newBooks" in (v as object);
 
 export function roleOf(a: Account | null): Role {
   if (!a) return "guest";
   return a.subUntil && a.subUntil > Date.now() ? "subscriber" : "user";
 }
 
-export function demoAccount(
-  via: LoginVia,
-  extra: Partial<Account> = {},
-): Account {
-  const base: Account = {
-    name:
-      via === "tg"
-        ? "Читатель из Telegram"
-        : via === "vk"
-          ? "Читатель из ВКонтакте"
-          : via === "google"
-            ? "Читатель из Google"
-            : via === "yandex"
-              ? "Читатель из Яндекса"
-              : "Читатель",
-    via,
-    created: Date.now(),
-    hue: Math.floor(Math.random() * 360),
-  };
-  if (via === "tg") base.tg = "@reader";
-  if (via === "vk") base.vk = "vk.com/reader";
-  // Google и Яндекс отдают подтверждённую почту (на сервере — через OAuth)
-  if (via === "google")
-    ((base.email = "reader@gmail.com"), (base.emailConfirmed = true));
-  if (via === "yandex")
-    ((base.email = "reader@yandex.ru"), (base.emailConfirmed = true));
-  return { ...base, ...extra };
-}
+type Me = {
+  account: Account;
+  notify: Notify;
+  follows: string[];
+  likes: string[];
+  payments: Payment[];
+} | null;
 
 export default function RoleProvider({
   children,
@@ -181,89 +131,50 @@ export default function RoleProvider({
   children: React.ReactNode;
 }) {
   const [ready, setReady] = useState(false);
-  const [account, setAccount] = useState<Account | null>(null);
+  const [me, setMe] = useState<Me>(null);
   const [adult, setAdultState] = useState<AdultPref>("unknown");
-  const [follows, setFollows] = useState<string[]>([]);
-  const [notify, setNotifyState] = useState<Notify>(defaultNotify);
-  const [payments, setPayments] = useState<Payment[]>([]);
-  const [blocked, setBlocked] = useState(false);
+
+  const refresh = useCallback(async () => {
+    const r = await api<Me>("me/");
+    if (r.ok) setMe(r.data && (r.data as Me)?.account ? (r.data as Me) : null);
+  }, []);
 
   useEffect(() => {
-    // сначала — данные из админки с сервера (вошедший администратор получает полные, с черновиками)
     (async () => {
+      // данные из админки с сервера (вошедший администратор получает полные, с черновиками) и свой аккаунт
       let isAdmin = false;
       try {
         isAdmin = !!localStorage.getItem("pg-admin");
-      } catch {}
-      if (!(isAdmin && (await loadContent(true)))) await loadContent(false);
-      init();
-    })();
-    function init() {
-      let a = read("pg-account", isAccount);
-      // переход со старого переключателя ролей прототипа
-      try {
-        const old = localStorage.getItem("pg-demo-role");
-        if (!a && (old === "user" || old === "subscriber")) {
-          a = demoAccount("email", {
-            email: "reader@example.com",
-            emailConfirmed: true,
-          });
-          if (old === "subscriber") a.subUntil = Date.now() + 30 * DAY;
-          write("pg-account", a);
-        }
-        localStorage.removeItem("pg-demo-role");
         const ad = localStorage.getItem("pg-adult");
         if (ad === "yes" || ad === "hide") setAdultState(ad);
+        // данные старого прототипа из браузера больше не нужны
+        for (const k of [
+          "pg-account",
+          "pg-payments",
+          "pg-follow",
+          "pg-notify",
+          "pg-likes",
+          "pg-admin-data",
+          "pg-demo-role",
+          "pg-demo-mod",
+        ])
+          localStorage.removeItem(k);
       } catch {}
-      setAccount(a);
-      setFollows(read("pg-follow", isStrings) || []);
-      setNotifyState(read("pg-notify", isNotify) || defaultNotify);
-      setPayments(read("pg-payments", isPayments) || []);
+      await Promise.all([
+        (async () => {
+          if (!(isAdmin && (await loadContent(true)))) await loadContent(false);
+        })(),
+        refresh(),
+      ]);
       markHydrated();
       setReady(true);
-    }
+    })();
+  }, [refresh]);
+
+  const logout = useCallback(async () => {
+    await api("auth/logout/", "POST", {});
+    setMe(null);
   }, []);
-
-  const saveAccount = useCallback((a: Account | null) => {
-    setAccount(a);
-    write("pg-account", a);
-  }, []);
-
-  const logout = useCallback(() => {
-    saveAccount(null);
-    setPayments([]);
-    write("pg-payments", null);
-  }, [saveAccount]);
-
-  // переключатель прототипа: меняет аккаунт так, чтобы получилась нужная роль
-  const setRole = useCallback(
-    (r: Role) => {
-      if (r === "guest") return saveAccount(null);
-      const a =
-        account ||
-        demoAccount("email", {
-          email: "reader@example.com",
-          emailConfirmed: true,
-        });
-      saveAccount({
-        ...a,
-        subUntil: r === "subscriber" ? Date.now() + 30 * DAY : undefined,
-      });
-    },
-    [account, saveAccount],
-  );
-
-  // заблокированный админом аккаунт видит сайт как гость
-  useEffect(() => {
-    const check = () => setBlocked(isBlocked(account));
-    check();
-    window.addEventListener("pg-admin-data", check);
-    window.addEventListener("storage", check);
-    return () => {
-      window.removeEventListener("pg-admin-data", check);
-      window.removeEventListener("storage", check);
-    };
-  }, [account]);
 
   // класс на <html>: обложки 18+ размываются, пока возраст не подтверждён
   useEffect(() => {
@@ -279,108 +190,72 @@ export default function RoleProvider({
     } catch {}
   }, []);
 
-  const toggleFollow = useCallback((slug: string) => {
-    setFollows((list) => {
-      const next = list.includes(slug)
-        ? list.filter((s) => s !== slug)
-        : [...list, slug];
-      write("pg-follow", next);
-      return next;
-    });
-  }, []);
+  const toggleFollow = useCallback(
+    (slug: string) => {
+      if (!me) return;
+      const on = !me.follows.includes(slug);
+      setMe({
+        ...me,
+        follows: on
+          ? [...me.follows, slug]
+          : me.follows.filter((s) => s !== slug),
+      });
+      api("me/follow/", "POST", { slug, on }).then((r) => {
+        if (!r.ok) void refresh();
+      });
+    },
+    [me, refresh],
+  );
 
-  // у каждого аккаунта постоянный код для комментария к переводу
+  const setLiked = useCallback(
+    (slug: string, on: boolean) => {
+      if (!me) return;
+      setMe({
+        ...me,
+        likes: on
+          ? [...me.likes.filter((s) => s !== slug), slug]
+          : me.likes.filter((s) => s !== slug),
+      });
+    },
+    [me],
+  );
+
+  const setNotify = useCallback(
+    (n: Notify) => {
+      if (!me) return;
+      setMe({ ...me, notify: n });
+      api("me/", "PATCH", { notify: n }).then((r) => {
+        if (!r.ok) void refresh();
+      });
+    },
+    [me, refresh],
+  );
+
+  const account = me?.account || null;
+  // свои лайки — в общий счётчик лайков
   useEffect(() => {
-    if (account && !account.code)
-      saveAccount({
-        ...account,
-        code: `PG-${1000 + Math.floor(Math.random() * 9000)}`,
-      });
-  }, [account, saveAccount]);
-
-  const addPayment = useCallback(
-    (p: Omit<Payment, "id" | "created" | "status">) => {
-      setPayments((list) => {
-        const next = [
-          {
-            ...p,
-            id: Math.random().toString(36).slice(2, 10),
-            created: Date.now(),
-            status: "pending" as const,
-          },
-          ...list,
-        ];
-        write("pg-payments", next);
-        return next;
-      });
-    },
-    [],
-  );
-
-  // в прототипе вместо админки: подтвердить или отклонить оплату
-  const decidePayment = useCallback(
-    (id: string, ok: boolean, reason?: string) => {
-      const p = payments.find((x) => x.id === id);
-      if (!p || p.status !== "pending") return;
-      const next = payments.map((x) =>
-        x.id === id
-          ? {
-              ...x,
-              status: ok ? ("ok" as const) : ("rejected" as const),
-              reason,
-              decided: Date.now(),
-            }
-          : x,
-      );
-      setPayments(next);
-      write("pg-payments", next);
-      if (ok && account) {
-        // продление считается от конца текущей подписки, а не от сегодняшнего дня
-        const from = Math.max(Date.now(), account.subUntil || 0);
-        const d = new Date(from);
-        d.setMonth(d.getMonth() + p.months);
-        saveAccount({ ...account, subUntil: d.getTime() });
-      }
-    },
-    [payments, account, saveAccount],
-  );
-
-  const setNotify = useCallback((n: Notify) => {
-    setNotifyState(n);
-    write("pg-notify", n);
-  }, []);
-
+    if (ready) setMyLikes(me?.likes || []);
+  }, [me, ready]);
   return (
     <AccountCtx.Provider
       value={{
         ready,
-        role: blocked ? "guest" : roleOf(account),
-        blocked,
-        setRole,
+        role: roleOf(account),
+        blocked: false,
         account,
-        saveAccount,
+        refresh,
         logout,
         adult,
         setAdult,
-        follows,
+        follows: me?.follows || [],
         toggleFollow,
-        notify,
+        likes: me?.likes || [],
+        setLiked,
+        notify: me?.notify || defaultNotify,
         setNotify,
-        payments,
-        addPayment,
-        decidePayment,
-        payCode: account?.code || "",
+        payments: me?.payments || [],
       }}
     >
-      {blocked && (
-        <div className="blocked-note" role="alert">
-          Ваш аккаунт заблокирован администратором — сайт доступен как гостю.
-          Если это ошибка, напишите автору через «Контакты».{" "}
-          <button type="button" onClick={logout}>
-            Выйти
-          </button>
-        </div>
-      )}
       {children}
     </AccountCtx.Provider>
   );

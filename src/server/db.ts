@@ -10,6 +10,8 @@ import path from "node:path";
 export const DATA_DIR = process.env.PG_DATA_DIR || path.join(process.cwd(), ".data");
 // картинки — отдельно от базы: их раздаёт Caddy, а к базе у него доступа нет
 export const MEDIA_DIR = process.env.PG_MEDIA_DIR || path.join(DATA_DIR, "media", "img");
+// чеки об оплате — личные данные: лежат рядом с базой и отдаются только администратору
+export const RECEIPT_DIR = path.join(DATA_DIR, "receipts");
 
 let db: DatabaseSync | null = null;
 
@@ -17,6 +19,7 @@ export function getDb(): DatabaseSync {
   if (db) return db;
   fs.mkdirSync(DATA_DIR, { recursive: true });
   fs.mkdirSync(MEDIA_DIR, { recursive: true });
+  fs.mkdirSync(RECEIPT_DIR, { recursive: true, mode: 0o700 });
   const d = new DatabaseSync(path.join(DATA_DIR, "pg.db"));
   d.exec(`
     PRAGMA journal_mode = WAL;
@@ -53,6 +56,88 @@ export function getDb(): DatabaseSync {
     );
     CREATE TABLE IF NOT EXISTS attempts (ip TEXT NOT NULL, t INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS admin_log (id INTEGER PRIMARY KEY, t INTEGER NOT NULL, who TEXT NOT NULL, text TEXT NOT NULL);
+
+    -- аккаунты читателей
+    CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY,
+      email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+      nick TEXT NOT NULL,
+      nick_key TEXT NOT NULL UNIQUE,
+      pass TEXT NOT NULL,
+      created INTEGER NOT NULL,
+      confirmed INTEGER NOT NULL DEFAULT 0,
+      sub_until INTEGER NOT NULL DEFAULT 0,
+      blocked INTEGER NOT NULL DEFAULT 0,
+      no_comments INTEGER NOT NULL DEFAULT 0,
+      avatar TEXT,
+      hue INTEGER NOT NULL DEFAULT 0,
+      notify TEXT NOT NULL DEFAULT '{}',
+      failed INTEGER NOT NULL DEFAULT 0,
+      locked_until INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS user_sessions (
+      token_hash TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created INTEGER NOT NULL,
+      expires INTEGER NOT NULL,
+      ip TEXT
+    );
+    -- одноразовые коды и ссылки из писем: подтверждение почты, сброс пароля, смена почты
+    CREATE TABLE IF NOT EXISTS codes (
+      id INTEGER PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL,
+      code_hash TEXT NOT NULL,
+      link_hash TEXT NOT NULL UNIQUE,
+      extra TEXT,
+      created INTEGER NOT NULL,
+      expires INTEGER NOT NULL,
+      tries INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS payments (
+      id TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      months INTEGER NOT NULL,
+      amount REAL NOT NULL,
+      cur TEXT NOT NULL,
+      method TEXT NOT NULL,
+      sender TEXT NOT NULL,
+      note TEXT,
+      receipt TEXT,
+      created INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
+      reason TEXT,
+      decided INTEGER,
+      decided_by TEXT
+    );
+    CREATE TABLE IF NOT EXISTS comments (
+      id TEXT PRIMARY KEY,
+      slug TEXT NOT NULL,
+      user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      author INTEGER NOT NULL DEFAULT 0,
+      parent TEXT,
+      text TEXT NOT NULL,
+      created INTEGER NOT NULL,
+      edited INTEGER,
+      deleted INTEGER NOT NULL DEFAULT 0,
+      hidden INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS comments_slug ON comments(slug, created);
+    CREATE TABLE IF NOT EXISTS comment_reports (
+      comment_id TEXT NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      PRIMARY KEY (comment_id, user_id)
+    );
+    CREATE TABLE IF NOT EXISTS likes (
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      slug TEXT NOT NULL,
+      PRIMARY KEY (user_id, slug)
+    );
+    CREATE TABLE IF NOT EXISTS follows (
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      slug TEXT NOT NULL,
+      PRIMARY KEY (user_id, slug)
+    );
     CREATE INDEX IF NOT EXISTS attempts_ip ON attempts(ip, t);
   `);
   db = d;

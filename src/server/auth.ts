@@ -2,6 +2,7 @@ import "server-only";
 import crypto from "node:crypto";
 import type { NextRequest } from "next/server";
 import { getDb } from "./db";
+import { clearHits, hit, tooMany } from "./limit";
 
 /*
   Вход в админку: логин + пароль (scrypt), сессия — случайный токен в cookie (HttpOnly, Secure, SameSite=Strict),
@@ -37,7 +38,7 @@ export function verifyPassword(pw: string, stored: string): boolean {
 // для несуществующего логина считаем такой же хеш — чтобы по времени ответа нельзя было угадать логины
 const DUMMY = hashPassword(crypto.randomBytes(16).toString("hex"));
 
-const sha = (s: string) => crypto.createHash("sha256").update(s).digest("hex");
+export const sha = (s: string) => crypto.createHash("sha256").update(s).digest("hex");
 
 // IP клиента: Caddy сам пишет X-Forwarded-For (чужое значение не пропускает), берём последний адрес
 export function clientIp(req: NextRequest): string {
@@ -46,17 +47,13 @@ export function clientIp(req: NextRequest): string {
 }
 
 export function tooManyTries(ip: string): boolean {
-  const db = getDb();
-  const since = Date.now() - WINDOW;
-  db.prepare("DELETE FROM attempts WHERE t < ?").run(since);
-  const row = db.prepare("SELECT COUNT(*) AS n FROM attempts WHERE ip = ? AND t >= ?").get(ip, since) as { n: number };
-  return row.n >= MAX_IP_TRIES;
+  return tooMany(`admin:${ip}`, MAX_IP_TRIES, WINDOW);
 }
 
 export function login(loginName: string, password: string, ip: string): { token: string; admin: Admin } | null {
   const db = getDb();
   const now = Date.now();
-  db.prepare("INSERT INTO attempts (ip, t) VALUES (?, ?)").run(ip, now);
+  hit(`admin:${ip}`);
   const row = db.prepare("SELECT id, login, role, pass, failed, locked_until FROM admins WHERE login = ?").get(loginName) as
     | { id: number; login: string; role: AdminRole; pass: string; failed: number; locked_until: number }
     | undefined;
@@ -69,7 +66,7 @@ export function login(loginName: string, password: string, ip: string): { token:
     return null;
   }
   db.prepare("UPDATE admins SET failed = 0, locked_until = 0 WHERE id = ?").run(row.id);
-  db.prepare("DELETE FROM attempts WHERE ip = ?").run(ip);
+  clearHits(`admin:${ip}`);
   db.prepare("DELETE FROM sessions WHERE expires < ?").run(now);
   const token = crypto.randomBytes(32).toString("base64url");
   db.prepare("INSERT INTO sessions (token_hash, admin_id, created, expires, ip) VALUES (?, ?, ?, ?, ?)").run(sha(token), row.id, now, now + SESSION_DAYS * DAY, ip);

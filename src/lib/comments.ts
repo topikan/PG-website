@@ -32,7 +32,7 @@ export const AUTHOR = {
 };
 
 export const key = (slug: string) => `pg-comments:${slug}`;
-export const meId = (a: Account) => `u${a.created}`;
+export const meId = (a: Account) => `u${a.id}`;
 
 export const isC = (v: unknown): v is C[] =>
   Array.isArray(v) &&

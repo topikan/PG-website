@@ -13,6 +13,8 @@ import Avatar from "./Avatar";
 import { methodName } from "../sub/Subscribe";
 import { money, months, PRICE_TEXT } from "@/data/payment";
 import { useAccount, type Account, type LoginVia } from "../RoleProvider";
+import { api } from "@/lib/api";
+import { ConfirmCode } from "../auth/AuthForms";
 import {
   IconBell,
   IconHeadphones,
@@ -134,7 +136,10 @@ function CabinetView({
     const n = nav.current;
     const a = n?.querySelector<HTMLElement>("a.is-active");
     if (!n || !a || n.scrollWidth <= n.clientWidth) return;
-    n.scrollTo({ left: a.offsetLeft - (n.clientWidth - a.offsetWidth) / 2, behavior: "smooth" });
+    n.scrollTo({
+      left: a.offsetLeft - (n.clientWidth - a.offsetWidth) / 2,
+      behavior: "smooth",
+    });
   }, [tab]);
   return (
     <div className="container page">
@@ -172,8 +177,8 @@ function CabinetView({
           </nav>
           <button
             className="btn btn--ghost btn--sm cab__logout"
-            onClick={() => {
-              logout();
+            onClick={async () => {
+              await logout();
               router.push("/");
             }}
           >
@@ -200,36 +205,41 @@ function CabinetView({
   );
 }
 
+// Почта не подтверждена: ввести код из письма прямо здесь
 function ConfirmBanner({ account }: { account: Account }) {
-  const { saveAccount } = useAccount();
-  const [again, setAgain] = useState(false);
+  const [open, setOpen] = useState(false);
   return (
     <div className="cab__alert">
       <IconMail size={22} />
       <div>
         <b>Подтвердите почту {account.email}</b>
-        <p>Без этого нельзя оставлять комментарии. Слушать и читать можно.</p>
+        <p>
+          Без этого нельзя оставлять комментарии, ставить лайки и оформлять
+          подписку.
+        </p>
+        {open && <ConfirmCode />}
       </div>
-      <div className="cab__alert-btns">
-        <button
-          className="btn btn--ghost btn--sm"
-          disabled={again}
-          onClick={() => setAgain(true)}
-        >
-          {again ? "Письмо отправлено" : "Отправить ещё раз"}
-        </button>
-        <button
-          className="btn btn--outline btn--sm"
-          onClick={() => saveAccount({ ...account, emailConfirmed: true })}
-        >
-          Подтвердить
-        </button>
-      </div>
+      {!open && (
+        <div className="cab__alert-btns">
+          <button
+            className="btn btn--outline btn--sm"
+            onClick={() => setOpen(true)}
+          >
+            Ввести код
+          </button>
+        </div>
+      )}
     </div>
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
     <section className="cab__sec" aria-label={title}>
       <h2 className="cab__h">{title}</h2>
@@ -332,29 +342,43 @@ function FollowBlock() {
 
 function SubBlock({ account, sub }: { account: Account; sub: boolean }) {
   const { payments } = useAccount();
-  const left = account.subUntil ? Math.ceil((account.subUntil - Date.now()) / DAY) : 0;
+  const left = account.subUntil
+    ? Math.ceil((account.subUntil - Date.now()) / DAY)
+    : 0;
   const expired = !sub && !!account.subUntil;
   return (
     <Section title="Подписка">
       {sub && account.subUntil ? (
         <div className={`subcard ${left <= 3 ? "is-ending" : ""}`}>
           <div>
-            <div className="subcard__state">Активна до {date(account.subUntil)}</div>
+            <div className="subcard__state">
+              Активна до {date(account.subUntil)}
+            </div>
             <p>
               {left <= 3
                 ? `Осталось ${left} дн. Продлите, чтобы не потерять доступ.`
                 : `Осталось ${left} дн. За 3 дня до конца напомним.`}
             </p>
           </div>
-          <Link href="/subscribe/" className={`btn ${left <= 3 ? "btn--red" : "btn--outline"}`}>
+          <Link
+            href="/subscribe/"
+            className={`btn ${left <= 3 ? "btn--red" : "btn--outline"}`}
+          >
             Продлить
           </Link>
         </div>
       ) : (
         <div className="subcard">
           <div>
-            <div className="subcard__state">{expired ? `Закончилась ${date(account.subUntil!)}` : "Подписки нет"}</div>
-            <p>{PRICE_TEXT} — все книги, аудио и видео целиком и звезда подписчика у аватара.</p>
+            <div className="subcard__state">
+              {expired
+                ? `Закончилась ${date(account.subUntil!)}`
+                : "Подписки нет"}
+            </div>
+            <p>
+              {PRICE_TEXT} — все книги, аудио и видео целиком и звезда
+              подписчика у аватара.
+            </p>
           </div>
           <Link href="/subscribe/" className="btn btn--red">
             {expired ? "Продлить" : "Оформить платную подписку"}
@@ -370,12 +394,27 @@ function SubBlock({ account, sub }: { account: Account; sub: boolean }) {
           {payments.map((p) => (
             <div key={p.id} className={`pays__row is-${p.status}`}>
               <div className="pays__main">
-                <b>{money(p.amount, p.cur)}</b> за {p.months} {months(p.months)} · {methodName(p.method)}
-                <div className="pays__date">{new Date(p.created).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" }).replace(/ г\.$/, "")}</div>
-                {p.status === "rejected" && p.reason && <div className="pays__reason">{p.reason}</div>}
+                <b>{money(p.amount, p.cur)}</b> за {p.months} {months(p.months)}{" "}
+                · {methodName(p.method)}
+                <div className="pays__date">
+                  {new Date(p.created)
+                    .toLocaleDateString("ru-RU", {
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                    })
+                    .replace(/ г\.$/, "")}
+                </div>
+                {p.status === "rejected" && p.reason && (
+                  <div className="pays__reason">{p.reason}</div>
+                )}
               </div>
               <span className="pays__status">
-                {p.status === "pending" ? "На проверке" : p.status === "ok" ? "Подтверждено" : "Отклонено"}
+                {p.status === "pending"
+                  ? "На проверке"
+                  : p.status === "ok"
+                    ? "Подтверждено"
+                    : "Отклонено"}
               </span>
             </div>
           ))}
@@ -394,9 +433,10 @@ const viaName: Record<LoginVia, string> = {
 };
 
 function ProfileBlock({ account }: { account: Account }) {
-  const { saveAccount } = useAccount();
+  const { refresh } = useAccount();
   const [name, setName] = useState(account.name);
   const [saved, setSaved] = useState(false);
+  const [nickErr, setNickErr] = useState("");
   const [emailOpen, setEmailOpen] = useState(false);
   const [passOpen, setPassOpen] = useState(false);
   return (
@@ -404,16 +444,31 @@ function ProfileBlock({ account }: { account: Account }) {
       <AvatarEdit account={account} />
       <form
         className="cab__name-form"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
           const n = name.trim().replace(/\s+/g, " ");
-          if (n.length < 2 || n.length > 32 || !/^[\p{L}\p{N}][\p{L}\p{N} ._-]*$/u.test(n)) return;
-          saveAccount({ ...account, name: n });
+          if (
+            n.length < 2 ||
+            n.length > 32 ||
+            !/^[\p{L}\p{N}][\p{L}\p{N} ._-]*$/u.test(n)
+          )
+            return setNickErr(
+              "Ник — от 2 до 32 символов: буквы, цифры, пробел, точка, дефис, подчёркивание",
+            );
+          const r = await api("me/", "PATCH", { nick: n });
+          if (!r.ok)
+            return setNickErr(
+              r.data.fields?.nick || r.data.error || "Не удалось сохранить",
+            );
+          setNickErr("");
+          await refresh();
           setSaved(true);
           setTimeout(() => setSaved(false), 2000);
         }}
       >
-        <label htmlFor="cab-name">Ник (виден в комментариях, у каждого свой)</label>
+        <label htmlFor="cab-name">
+          Ник (виден в комментариях, у каждого свой)
+        </label>
         <div className="cab__inline">
           <input
             id="cab-name"
@@ -428,6 +483,11 @@ function ProfileBlock({ account }: { account: Account }) {
             {saved ? "Сохранено" : "Сохранить"}
           </button>
         </div>
+        {nickErr && (
+          <div className="field__err" role="alert">
+            {nickErr}
+          </div>
+        )}
       </form>
 
       <h3 className="cab__sub-h">Вход</h3>
@@ -439,9 +499,14 @@ function ProfileBlock({ account }: { account: Account }) {
           <span className="ways__name">Почта</span>
           <span className="ways__val">
             {account.email || "не указана"}
-            {account.email && account.emailConfirmed === false && <em> · не подтверждена</em>}
+            {account.email && account.emailConfirmed === false && (
+              <em> · не подтверждена</em>
+            )}
           </span>
-          <button className="ways__btn ways__btn--add" onClick={() => setEmailOpen(true)}>
+          <button
+            className="ways__btn ways__btn--add"
+            onClick={() => setEmailOpen(true)}
+          >
             {account.email ? "Сменить" : "Указать"}
           </button>
         </div>
@@ -499,7 +564,7 @@ async function toAvatar(file: File): Promise<string> {
 }
 
 function AvatarEdit({ account }: { account: Account }) {
-  const { saveAccount, role } = useAccount();
+  const { refresh, role } = useAccount();
   const input = useRef<HTMLInputElement>(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -513,12 +578,17 @@ function AvatarEdit({ account }: { account: Account }) {
       return setErr("Файл больше 5 МБ — выберите поменьше");
     setBusy(true);
     try {
-      saveAccount({ ...account, avatar: await toAvatar(file) });
+      const r = await api("me/", "PATCH", { avatar: await toAvatar(file) });
+      if (!r.ok) throw new Error(r.data.error || "server");
+      await refresh();
     } catch (e) {
+      const m = (e as Error).message;
       setErr(
-        (e as Error).message === "small"
+        m === "small"
           ? "Фото слишком маленькое — нужно хотя бы 64×64"
-          : "Не удалось открыть это фото",
+          : m && m !== "server" && !/^[a-z]/i.test(m)
+            ? m
+            : "Не удалось загрузить это фото",
       );
     } finally {
       setBusy(false);
@@ -551,7 +621,10 @@ function AvatarEdit({ account }: { account: Account }) {
           {account.avatar && (
             <button
               className="ways__btn"
-              onClick={() => saveAccount({ ...account, avatar: undefined })}
+              onClick={async () => {
+                await api("me/", "PATCH", { avatar: null });
+                await refresh();
+              }}
             >
               Удалить
             </button>
@@ -578,6 +651,7 @@ function AvatarEdit({ account }: { account: Account }) {
   );
 }
 
+// Смена почты: пароль → код на новую почту → готово (старая почта действует, пока новую не подтвердят)
 function EmailModal({
   account,
   onClose,
@@ -585,61 +659,130 @@ function EmailModal({
   account: Account;
   onClose: () => void;
 }) {
-  const { saveAccount } = useAccount();
+  const { refresh } = useAccount();
   const [email, setEmail] = useState("");
   const [pass, setPass] = useState("");
+  const [code, setCode] = useState("");
+  const [step, setStep] = useState<"form" | "code" | "done">("form");
   const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
   return (
-    <Modal title="Привязать почту" onClose={onClose}>
-      <form
-        className="auth__form"
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!EMAIL.test(email.trim())) return setErr("Проверьте адрес почты");
-          if (pass.length < 8 || !/\d/.test(pass) || !/\p{L}/u.test(pass))
-            return setErr("Пароль — не короче 8 символов, буквы и цифры");
-          saveAccount({
-            ...account,
-            email: email.trim(),
-            emailConfirmed: false,
-          });
-          onClose();
-        }}
-      >
-        <div className="field">
-          <label htmlFor="m-email">Почта</label>
-          <div className="field__box">
-            <input
-              id="m-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
-              maxLength={120}
-            />
-          </div>
+    <Modal title="Сменить почту" onClose={onClose}>
+      {step === "done" ? (
+        <div className="auth auth--sent">
+          <p>Почта изменена. Теперь входите с ней.</p>
+          <button className="btn btn--ghost" onClick={onClose}>
+            Готово
+          </button>
         </div>
-        <div className="field">
-          <label htmlFor="m-pass">Пароль для входа по почте</label>
-          <div className="field__box">
-            <input
-              id="m-pass"
-              type="password"
-              value={pass}
-              onChange={(e) => setPass(e.target.value)}
-              autoComplete="new-password"
-              maxLength={64}
-            />
+      ) : step === "code" ? (
+        <form
+          className="auth__form"
+          noValidate
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (code.length !== 6) return setErr("Код — 6 цифр из письма");
+            setBusy(true);
+            const r = await api("auth/confirm/", "POST", { code, email: true });
+            setBusy(false);
+            if (!r.ok) return setErr(r.data.error || "Неверный код");
+            await refresh();
+            setStep("done");
+          }}
+        >
+          <p className="auth__lead">
+            Мы отправили код на <b>{email}</b>. Введите его — или нажмите кнопку
+            в письме.
+          </p>
+          <div className="field">
+            <label htmlFor="m-code">Код из письма</label>
+            <div className="field__box">
+              <input
+                id="m-code"
+                className="code-input"
+                value={code}
+                onChange={(e) =>
+                  setCode(e.target.value.replace(/\D/g, "").slice(0, 6))
+                }
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+              />
+            </div>
           </div>
-        </div>
-        {err && (
-          <div className="field__err" role="alert">
-            {err}
+          {err && (
+            <div className="field__err" role="alert">
+              {err}
+            </div>
+          )}
+          <button className="btn btn--red" disabled={busy}>
+            Подтвердить
+          </button>
+        </form>
+      ) : (
+        <form
+          className="auth__form"
+          noValidate
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!EMAIL.test(email.trim()))
+              return setErr("Проверьте адрес почты");
+            if (!pass) return setErr("Введите пароль от аккаунта");
+            setBusy(true);
+            const r = await api("me/email/", "POST", {
+              email: email.trim(),
+              password: pass,
+            });
+            setBusy(false);
+            if (!r.ok)
+              return setErr(
+                r.data.fields?.email ||
+                  r.data.fields?.password ||
+                  r.data.error ||
+                  "Не получилось",
+              );
+            setErr("");
+            setPass("");
+            setStep("code");
+          }}
+        >
+          <p className="auth__lead">Сейчас: {account.email}</p>
+          <div className="field">
+            <label htmlFor="m-email">Новая почта</label>
+            <div className="field__box">
+              <input
+                id="m-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+                maxLength={120}
+              />
+            </div>
           </div>
-        )}
-        <button className="btn btn--red">Привязать</button>
-      </form>
+          <div className="field">
+            <label htmlFor="m-pass">Пароль от аккаунта</label>
+            <div className="field__box">
+              <input
+                id="m-pass"
+                type="password"
+                value={pass}
+                onChange={(e) => setPass(e.target.value)}
+                autoComplete="current-password"
+                maxLength={128}
+              />
+            </div>
+          </div>
+          {err && (
+            <div className="field__err" role="alert">
+              {err}
+            </div>
+          )}
+          <button className="btn btn--red" disabled={busy}>
+            {busy ? "Отправляем код…" : "Прислать код на новую почту"}
+          </button>
+        </form>
+      )}
     </Modal>
   );
 }
@@ -662,7 +805,7 @@ function PassModal({ onClose }: { onClose: () => void }) {
         <form
           className="auth__form"
           noValidate
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
             if (!cur) return setErr("Введите текущий пароль");
             if (next.length < 8 || !/\d/.test(next) || !/\p{L}/u.test(next))
@@ -670,6 +813,17 @@ function PassModal({ onClose }: { onClose: () => void }) {
                 "Новый пароль — не короче 8 символов, буквы и цифры",
               );
             if (next === cur) return setErr("Новый пароль совпадает с текущим");
+            const r = await api("me/password/", "POST", {
+              old: cur,
+              password: next,
+            });
+            if (!r.ok)
+              return setErr(
+                r.data.fields?.old ||
+                  r.data.fields?.password ||
+                  r.data.error ||
+                  "Не получилось",
+              );
             setOk(true);
           }}
         >
@@ -772,7 +926,12 @@ function SettingsBlock() {
         onChange={(v) => setNotify({ ...notify, newBooks: v })}
         label="Новые книги и видео"
       />
-      <Toggle checked={!!notify.news} onChange={(v) => setNotify({ ...notify, news: v })} label="Новости автора" hint="О каждой новой записи в «Новостях»" />
+      <Toggle
+        checked={!!notify.news}
+        onChange={(v) => setNotify({ ...notify, news: v })}
+        label="Новости автора"
+        hint="О каждой новой записи в «Новостях»"
+      />
       <Toggle
         checked={notify.followed}
         onChange={(v) => setNotify({ ...notify, followed: v })}

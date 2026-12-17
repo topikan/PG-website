@@ -1,0 +1,29 @@
+import type { NextRequest } from "next/server";
+import { canOpenServer, findWorkServer, roleOfUser } from "@/server/catalog";
+import { readKey } from "@/server/content";
+import { fail, json } from "@/server/http";
+import { userFromRequest } from "@/server/users";
+
+export const dynamic = "force-dynamic";
+
+/*
+  Тексты глав книги — только те, что открыты этому читателю (гость / зарегистрированный / подписчик).
+  Закрытые главы сервер не отдаёт вовсе, поэтому обойти замок в браузере нельзя.
+*/
+export function GET(req: NextRequest) {
+  const slug = req.nextUrl.searchParams.get("work") || "";
+  if (!/^[a-z0-9-]{1,80}$/.test(slug)) return fail(400, "Неверный адрес");
+  const work = findWorkServer(slug);
+  if (!work) return fail(404, "Нет такой книги");
+  const role = roleOfUser(userFromRequest(req));
+  // тексты лежат в полном каталоге из админки
+  const full = readKey("catalog");
+  const src = Array.isArray(full) ? (full as typeof work[]).find((w) => w.slug === slug) : undefined;
+  const out: Record<string, string> = {};
+  for (const c of work.chapters || []) {
+    if (!canOpenServer(role, work, c, "text")) continue;
+    const t = src?.chapters?.find((x) => x.slug === c.slug)?.text;
+    if (typeof t === "string" && t.trim()) out[c.slug] = t;
+  }
+  return json({ role, texts: out });
+}

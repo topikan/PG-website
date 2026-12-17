@@ -1,32 +1,29 @@
 "use client";
-import { isBlocked } from "@/lib/adminData";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
-import { demoAccount, useAccount, type LoginVia } from "../RoleProvider";
+import { api } from "@/lib/api";
+import { useAccount } from "../RoleProvider";
 import { IconEye, IconMail } from "../Icons";
 
 /*
-  Формы входа и регистрации. По решению автора (17.12.2026) — только почта и пароль,
-  у каждого уникальный ник. Входа через соцсети нет.
-  В прототипе ничего никуда не отправляется: аккаунт создаётся только в этом браузере.
+  Вход, регистрация, подтверждение почты и восстановление пароля — через сервер.
+  По решению автора — только почта и пароль, у каждого уникальный ник. Входа через соцсети нет.
 */
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const NICK = /^[\p{L}\p{N}][\p{L}\p{N} ._-]*$/u;
 
 // куда вернуть после входа: только адреса этого сайта
 export function useNext(fallback = "/account/") {
   const [next, setNext] = useState(fallback);
   useEffect(() => {
     const n = new URLSearchParams(window.location.search).get("next");
-    if (n && n.startsWith("/") && !n.startsWith("//") && !n.includes("\\")) setNext(n);
+    if (n && n.startsWith("/") && !n.startsWith("//") && !n.includes("\\"))
+      setNext(n);
   }, []);
   return next;
-}
-
-function DemoNote() {
-  return null;
 }
 
 function Field({
@@ -60,7 +57,9 @@ function Field({
           onChange={(e) => onChange(e.target.value)}
           autoComplete={autoComplete}
           aria-invalid={!!error}
-          aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined}
+          aria-describedby={
+            error ? `${id}-err` : hint ? `${id}-hint` : undefined
+          }
           maxLength={type === "email" ? 120 : 64}
           spellCheck={false}
         />
@@ -90,37 +89,59 @@ function Field({
   );
 }
 
-export function LoginForm({ onDone, onSwitch }: { onDone?: () => void; onSwitch?: () => void } = {}) {
-  const { saveAccount, account } = useAccount();
+function passProblem(p: string) {
+  if (p.length < 8) return "Пароль — не короче 8 символов";
+  if (!/\d/.test(p) || !/\p{L}/u.test(p))
+    return "Добавьте в пароль и буквы, и цифры";
+  return undefined;
+}
+
+export function LoginForm({
+  onDone,
+  onSwitch,
+}: { onDone?: () => void; onSwitch?: () => void } = {}) {
+  const { refresh } = useAccount();
   const router = useRouter();
   const next = useNext();
   const [email, setEmail] = useState("");
   const [pass, setPass] = useState("");
-  const [err, setErr] = useState<{ email?: string; pass?: string }>({});
+  const [err, setErr] = useState<{
+    email?: string;
+    pass?: string;
+    form?: string;
+  }>({});
+  const [busy, setBusy] = useState(false);
 
-  const done = (via: LoginVia, extra = {}) => {
-    const acc = { ...demoAccount(via, extra), subUntil: account?.subUntil };
-    if (isBlocked(acc)) return setErr({ email: "Этот аккаунт заблокирован. Если это ошибка — напишите автору через «Контакты»." });
-    saveAccount(acc);
-    if (onDone) onDone();
-    else router.push(next);
-  };
-
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const er: typeof err = {};
     if (!EMAIL.test(email.trim())) er.email = "Проверьте адрес почты";
     if (!pass) er.pass = "Введите пароль";
     setErr(er);
     if (Object.keys(er).length) return;
-    const name = email.trim().split("@")[0];
-    done("email", { email: email.trim(), emailConfirmed: true, name });
+    setBusy(true);
+    const r = await api("auth/login/", "POST", {
+      email: email.trim(),
+      password: pass,
+    });
+    setBusy(false);
+    if (!r.ok) return setErr({ form: r.data.error || "Не удалось войти" });
+    await refresh();
+    if (onDone) onDone();
+    else router.push(next);
   };
 
   return (
     <div className="auth">
       <form onSubmit={submit} noValidate className="auth__form">
-        <Field label="Почта" type="email" value={email} onChange={setEmail} error={err.email} autoComplete="email" />
+        <Field
+          label="Почта"
+          type="email"
+          value={email}
+          onChange={setEmail}
+          error={err.email}
+          autoComplete="email"
+        />
         <Field
           label="Пароль"
           type="password"
@@ -132,7 +153,14 @@ export function LoginForm({ onDone, onSwitch }: { onDone?: () => void; onSwitch?
         <Link href="/reset/" className="auth__link auth__forgot">
           Забыли пароль?
         </Link>
-        <button className="btn btn--red auth__submit">Войти</button>
+        {err.form && (
+          <div className="field__err" role="alert">
+            {err.form}
+          </div>
+        )}
+        <button className="btn btn--red auth__submit" disabled={busy}>
+          {busy ? "Входим…" : "Войти"}
+        </button>
       </form>
       <p className="auth__switch">
         Нет аккаунта?{" "}
@@ -141,69 +169,79 @@ export function LoginForm({ onDone, onSwitch }: { onDone?: () => void; onSwitch?
             Зарегистрироваться
           </button>
         ) : (
-          <Link href={`/register/${next !== "/account/" ? `?next=${encodeURIComponent(next)}` : ""}`}>Зарегистрироваться</Link>
+          <Link
+            href={`/register/${next !== "/account/" ? `?next=${encodeURIComponent(next)}` : ""}`}
+          >
+            Зарегистрироваться
+          </Link>
         )}
       </p>
-      <DemoNote />
     </div>
   );
 }
 
-export function RegisterForm({ onDone, onSwitch }: { onDone?: () => void; onSwitch?: () => void } = {}) {
-  const { saveAccount, account } = useAccount();
+export function RegisterForm({
+  onDone,
+  onSwitch,
+}: { onDone?: () => void; onSwitch?: () => void } = {}) {
+  const { account, refresh } = useAccount();
   const router = useRouter();
   const next = useNext();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [pass, setPass] = useState("");
   const [agree, setAgree] = useState(false);
-  const [err, setErr] = useState<{ name?: string; email?: string; pass?: string; agree?: string }>({});
-  const [sent, setSent] = useState<string | null>(null);
+  const [err, setErr] = useState<{
+    name?: string;
+    email?: string;
+    pass?: string;
+    agree?: string;
+    form?: string;
+  }>({});
+  const [busy, setBusy] = useState(false);
 
   const go = () => (onDone ? onDone() : router.push(next));
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const er: typeof err = {};
     const n = name.trim().replace(/\s+/g, " ");
     if (n.length < 2 || n.length > 32) er.name = "Ник — от 2 до 32 символов";
-    else if (!/^[\p{L}\p{N}][\p{L}\p{N} ._-]*$/u.test(n)) er.name = "В нике можно буквы, цифры, пробел, точку, дефис и подчёркивание";
+    else if (!NICK.test(n))
+      er.name =
+        "В нике можно буквы, цифры, пробел, точку, дефис и подчёркивание";
     if (!EMAIL.test(email.trim())) er.email = "Проверьте адрес почты";
-    if (pass.length < 8) er.pass = "Пароль — не короче 8 символов";
-    else if (!/\d/.test(pass) || !/\p{L}/u.test(pass)) er.pass = "Добавьте в пароль и буквы, и цифры";
+    const pp = passProblem(pass);
+    if (pp) er.pass = pp;
     if (!agree) er.agree = "Нужно согласие с правилами";
     setErr(er);
     if (Object.keys(er).length) return;
-    const acc = demoAccount("email", { name: n, email: email.trim(), emailConfirmed: false });
-    if (isBlocked(acc)) return setErr({ email: "С этой почтой регистрация недоступна: аккаунт заблокирован." });
-    saveAccount(acc);
-    setSent(email.trim());
+    setBusy(true);
+    const r = await api("auth/register/", "POST", {
+      nick: n,
+      email: email.trim(),
+      password: pass,
+      agree,
+    });
+    setBusy(false);
+    if (!r.ok) {
+      const f = r.data.fields || {};
+      return setErr({
+        name: f.nick,
+        email: f.email,
+        pass: f.password,
+        agree: f.agree,
+        form: Object.keys(f).length
+          ? undefined
+          : r.data.error || "Не удалось зарегистрироваться",
+      });
+    }
+    await refresh();
   };
 
-  if (sent || (account?.via === "email" && account.emailConfirmed === false))
-    return (
-      <div className="auth auth--sent">
-        <IconMail size={40} className="auth__icon" />
-        <h2>Подтвердите почту</h2>
-        <p>
-          Мы отправили письмо на <b>{sent || account?.email}</b>. Откройте его и нажмите на ссылку — после этого можно
-          будет комментировать. Слушать и читать можно уже сейчас.
-        </p>
-        <p className="auth__muted">Письма нет? Проверьте «Спам» или отправьте ещё раз через минуту.</p>
-        <button
-          className="btn btn--red"
-          onClick={() => {
-            if (account) saveAccount({ ...account, emailConfirmed: true });
-            go();
-          }}
-        >
-          Открыть письмо
-        </button>
-        <button className="btn btn--ghost" onClick={go}>
-          Подтвержу позже
-        </button>
-      </div>
-    );
+  // аккаунт создан, почта не подтверждена — экран с кодом
+  if (account && account.emailConfirmed === false)
+    return <ConfirmCode onDone={go} />;
 
   return (
     <div className="auth">
@@ -214,8 +252,23 @@ export function RegisterForm({ onDone, onSwitch }: { onDone?: () => void; onSwit
         <li>Уведомления о новых главах</li>
       </ul>
       <form onSubmit={submit} noValidate className="auth__form">
-        <Field label="Ник" value={name} onChange={setName} error={err.name} autoComplete="nickname" hint="Его увидят в комментариях. У каждого свой — два одинаковых ника быть не может" />
-        <Field label="Почта" type="email" value={email} onChange={setEmail} error={err.email} autoComplete="email" />
+        <Field
+          label="Ник"
+          value={name}
+          onChange={setName}
+          error={err.name}
+          autoComplete="nickname"
+          hint="Его увидят в комментариях. У каждого свой — два одинаковых ника быть не может"
+        />
+        <Field
+          label="Почта"
+          type="email"
+          value={email}
+          onChange={setEmail}
+          error={err.email}
+          autoComplete="email"
+          hint="На неё придёт письмо с кодом подтверждения"
+        />
         <Field
           label="Пароль"
           type="password"
@@ -226,7 +279,11 @@ export function RegisterForm({ onDone, onSwitch }: { onDone?: () => void; onSwit
           hint="Не короче 8 символов, буквы и цифры"
         />
         <label className={`check ${err.agree ? "has-error" : ""}`}>
-          <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={agree}
+            onChange={(e) => setAgree(e.target.checked)}
+          />
           <span>
             Согласен с <Link href="/terms/">правилами сайта</Link> и{" "}
             <Link href="/privacy/">политикой конфиденциальности</Link>
@@ -237,7 +294,14 @@ export function RegisterForm({ onDone, onSwitch }: { onDone?: () => void; onSwit
             {err.agree}
           </div>
         )}
-        <button className="btn btn--red auth__submit">Зарегистрироваться</button>
+        {err.form && (
+          <div className="field__err" role="alert">
+            {err.form}
+          </div>
+        )}
+        <button className="btn btn--red auth__submit" disabled={busy}>
+          {busy ? "Создаём аккаунт…" : "Зарегистрироваться"}
+        </button>
       </form>
       <p className="auth__switch">
         Уже есть аккаунт?{" "}
@@ -249,45 +313,239 @@ export function RegisterForm({ onDone, onSwitch }: { onDone?: () => void; onSwit
           <Link href="/login/">Войти</Link>
         )}
       </p>
-      <DemoNote />
     </div>
   );
 }
 
-export function ResetForm() {
-  const [email, setEmail] = useState("");
+// Ввод кода из письма (после регистрации или в личном кабинете)
+export function ConfirmCode({ onDone }: { onDone?: () => void }) {
+  const { account, refresh } = useAccount();
+  const [code, setCode] = useState("");
   const [err, setErr] = useState<string>();
-  const [sent, setSent] = useState(false);
+  const [note, setNote] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const [wait, setWait] = useState(0);
+  useEffect(() => {
+    if (!wait) return;
+    const t = setTimeout(() => setWait(wait - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
 
-  if (sent)
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const c = code.replace(/\D/g, "");
+    if (c.length !== 6) return setErr("Код — 6 цифр из письма");
+    setBusy(true);
+    const r = await api("auth/confirm/", "POST", { code: c });
+    setBusy(false);
+    if (!r.ok) return setErr(r.data.error || "Неверный код");
+    await refresh();
+    onDone?.();
+  };
+  const resend = async () => {
+    setErr(undefined);
+    const r = await api("auth/resend/", "POST", {});
+    if (!r.ok) return setErr(r.data.error);
+    setNote("Новое письмо отправлено. Старый код больше не действует.");
+    setWait(60);
+  };
+
+  return (
+    <div className="auth auth--sent">
+      <IconMail size={40} className="auth__icon" />
+      <h2>Подтвердите почту</h2>
+      <p>
+        Мы отправили письмо с кодом на <b>{account?.email}</b>. Введите код ниже
+        или нажмите в письме кнопку «Подтвердить создание аккаунта».
+      </p>
+      <form className="auth__form auth__code" onSubmit={submit} noValidate>
+        <div className={`field ${err ? "has-error" : ""}`}>
+          <label htmlFor="confirm-code">Код из письма</label>
+          <div className="field__box">
+            <input
+              id="confirm-code"
+              value={code}
+              onChange={(e) =>
+                setCode(e.target.value.replace(/\D/g, "").slice(0, 6))
+              }
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              placeholder="000000"
+              maxLength={6}
+              className="code-input"
+            />
+          </div>
+          {err && (
+            <div className="field__err" role="alert">
+              {err}
+            </div>
+          )}
+        </div>
+        <button className="btn btn--red auth__submit" disabled={busy}>
+          {busy ? "Проверяем…" : "Подтвердить"}
+        </button>
+      </form>
+      {note && <p className="auth__muted">{note}</p>}
+      <p className="auth__muted">
+        Письма нет? Проверьте «Спам».{" "}
+        <button
+          type="button"
+          className="auth__inline"
+          onClick={resend}
+          disabled={wait > 0}
+        >
+          {wait > 0 ? `Отправить ещё раз через ${wait} с` : "Отправить ещё раз"}
+        </button>
+      </p>
+      {onDone && (
+        <button className="btn btn--ghost" onClick={onDone}>
+          Подтвержу позже
+        </button>
+      )}
+    </div>
+  );
+}
+
+// Восстановление пароля: почта → код из письма + новый пароль. Или ссылка из письма (?t=…) → только новый пароль.
+export function ResetForm() {
+  const { refresh } = useAccount();
+  const router = useRouter();
+  const [token, setToken] = useState<string | null>(null);
+  const [step, setStep] = useState<"email" | "code" | "done">("email");
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [pass, setPass] = useState("");
+  const [err, setErr] = useState<{
+    email?: string;
+    code?: string;
+    pass?: string;
+    form?: string;
+  }>({});
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get("t");
+    if (t && /^[A-Za-z0-9_-]{20,100}$/.test(t)) {
+      setToken(t);
+      setStep("code");
+    }
+  }, []);
+
+  const request = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!EMAIL.test(email.trim()))
+      return setErr({ email: "Проверьте адрес почты" });
+    setBusy(true);
+    const r = await api("auth/reset-request/", "POST", { email: email.trim() });
+    setBusy(false);
+    if (!r.ok) return setErr({ form: r.data.error });
+    setErr({});
+    setStep("code");
+  };
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const er: typeof err = {};
+    if (!token && code.replace(/\D/g, "").length !== 6)
+      er.code = "Код — 6 цифр из письма";
+    const pp = passProblem(pass);
+    if (pp) er.pass = pp;
+    setErr(er);
+    if (Object.keys(er).length) return;
+    setBusy(true);
+    const r = await api(
+      "auth/reset/",
+      "POST",
+      token
+        ? { token, password: pass }
+        : { email: email.trim(), code, password: pass },
+    );
+    setBusy(false);
+    if (!r.ok)
+      return setErr({ form: r.data.error, pass: r.data.fields?.password });
+    await refresh();
+    setStep("done");
+    setTimeout(() => router.push("/account/"), 1200);
+  };
+
+  if (step === "done")
     return (
       <div className="auth auth--sent">
-        <IconMail size={40} className="auth__icon" />
-        <h2>Проверьте почту</h2>
+        <h2>Пароль изменён</h2>
         <p>
-          Если аккаунт с адресом <b>{email}</b> существует, мы отправили ссылку для нового пароля. Ссылка действует 1 час.
+          Вы вошли в аккаунт. На других устройствах нужно будет войти заново.
         </p>
-        <Link href="/login/" className="btn btn--ghost">
-          Вернуться ко входу
-        </Link>
+      </div>
+    );
+
+  if (step === "code")
+    return (
+      <div className="auth">
+        <p className="auth__lead">
+          {token ? (
+            "Придумайте новый пароль."
+          ) : (
+            <>
+              Если аккаунт с адресом <b>{email}</b> есть, мы отправили на него
+              код. Введите код и новый пароль.
+            </>
+          )}
+        </p>
+        <form className="auth__form" noValidate onSubmit={save}>
+          {!token && (
+            <Field
+              label="Код из письма"
+              value={code}
+              onChange={(v) => setCode(v.replace(/\D/g, "").slice(0, 6))}
+              error={err.code}
+              autoComplete="one-time-code"
+            />
+          )}
+          <Field
+            label="Новый пароль"
+            type="password"
+            value={pass}
+            onChange={setPass}
+            error={err.pass}
+            autoComplete="new-password"
+            hint="Не короче 8 символов, буквы и цифры"
+          />
+          {err.form && (
+            <div className="field__err" role="alert">
+              {err.form}
+            </div>
+          )}
+          <button className="btn btn--red auth__submit" disabled={busy}>
+            {busy ? "Сохраняем…" : "Сохранить пароль"}
+          </button>
+        </form>
+        <p className="auth__switch">
+          <Link href="/login/">← Ко входу</Link>
+        </p>
       </div>
     );
 
   return (
     <div className="auth">
-      <p className="auth__lead">Укажите почту, с которой регистрировались. Пришлём ссылку, чтобы задать новый пароль.</p>
-      <form
-        className="auth__form"
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!EMAIL.test(email.trim())) return setErr("Проверьте адрес почты");
-          setErr(undefined);
-          setSent(true);
-        }}
-      >
-        <Field label="Почта" type="email" value={email} onChange={setEmail} error={err} autoComplete="email" />
-        <button className="btn btn--red auth__submit">Прислать ссылку</button>
+      <p className="auth__lead">
+        Укажите почту, с которой регистрировались. Пришлём код, чтобы задать
+        новый пароль.
+      </p>
+      <form className="auth__form" noValidate onSubmit={request}>
+        <Field
+          label="Почта"
+          type="email"
+          value={email}
+          onChange={setEmail}
+          error={err.email}
+          autoComplete="email"
+        />
+        {err.form && (
+          <div className="field__err" role="alert">
+            {err.form}
+          </div>
+        )}
+        <button className="btn btn--red auth__submit" disabled={busy}>
+          {busy ? "Отправляем…" : "Прислать код"}
+        </button>
       </form>
       <p className="auth__switch">
         <Link href="/login/">← Ко входу</Link>

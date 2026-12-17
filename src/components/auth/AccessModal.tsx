@@ -13,9 +13,17 @@ import { PRICE_USD, usd } from "@/data/payment";
 */
 type Tab = "register" | "login" | "subscribe";
 
-export default function AccessModal({ initial, onClose }: { initial: "register" | "subscribe"; onClose: () => void }) {
+export default function AccessModal({
+  initial,
+  onClose,
+}: {
+  initial: "register" | "subscribe";
+  onClose: () => void;
+}) {
   const { account } = useAccount();
-  const [tab, setTab] = useState<Tab>(account ? "subscribe" : initial === "subscribe" ? "register" : initial);
+  const [tab, setTab] = useState<Tab>(
+    account ? "subscribe" : initial === "subscribe" ? "register" : initial,
+  );
   const [justIn, setJustIn] = useState(false);
   const tabs: [Tab, string][] = account
     ? [["subscribe", "Подписка"]]
@@ -34,21 +42,37 @@ export default function AccessModal({ initial, onClose }: { initial: "register" 
   };
 
   return (
-    <Modal title={account && !justIn ? "Подписка" : "Доступ к произведениям"} onClose={onClose} className="modal--access">
+    <Modal
+      title={account && !justIn ? "Подписка" : "Доступ к произведениям"}
+      onClose={onClose}
+      className="modal--access"
+    >
       {tabs.length > 1 && (
         <div className="atabs" role="tablist">
           {tabs.map(([id, label]) => (
-            <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "is-on" : ""} onClick={() => setTab(id)}>
+            <button
+              key={id}
+              role="tab"
+              aria-selected={tab === id}
+              className={tab === id ? "is-on" : ""}
+              onClick={() => setTab(id)}
+            >
               {label}
             </button>
           ))}
         </div>
       )}
-      {tab === "register" && <RegisterForm onDone={done} onSwitch={() => setTab("login")} />}
-      {tab === "login" && <LoginForm onDone={done} onSwitch={() => setTab("register")} />}
+      {tab === "register" && (
+        <RegisterForm onDone={done} onSwitch={() => setTab("login")} />
+      )}
+      {tab === "login" && (
+        <LoginForm onDone={done} onSwitch={() => setTab("register")} />
+      )}
       {tab === "subscribe" && (
         <div className="asub">
-          {justIn && <p className="asub__ok">Вы вошли. Осталось оформить подписку.</p>}
+          {justIn && (
+            <p className="asub__ok">Вы вошли. Осталось оформить подписку.</p>
+          )}
           <div className="asub__price">
             {usd(PRICE_USD)} <span>в месяц</span>
           </div>
@@ -59,16 +83,29 @@ export default function AccessModal({ initial, onClose }: { initial: "register" 
             <li>Без автосписаний: оплата переводом</li>
           </ul>
           {account ? (
-            <Link href="/subscribe/" className="btn btn--red auth__submit" onClick={onClose}>
+            <Link
+              href="/subscribe/"
+              className="btn btn--red auth__submit"
+              onClick={onClose}
+            >
               Оформить платную подписку
             </Link>
           ) : (
             <>
-              <p className="auth__muted">Подписка привязывается к аккаунту — сначала зарегистрируйтесь или войдите.</p>
-              <button className="btn btn--red auth__submit" onClick={() => setTab("register")}>
+              <p className="auth__muted">
+                Подписка привязывается к аккаунту — сначала зарегистрируйтесь
+                или войдите.
+              </p>
+              <button
+                className="btn btn--red auth__submit"
+                onClick={() => setTab("register")}
+              >
                 Зарегистрироваться
               </button>
-              <button className="btn btn--ghost auth__submit" onClick={() => setTab("login")}>
+              <button
+                className="btn btn--ghost auth__submit"
+                onClick={() => setTab("login")}
+              >
                 У меня есть аккаунт
               </button>
             </>

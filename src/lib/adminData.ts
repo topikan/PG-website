@@ -15,7 +15,11 @@ export type AUser = {
   created: number;
   subUntil?: number;
   hue: number;
-  me?: boolean; // аккаунт из этого браузера
+  me?: boolean;
+  confirmed?: boolean; // почта подтверждена
+  blocked?: boolean;
+  noComments?: boolean;
+  avatar?: string;
 };
 
 export type APay = Payment & {
