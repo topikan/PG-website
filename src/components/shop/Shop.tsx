@@ -99,7 +99,7 @@ export default function Shop() {
             .map((s) => (
               <button key={s.id} className={sel === s.id ? "is-on" : ""} aria-pressed={sel === s.id} onClick={() => go(sel === s.id ? s.section : s.id)}>
                 {s.title}
-                {s.soon && <small> · скоро</small>}
+                {!products.some((p) => p.cat === s.id) && <small> · скоро</small>}
               </button>
             ))}
         </div>

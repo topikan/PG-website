@@ -281,6 +281,17 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
     } catch {}
   }, [track, toggle, skip, next, seek]);
 
+  // экран блокировки: состояние «играет/пауза» и полоса прогресса (телефон показывает их при выключенном экране)
+  useEffect(() => {
+    if (!("mediaSession" in navigator) || !track) return;
+    navigator.mediaSession.playbackState = playing ? "playing" : "paused";
+    const a = audio.current;
+    if (!a || !Number.isFinite(duration) || duration <= 0) return;
+    try {
+      navigator.mediaSession.setPositionState({ duration, playbackRate: rate || 1, position: Math.min(a.currentTime, duration) });
+    } catch {}
+  }, [track, playing, duration, rate]);
+
   const value = useMemo(
     () => ({ track, playing, time, duration, rate, volume, muted, setVolume, toggleMute, full, limit, previewEnded, missing, play, toggle, seek, skip, cycleRate, next, close }),
     [track, playing, time, duration, rate, volume, muted, setVolume, toggleMute, full, limit, previewEnded, missing, play, toggle, seek, skip, cycleRate, next, close],

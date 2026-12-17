@@ -84,7 +84,7 @@ function SearchModal({ onClose }: { onClose: () => void }) {
       </label>
       <div className="search__res" aria-live="polite">
         {norm(q).length < 2 ? (
-          <p className="search__hint">Начните печатать — например, «город» или «дезактивация».</p>
+          <p className="search__hint">Начните печатать — например, &quot;город&quot; или &quot;дезактивация&quot;.</p>
         ) : hits.length === 0 ? (
           <p className="search__hint">Ничего не нашлось. Попробуйте другое слово.</p>
         ) : (

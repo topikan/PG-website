@@ -15,7 +15,7 @@ import { isMedia, mediaSrc, storePut, type StoreKey } from "@/lib/store";
 import { IconUpload, LinkIco } from "../Icons";
 
 export const RICH_HINT =
-  "Абзацы — через пустую строку. **Жирный текст**. Строки, начинающиеся с «- », — список. Ссылки: [слова](/faq/) на страницу сайта или [слова](https://…). {месяц} и {год} — подставится цена подписки.";
+  "Абзацы — через пустую строку. **Жирный текст**. Строки, начинающиеся с \"- \", — список. Ссылки: [слова](/faq/) на страницу сайта или [слова](https://…). {месяц} и {год} — подставится цена подписки.";
 
 // есть ли несохранённые правки (чтобы не потерять их при переключении разделов)
 let unsaved = false;
@@ -216,7 +216,7 @@ function Items<T>({
                 <button
                   className="is-danger"
                   onClick={() => {
-                    if (!confirm(`Удалить «${title(x, i) || "без названия"}»?`)) return;
+                    if (!confirm(`Удалить "${title(x, i) || "без названия"}"?`)) return;
                     onChange(list.filter((_, k) => k !== i));
                     setOpen(null);
                   }}
@@ -318,7 +318,7 @@ function AboutEd() {
       />
       <F label="Совет со значком наушников (после второго раздела; пусто — не показывать)" value={a.tip} onChange={(v) => set({ tip: v })} max={300} />
       <F label="Строка в конце страницы" value={a.bye} onChange={(v) => set({ bye: v })} max={500} />
-      <F label="Заголовок над ссылками на каналы" value={a.channelsTitle} onChange={(v) => set({ channelsTitle: v })} max={120} hint="Сами каналы — во вкладке «Контакты и ссылки»" />
+      <F label="Заголовок над ссылками на каналы" value={a.channelsTitle} onChange={(v) => set({ channelsTitle: v })} max={120} hint="Сами каналы — во вкладке &quot;Контакты и ссылки&quot;" />
       <SaveBar dr={dr} view="/about/" />
     </>
   );
@@ -332,7 +332,7 @@ function SecFields({ x, s, accent }: { x: Sec; s: (x: Sec) => void; accent?: boo
       {accent && (
         <label className="check">
           <input type="checkbox" checked={!!x.accent} onChange={(e) => s({ ...x, accent: e.target.checked || undefined })} />
-          <span>Выделить раздел красным (как «О публикациях и правилах»)</span>
+          <span>Выделить раздел красным (как &quot;О публикациях и правилах&quot;)</span>
         </label>
       )}
     </>
@@ -381,7 +381,7 @@ function SubEd() {
   const set = (p: Partial<Pages["sub"]>) => dr.set({ ...dr.d, sub: { ...s, ...p } });
   return (
     <>
-      <p className="cab__hint">Цена подписки меняется во вкладке «Настройки».</p>
+      <p className="cab__hint">Цена подписки меняется во вкладке &quot;Настройки&quot;.</p>
       <F label="Заголовок на странице подписки" value={s.title} onChange={(title) => set({ title })} max={120} hint="Под ним крупно — цена за месяц" />
       <F
         label="Что даёт подписка (каждый пункт с новой строки)"
@@ -393,6 +393,14 @@ function SubEd() {
       <F label="Текст на баннере подписки (на главной)" value={s.home} onChange={(home) => set({ home })} rows={2} max={400} />
       <h3 className="cab__sub-h">Частые вопросы на странице подписки</h3>
       <QAList list={s.faq} onChange={(faq) => set({ faq })} />
+      <h3 className="cab__sub-h">Письмо-благодарность подписчику</h3>
+      <p className="cab__hint">
+        Уходит на почту подписчика, когда вы подтверждаете его оплату. Вместо {"{ник}"} подставится ник, вместо {"{до}"} — дата окончания подписки, вместо {"{срок}"} — &quot;1 месяц&quot; или &quot;год&quot;. Перед текстом
+        будет &quot;Здравствуйте, ник!&quot;, после — кнопка &quot;Перейти на сайт&quot;.
+      </p>
+      <F label="Тема письма" value={dr.d.mail.subject} onChange={(subject) => dr.set({ ...dr.d, mail: { ...dr.d.mail, subject } })} max={200} />
+      <F label="Заголовок в письме" value={dr.d.mail.title} onChange={(title) => dr.set({ ...dr.d, mail: { ...dr.d.mail, title } })} max={200} />
+      <F label="Текст письма" value={dr.d.mail.text} onChange={(text) => dr.set({ ...dr.d, mail: { ...dr.d.mail, text } })} rows={9} max={8000} hint="Абзацы — через пустую строку. Разметка и ссылки в письме не работают — только текст." />
       <SaveBar dr={dr} view="/subscribe/" />
     </>
   );
@@ -490,7 +498,7 @@ function LinksEd() {
     dirty: dr.dirty || pg.dirty,
     state: dr.state === "busy" || pg.state === "busy" ? "busy" : dr.state === "ok" || pg.state === "ok" ? "ok" : "idle",
     save: async () => {
-      if (bad.length) return alert(`Исправьте ссылку: «${bad[0].name || bad[0].handle || "без названия"}» — она должна начинаться с https://`);
+      if (bad.length) return alert(`Исправьте ссылку: "${bad[0].name || bad[0].handle || "без названия"}" — она должна начинаться с https://`);
       if (badEmail) return alert("Неверный адрес почты");
       if (dr.dirty) await dr.save();
       if (pg.dirty) await pg.save();
@@ -504,7 +512,7 @@ function LinksEd() {
   };
   return (
     <>
-      <F label="Текст вверху страницы «Контакты»" value={c.lead} onChange={(lead) => setC({ lead })} rows={4} max={4000} hint={RICH_HINT} />
+      <F label="Текст вверху страницы &quot;Контакты&quot;" value={c.lead} onChange={(lead) => setC({ lead })} rows={4} max={4000} hint={RICH_HINT} />
       <h3 className="cab__sub-h">Почта</h3>
       <F
         label="Адрес почты (пусто — не показывать)"
@@ -514,16 +522,16 @@ function LinksEd() {
         hint={badEmail ? "⚠ Неверный адрес" : undefined}
       />
       <F label="Подпись под почтой" value={l.emailText} onChange={(emailText) => dr.set({ ...l, emailText })} max={200} />
-      <h3 className="cab__sub-h">Личные страницы («Связаться со мной»)</h3>
+      <h3 className="cab__sub-h">Личные страницы (&quot;Связаться со мной&quot;)</h3>
       <LinkList list={l.personal} onChange={(personal) => dr.set({ ...l, personal })} addLabel="Добавить личную страницу" kind="p" />
       <h3 className="cab__sub-h">Мои каналы</h3>
-      <p className="cab__hint">Показываются в «Контактах» и внизу страницы «Обо мне».</p>
+      <p className="cab__hint">Показываются в &quot;Контактах&quot; и внизу страницы &quot;Обо мне&quot;.</p>
       <LinkList list={l.channels} onChange={(channels) => dr.set({ ...l, channels })} addLabel="Добавить канал" kind="c" />
       <h3 className="cab__sub-h">Донаты</h3>
       <F label="Заголовок блока донатов" value={c.donateTitle} onChange={(donateTitle) => setC({ donateTitle })} max={120} />
       <F label="Текст блока донатов" value={c.donateLead} onChange={(donateLead) => setC({ donateLead })} rows={3} max={2000} hint={RICH_HINT} />
       <p className="cab__hint">
-        Карта Мир и ЮMoney для донатов берутся из «Настроек» (реквизиты). Ниже — ссылки для тех, у кого карты Мир нет.
+        Карта Мир и ЮMoney для донатов берутся из &quot;Настроек&quot; (реквизиты). Ниже — ссылки для тех, у кого карты Мир нет.
       </p>
       <LinkList list={l.donate} onChange={(donate) => dr.set({ ...l, donate })} addLabel="Добавить способ доната" kind="d" />
       <SaveBar dr={both} view="/contacts/" />
@@ -550,7 +558,7 @@ function ThanksEd() {
         render={(x, s) => (
           <>
             <F label="Имя или ник *" value={x.name} onChange={(name) => s({ ...x, name })} max={120} />
-            <F label="За что / кто это (коротко)" value={x.role} onChange={(role) => s({ ...x, role })} max={200} ph="Обложка «Города»" />
+            <F label="За что / кто это (коротко)" value={x.role} onChange={(role) => s({ ...x, role })} max={200} ph="Обложка &quot;Города&quot;" />
             <F label="Текст (по желанию)" value={x.text} onChange={(text) => s({ ...x, text })} rows={4} max={4000} hint={RICH_HINT} />
             <div className="field aed__f">
               <span className="field__label">Фото (по желанию; без фото — первая буква имени)</span>
@@ -604,7 +612,7 @@ export function ShopInfoEditor({ productCats }: { productCats: Record<string, nu
       {open && (
         <>
           <F label="Вступление вверху магазина" value={v.intro} onChange={(intro) => dr.set({ ...v, intro })} rows={10} max={20000} hint={RICH_HINT} />
-          <F label="Подпись на вкладке «Всё»" value={v.allText} onChange={(allText) => dr.set({ ...v, allText })} max={400} />
+          <F label="Подпись на вкладке &quot;Всё&quot;" value={v.allText} onChange={(allText) => dr.set({ ...v, allText })} max={400} />
           <h3 className="cab__sub-h">Разделы (вкладки магазина)</h3>
           <Items<ShopInfo["sections"][number]>
             list={v.sections}

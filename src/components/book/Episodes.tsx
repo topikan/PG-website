@@ -89,8 +89,10 @@ export default function Episodes({ work }: { work: Work }) {
 
       {/* версии — слева и крупно, чтобы сразу было видно, что их можно переключать */}
       {formats.length > 0 && (
-        <div className="eps__versions">
-          <span className="eps__versions-label">Версия:</span>
+        <div className={`eps__versions ${formats.length > 1 ? "is-multi" : ""}`}>
+          <span className="eps__versions-label">
+            {formats.length > 1 ? `Есть в ${formats.length === 2 ? "двух" : "трёх"} версиях:` : "Версия:"}
+          </span>
           <FormatTabs
             formats={formats}
             value={format}
@@ -105,6 +107,11 @@ export default function Episodes({ work }: { work: Work }) {
         <p className="eps__note">
           <IconHeadphones size={18} /> Все мои аудиофильмы рекомендуется слушать
           в наушниках
+        </p>
+      )}
+      {work.listNote && (
+        <p className="eps__note eps__note--plain">
+          <RichText text={work.listNote} />
         </p>
       )}
 
@@ -342,7 +349,7 @@ function Soundtrack({ work }: { work: Work }) {
                         workSlug: work.slug,
                         chapterSlug: slug,
                         title: `${num}. ${t.title}`,
-                        subtitle: `Саундтрек «${work.title}» · ${t.author}`,
+                        subtitle: `Саундтрек "${work.title}" · ${t.author}`,
                         level: "guest",
                         cover: work.cover,
                       })

@@ -85,7 +85,7 @@ export default function BannersEditor() {
           <h2 className="cab__h">Новинки — сами</h2>
         </div>
         <p className="cab__hint">
-          Добавили книгу или главу в «Произведениях» — она сама появляется в слайдере в шапке с надписью «Новая книга» / «Новая глава» и держится там:
+          Добавили книгу или главу в &quot;Произведениях&quot; — она сама появляется в слайдере в шапке с надписью &quot;Новая книга&quot; / &quot;Новая глава&quot; и держится там:
         </p>
         <label className="aed__days">
           <input
@@ -290,7 +290,7 @@ function CoverFrames({ b, works, open, setOpen, onSave }: { b: BannerState; work
   const cur = p || slidePos({ id: "", kicker: "", title: "", slug: w.slug }, w, b);
   return (
     <div className="aform">
-      <h3 className="cab__sub-h">Кадр обложки «{w.title}{w.part ? `. ${w.part}` : ""}» в баннере</h3>
+      <h3 className="cab__sub-h">Кадр обложки &quot;{w.title}{w.part ? `. ${w.part}` : ""}&quot; в баннере</h3>
       <Framer src={coverSrc(w.cover, 1200)} value={cur} onChange={setP} aspect="1920 / 800" def={coverDefault(w)} />
       <div className="apay__btns">
         <button type="button" className="btn btn--ghost btn--sm" onClick={() => setOpen(null)}>

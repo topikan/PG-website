@@ -8408,3 +8408,132 @@ html {
     margin-left: 0;
   }
 }
+
+/* Выбор версии (текст / аудио / видео): когда их несколько — заметные отдельные кнопки,
+   неактивные мягко «подсвечиваются» пару раз при открытии страницы (просьба автора: чтобы сразу было видно выбор) */
+.eps__versions.is-multi {
+  padding: 12px 14px;
+  border: 1px solid rgba(209, 26, 26, 0.35);
+  background: linear-gradient(90deg, rgba(209, 26, 26, 0.1), rgba(209, 26, 26, 0.02));
+  border-radius: 4px;
+}
+.eps__versions.is-multi .eps__versions-label {
+  color: #e9e6e2;
+}
+.eps__versions.is-multi .ftabs {
+  gap: 8px;
+  border: 0;
+  background: none;
+}
+.eps__versions.is-multi .ftabs__tab {
+  border: 1px solid rgba(209, 26, 26, 0.55);
+  border-radius: 3px;
+  color: #e9e6e2;
+  background: rgba(12, 12, 12, 0.85);
+}
+.eps__versions.is-multi .ftabs__tab:not(.is-active) {
+  animation: ftab-hint 1.6s ease-in-out 0.6s 2;
+}
+.eps__versions.is-multi .ftabs__tab:hover {
+  border-color: var(--red-hi);
+  color: #fff;
+}
+.eps__versions.is-multi .ftabs__tab.is-active {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+  box-shadow: 0 0 14px rgba(209, 26, 26, 0.45);
+}
+@keyframes ftab-hint {
+  0%,
+  100% {
+    box-shadow: 0 0 0 rgba(209, 26, 26, 0);
+  }
+  50% {
+    box-shadow: 0 0 14px rgba(209, 26, 26, 0.6);
+    border-color: var(--red-hi);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eps__versions.is-multi .ftabs__tab:not(.is-active) {
+    animation: none;
+  }
+}
+.eps__note--plain {
+  margin-top: -6px;
+  border-left-color: #555;
+  background: rgba(255, 255, 255, 0.03);
+  color: #cfccc7;
+}
+
+/* «Оформить подписку» в шапке — для вошедших без подписки */
+.top__auth a.top__subbtn,
+.top__subbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border: 1px solid var(--red);
+  border-radius: 3px;
+  background: rgba(209, 26, 26, 0.85);
+  color: #fff;
+  font-family: var(--font-head);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: none;
+  box-shadow: 0 0 16px rgba(209, 26, 26, 0.35);
+  align-self: center;
+}
+.top__auth a.top__subbtn:hover,
+.top__subbtn:hover {
+  background: var(--red);
+  color: #fff;
+}
+.top__subbtn--m {
+  display: none;
+}
+@media (max-width: 760px) {
+  .top__subbtn--m {
+    display: inline-flex;
+    justify-self: center;
+    margin: 0 auto 14px;
+  }
+}
+
+/* предложение подписки в личном кабинете */
+.subpromo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+  margin: 0 0 22px;
+  padding: 18px 20px;
+  border: 1px solid var(--red);
+  border-radius: 4px;
+  background: radial-gradient(ellipse at left, rgba(209, 26, 26, 0.28), rgba(15, 15, 15, 0.95) 70%);
+  box-shadow: 0 0 24px rgba(209, 26, 26, 0.18);
+}
+.subpromo__t {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-family: var(--font-head);
+  font-size: 22px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fff;
+}
+.subpromo__t svg {
+  color: var(--red-hi);
+}
+.subpromo p {
+  margin: 0;
+  color: #d9d5d0;
+  font-size: 15px;
+}
+.subpromo > div {
+  flex: 1 1 280px;
+}

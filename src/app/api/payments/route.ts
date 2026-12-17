@@ -30,7 +30,7 @@ function usdFor(months: number): number {
 export async function POST(req: NextRequest) {
   const g = guardUser(req, { write: true, confirmed: true });
   if (!g.ok) return g.res;
-  if (limited(`pay:${g.user.id}`, 10, 86400000)) return fail(429, "Слишком много заявок за сутки — напишите автору через «Контакты»");
+  if (limited(`pay:${g.user.id}`, 10, 86400000)) return fail(429, "Слишком много заявок за сутки — напишите автору через \"Контакты\"");
   const body = await readJson(req, 5 * 1024 * 1024);
   if (!body.ok) return body.res;
   const d = (body.data || {}) as Record<string, unknown>;

@@ -71,6 +71,10 @@ export function sitePages(): Pages {
       donateTitle: has(c, "donateTitle") ? str(c.donateTitle, 120) : pages0.contacts.donateTitle,
       donateLead: has(c, "donateLead") ? str(c.donateLead, 2000) : pages0.contacts.donateLead,
     },
+    mail: (() => {
+      const m = obj(v.mail), d0 = pages0.mail;
+      return { subject: has(m, "subject") ? str(m.subject, 200) : d0.subject, title: has(m, "title") ? str(m.title, 200) : d0.title, text: has(m, "text") ? str(m.text, 8000) : d0.text };
+    })(),
     privacy: legal(v.privacy, pages0.privacy),
     terms: legal(v.terms, pages0.terms),
   };

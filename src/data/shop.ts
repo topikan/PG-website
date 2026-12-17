@@ -71,8 +71,8 @@ export const subs: Sub[] = [
     text: ["Графические романы по мотивам произведений автора, нарисованные профессиональными иллюстраторами (не ИИ)."],
     soon: "Товары данной категории появятся в ближайшем будущем, если удастся договориться с иллюстраторами.",
   },
-  { id: "magnets", section: "souvenirs", title: "Магнитики", text: [] },
-  { id: "badges", section: "souvenirs", title: "Значки", text: [] },
+  { id: "magnets", section: "souvenirs", title: "Магнитики", text: [], soon: "Скоро появятся" },
+  { id: "badges", section: "souvenirs", title: "Значки", text: [], soon: "Скоро появятся" },
   { id: "patches", section: "souvenirs", title: "Нашивки", text: [], soon: "Скоро появятся" },
   { id: "tshirts", section: "clothes", title: "Футболки", text: [], soon: "Скоро появятся" },
   { id: "hoodies", section: "clothes", title: "Толстовки", text: [], soon: "Скоро появятся" },
@@ -111,11 +111,13 @@ const BONUS = "Бонусный девятый эпизод цикла (дост
 const ROUND = ["Ручная работа", "Цветная печать", "Лицевая часть: пластиковая зашитая плёнка"];
 const round = (kind: "magnit" | "znachok", key: string, name: string, back = kind === "magnit" ? "магнит" : "булавка"): Product => ({
   slug: `${kind}-${key}`,
-  title: `Круглый ${kind === "magnit" ? "магнитик" : "значок"} «${name}»`,
+  title: `Круглый ${kind === "magnit" ? "магнитик" : "значок"} "${name}"`,
   cat: kind === "magnit" ? "magnets" : "badges",
   price: kind === "magnit" ? 4 : 3.5,
   text: [...ROUND, `Задняя часть: металл, ${back}`].map((t) => `- ${t}`).join("\n"),
   images: pics(`${kind}-${key}`, 1),
+  // скрыты, пока автор не договорится с производителем о цене (17.12.2026); всё описание сохранено — вернуть кнопкой «Показать» в админке
+  off: true,
 });
 
 export function defaultProducts(): Product[] {

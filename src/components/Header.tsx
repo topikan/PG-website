@@ -7,7 +7,8 @@ import { asset } from "@/lib/asset";
 import { nav } from "@/data/nav";
 import { stats } from "@/data/works";
 import Slider from "./Hero";
-import { IconClose, IconMenu } from "./Icons";
+import { IconClose, IconMenu, IconStar } from "./Icons";
+import { PriceMonth } from "./Price";
 import SearchButton from "./Search";
 import InstallButton from "./InstallButton";
 import BackButton from "./BackButton";
@@ -98,6 +99,12 @@ export default function Header() {
 
         {/* на телефоне шапка без «Вход/Регистрация» — кнопку иконки ставим отдельно, под счётчиками */}
         <InstallButton className="top__install top__install--m" label="Иконка ПГ на экран телефона" />
+        {/* вошедшим без подписки — заметное предложение (на телефоне — под кнопкой иконки) */}
+        {ready && account && role !== "subscriber" && (
+          <Link href="/subscribe/" className="top__subbtn top__subbtn--m">
+            <IconStar size={15} /> Оформить платную подписку
+          </Link>
+        )}
 
         <div className="top__slider">
           <Slider />
@@ -110,6 +117,11 @@ export default function Header() {
             </Link>
           )}
           <InstallButton className="top__install" />
+          {ready && account && role !== "subscriber" && (
+            <Link href="/subscribe/" className="top__subbtn">
+              <IconStar size={15} /> Оформить подписку
+            </Link>
+          )}
           {!ready ? null : account ? (
             <Link href="/account/" className="top__me" aria-label="Личный кабинет">
               <Avatar account={account} sub={role === "subscriber"} size={26} />
@@ -186,7 +198,7 @@ export default function Header() {
           <div className="drawer__actions">
             {role !== "subscriber" && (
               <Link href="/subscribe/" className="btn btn--red">
-                Подписка — 3$ в месяц
+                Подписка — <PriceMonth />
               </Link>
             )}
             {account ? (
@@ -204,7 +216,7 @@ export default function Header() {
                 </Link>
               </div>
             )}
-            <InstallButton className="btn btn--ghost" label="Ярлык на экран «Домой»" />
+            <InstallButton className="btn btn--ghost" label="Ярлык на экран &quot;Домой&quot;" />
           </div>
         </div>
       </div>

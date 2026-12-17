@@ -105,7 +105,7 @@ export default function WorksEditor() {
         </button>
       </div>
       <p className="cab__hint">
-        Порядок здесь — это порядок на главной. Новая книга или глава сама появится в слайдере «Новинки» в шапке. «Черновик» — на сайте не видно, можно спокойно доделать.
+        Порядок здесь — это порядок на главной. Новая книга или глава сама появится в слайдере &quot;Новинки&quot; в шапке. &quot;Черновик&quot; — на сайте не видно, можно спокойно доделать.
       </p>
       <ol className="aworks">
         {list.map((w, i) => (
@@ -151,7 +151,7 @@ export default function WorksEditor() {
               <button onClick={() => commit(list.map((x) => (x === w ? { ...x, draft: !x.draft } : x)))}>{w.draft ? "Опубликовать" : "В черновик"}</button>
               {del === w.slug ? (
                 <span className="cmt__confirm">
-                  Удалить «{name(w)}» с сайта?{" "}
+                  Удалить &quot;{name(w)}&quot; с сайта?{" "}
                   <button className="is-danger" onClick={() => (commit(list.filter((x) => x !== w)), setDel(null))}>
                     Да, удалить
                   </button>{" "}
@@ -222,12 +222,14 @@ function Editor({
   const setCh = (i: number, p: Partial<Chapter>) => set({ chapters: chapters.map((c, k) => (k === i ? { ...c, ...p } : c)) });
   const addCh = () => {
     const n = chapters.filter((c) => c.label).length + 1;
-    const label = unit[0] === "эпизод" ? `Эпизод ${ROMAN[n - 1] || n}` : unit[0] === "рассказ" ? "Рассказ" : `${unit[2]} ${n}`;
-    let slug = `${slugify(unit[0])}-${n}`;
+    // «новые сверху» и без номеров (как в «Послесловии») — новая часть без номера, наверх списка
+    const noNums = !!w.newestFirst && chapters.length > 0 && !chapters.some((c) => c.label);
+    const label = noNums ? "" : unit[0] === "эпизод" ? `Эпизод ${ROMAN[n - 1] || n}` : unit[0] === "рассказ" ? "Рассказ" : `${unit[2]} ${n}`;
+    let slug = `${slugify(unit[0])}-${noNums ? chapters.length + 1 : n}`;
     while (chapters.some((c) => c.slug === slug)) slug += "-2";
     const open = Object.fromEntries(w.formats.map((f) => [f, "user" as Level]));
     const c: Chapter = { slug, label, title: "", annotation: "", formats: [...w.formats], access: "free", open, addedAt: Date.now() };
-    set({ chapters: [...chapters, c] });
+    set({ chapters: w.newestFirst ? [c, ...chapters] : [...chapters, c] });
     setOpen(slug);
   };
   const moveCh = (i: number, dir: -1 | 1) => {
@@ -242,7 +244,7 @@ function Editor({
     const title = w.title.trim();
     if (!title) return setErr("Напишите название");
     const slug = slugify(w.slug);
-    if (taken.includes(slug)) return setErr("Такой адрес уже занят другой книгой — поменяйте «Адрес страницы»");
+    if (taken.includes(slug)) return setErr("Такой адрес уже занят другой книгой — поменяйте \"Адрес страницы\"");
     if (!w.formats.length) return setErr("Отметьте хотя бы одну версию: текст, аудио или видео");
     if (chapters.some((c) => !c.title.trim() && !c.label.trim())) return setErr("У каждой главы должно быть название или номер");
     const paragraphs = about
@@ -314,7 +316,7 @@ function Editor({
             <input value={w.title} onChange={(e) => set({ title: e.target.value })} maxLength={120} />
           </F>
           <div className="aed__two">
-            <F label="Часть / том" hint="«Том первый», «Часть вторая»">
+            <F label="Часть / том" hint="&quot;Том первый&quot;, &quot;Часть вторая&quot;">
               <input value={w.part || ""} onChange={(e) => set({ part: e.target.value })} maxLength={60} />
             </F>
             <F label="Серия" hint="Книги одной серии показываются вместе">
@@ -326,7 +328,7 @@ function Editor({
               </datalist>
             </F>
           </div>
-          <F label="Подпись под обложкой" hint="«Сборник постапокалиптических рассказов», «Роман-катастрофа»">
+          <F label="Подпись под обложкой" hint="&quot;Сборник постапокалиптических рассказов&quot;, &quot;Роман-катастрофа&quot;">
             <input value={w.short} onChange={(e) => set({ short: e.target.value })} maxLength={120} />
           </F>
           <F label="Соавторы" hint="Если есть">
@@ -348,8 +350,11 @@ function Editor({
       <F label="Описание вверху страницы" hint="Абзацы — через пустую строку. Ссылка: [слова](/адрес/), например [в бумажной версии](/shop/имя-книги/)">
         <textarea value={about} onChange={(e) => setAbout(e.target.value)} rows={7} maxLength={6000} />
       </F>
-      <F label="Пометка под описанием" hint="Например: «Внимание! Первый рассказ озвучен без опыта…»">
+      <F label="Пометка под описанием" hint="Например: &quot;Внимание! Первый рассказ озвучен без опыта…&quot;">
         <input value={w.notice || ""} onChange={(e) => set({ notice: e.target.value })} maxLength={300} />
+      </F>
+      <F label="Пояснение над списком глав" hint="Отдельной строкой под &quot;Все мои аудиофильмы рекомендуется слушать в наушниках&quot;. Пусто — не показывать">
+        <input value={w.listNote || ""} onChange={(e) => set({ listNote: e.target.value || undefined })} maxLength={400} />
       </F>
 
       <div className="aed__row">
@@ -391,10 +396,14 @@ function Editor({
             <input type="checkbox" checked={!!w.draft} onChange={(e) => set({ draft: e.target.checked })} />
             <span>Черновик — не показывать на сайте</span>
           </label>
+          <label className="check">
+            <input type="checkbox" checked={!!w.newestFirst} onChange={(e) => set({ newestFirst: e.target.checked || undefined })} />
+            <span>Новые части добавлять наверх списка</span>
+          </label>
         </fieldset>
       </div>
       {w.adult && (
-        <F label="Надпись внизу обложки (18+)" hint="«Есть жестокие сцены и нецензурная лексика»">
+        <F label="Надпись внизу обложки (18+)" hint="&quot;Есть жестокие сцены и нецензурная лексика&quot;">
           <input value={w.warning || ""} onChange={(e) => set({ warning: e.target.value })} maxLength={80} />
         </F>
       )}
@@ -407,7 +416,7 @@ function Editor({
           + Добавить
         </button>
       </div>
-      {chapters.length === 0 && <p className="cab__empty">Пока пусто. Добавленная глава сразу появится в слайдере «Новинки».</p>}
+      {chapters.length === 0 && <p className="cab__empty">Пока пусто. Добавленная глава сразу появится в слайдере &quot;Новинки&quot;.</p>}
       <ol className="ach">
         {chapters.map((c, i) => (
           <li key={c.slug} className={`ach__item ${open === c.slug ? "is-open" : ""}`}>
@@ -427,7 +436,7 @@ function Editor({
                 <button
                   className="is-danger"
                   aria-label="Удалить"
-                  onClick={() => confirm(`Удалить «${chName(c) || "без названия"}»?`) && set({ chapters: chapters.filter((_, k) => k !== i) })}
+                  onClick={() => confirm(`Удалить "${chName(c) || "без названия"}"?`) && set({ chapters: chapters.filter((_, k) => k !== i) })}
                 >
                   <IconClose size={16} />
                 </button>
@@ -465,11 +474,11 @@ function Editor({
                   <F label="Длительность" hint="1:12:30">
                     <input value={c.duration || ""} onChange={(e) => setCh(i, { duration: e.target.value })} maxLength={12} />
                   </F>
-                  <F label="Пометка у названия" hint="«Скоро ранний доступ для платных подписчиков»">
+                  <F label="Пометка у названия" hint="&quot;Скоро ранний доступ для платных подписчиков&quot;">
                     <input value={c.tag || ""} onChange={(e) => setCh(i, { tag: e.target.value })} maxLength={80} />
                   </F>
                 </div>
-                <F label="Пояснение под надписью доступа" hint="Видно, пока закрыто. «Через какое-то время будет доступен бесплатно»">
+                <F label="Пояснение под надписью доступа" hint="Видно, пока закрыто. &quot;Через какое-то время будет доступен бесплатно&quot;">
                   <input value={c.note || ""} onChange={(e) => setCh(i, { note: e.target.value })} maxLength={200} />
                 </F>
                 <div className="ach__files">

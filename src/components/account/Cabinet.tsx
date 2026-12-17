@@ -27,6 +27,7 @@ import {
   IconCrown,
   IconGear,
   IconUser,
+  IconStar,
 } from "../Icons";
 
 const DAY = 86400000;
@@ -191,6 +192,19 @@ function CabinetView({
           {account.via === "email" && account.emailConfirmed === false && (
             <ConfirmBanner account={account} />
           )}
+          {!sub && tab !== "sub" && (
+            <div className="subpromo">
+              <div>
+                <div className="subpromo__t">
+                  <IconStar size={20} /> Всё творчество — <PriceMonth />
+                </div>
+                <p>Все книги, аудиофильмы и видео целиком, новые главы сразу после выхода и звезда подписчика у аватара.</p>
+              </div>
+              <Link href="/subscribe/" className="btn btn--red">
+                Оформить платную подписку
+              </Link>
+            </div>
+          )}
           {tab === "books" && (
             <Section title="Мои книги">
               <ContinueBlock />
@@ -300,10 +314,10 @@ function FollowBlock() {
   const list = follows.map((s) => getWork(s)).filter(Boolean) as Work[];
   return (
     <>
-      <h3 className="cab__sub-h">Слежу за новыми главами</h3>
+      <h3 className="cab__sub-h">Слежу за обновлениями книг</h3>
       {list.length === 0 ? (
         <p className="cab__empty">
-          Нажмите «Следить» на странице книги — пришлём уведомление, когда
+          Нажмите &quot;Следить&quot; на странице книги — пришлём уведомление, когда
           выйдет новая глава.
         </p>
       ) : (
@@ -931,7 +945,7 @@ function SettingsBlock() {
         checked={!!notify.news}
         onChange={(v) => setNotify({ ...notify, news: v })}
         label="Новости автора"
-        hint="О каждой новой записи в «Новостях»"
+        hint="О каждой новой записи в &quot;Новостях&quot;"
       />
       <Toggle
         checked={notify.followed}

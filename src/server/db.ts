@@ -1,6 +1,7 @@
 import "server-only";
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
+import { migrate } from "./migrate";
 import path from "node:path";
 
 /*
@@ -140,6 +141,7 @@ export function getDb(): DatabaseSync {
     );
     CREATE INDEX IF NOT EXISTS attempts_ip ON attempts(ip, t);
   `);
+  migrate(d);
   db = d;
   return d;
 }

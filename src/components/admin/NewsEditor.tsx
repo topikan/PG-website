@@ -75,7 +75,7 @@ export default function NewsEditor() {
                   <button onClick={() => setEdit(edit?.id === p.id ? null : p)} aria-expanded={edit?.id === p.id}>
                     {edit?.id === p.id ? "Свернуть" : "Изменить"}
                   </button>
-                  <button className="is-danger" onClick={() => confirm(`Удалить новость «${p.title}»?`) && commit(list.filter((x) => x.id !== p.id))}>
+                  <button className="is-danger" onClick={() => confirm(`Удалить новость "${p.title}"?`) && commit(list.filter((x) => x.id !== p.id))}>
                     Удалить
                   </button>
                 </span>

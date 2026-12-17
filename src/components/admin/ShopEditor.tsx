@@ -70,7 +70,7 @@ export default function ShopEditor({ onLog }: { onLog: (text: string) => void })
             onCancel={() => setEdit(null)}
             onSave={(p) => {
               saveP(isNew ? [...products, p] : products.map((x) => (x.slug === p.slug ? p : x)));
-              onLog(`${isNew ? "Добавил(а)" : "Изменил(а)"} товар «${p.title}»`);
+              onLog(`${isNew ? "Добавил(а)" : "Изменил(а)"} товар "${p.title}"`);
               setEdit(null);
             }}
           />
@@ -113,7 +113,7 @@ export default function ShopEditor({ onLog }: { onLog: (text: string) => void })
         </label>
         {edit && isNew && productForm()}
         {shown.length === 0 ? (
-          <p className="cab__empty">В этом подразделе пока нет товаров — на сайте покажется надпись «Скоро появятся».</p>
+          <p className="cab__empty">В этом подразделе пока нет товаров — на сайте покажется надпись &quot;Скоро появятся&quot;.</p>
         ) : (
           <ol className="alist">
             {shown.map((p) => (
@@ -155,9 +155,9 @@ export default function ShopEditor({ onLog }: { onLog: (text: string) => void })
                     className="is-danger"
                     aria-label="Удалить"
                     onClick={() => {
-                      if (!confirm(`Удалить товар «${p.title}»?`)) return;
+                      if (!confirm(`Удалить товар "${p.title}"?`)) return;
                       saveP(products.filter((x) => x.slug !== p.slug));
-                      onLog(`Удалил(а) товар «${p.title}»`);
+                      onLog(`Удалил(а) товар "${p.title}"`);
                     }}
                   >
                     <IconClose size={16} />
@@ -191,7 +191,7 @@ function Contacts({ onLog }: { onLog: (text: string) => void }) {
   return (
     <section className="cab__sec">
       <h2 className="cab__h">Контакты для заказов</h2>
-      <p className="cab__hint">Покупатель нажимает «Заказать» и видит эти способы связи. Пустое поле — способ показывается как «появится скоро».</p>
+      <p className="cab__hint">Покупатель нажимает &quot;Заказать&quot; и видит эти способы связи. Пустое поле — способ показывается как &quot;появится скоро&quot;.</p>
       <form
         className="aform aform--plain"
         onSubmit={(e) => {
@@ -296,15 +296,15 @@ function ProductForm({
       </div>
       <div className="aed__two">
         <label className="field">
-          <span className="field__label">Цена, $ (0 — «цена уточняется»)</span>
+          <span className="field__label">Цена, $ (0 — &quot;цена уточняется&quot;)</span>
           <input type="number" min={0} max={100000} step={0.01} value={p.price || ""} onChange={(e) => setP({ ...p, price: Number(e.target.value) || 0 })} />
         </label>
         <label className="field">
-          <span className="field__label">Тираж (в красной рамке, например «Тираж №2»)</span>
+          <span className="field__label">Тираж (в красной рамке, например &quot;Тираж №2&quot;)</span>
           <input value={p.edition || ""} onChange={(e) => setP({ ...p, edition: e.target.value || undefined })} maxLength={60} />
         </label>
         <label className="field">
-          <span className="field__label">Книга на сайте (кнопка «Слушать и читать»)</span>
+          <span className="field__label">Книга на сайте (кнопка &quot;Слушать и читать&quot;)</span>
           <select className="aed__select" value={p.work || ""} onChange={(e) => setP({ ...p, work: e.target.value || undefined })}>
             <option value="">— нет —</option>
             {works.map((w) => (
@@ -317,7 +317,7 @@ function ProductForm({
         </label>
       </div>
       <label className="field">
-        <span className="field__label">Описание (строки, начинающиеся с «- », станут списком)</span>
+        <span className="field__label">Описание (строки, начинающиеся с &quot;- &quot;, станут списком)</span>
         <textarea className="aform__ta" rows={5} value={p.text} onChange={(e) => setP({ ...p, text: e.target.value })} maxLength={4000} />
       </label>
       <div className="field">

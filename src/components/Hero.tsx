@@ -30,7 +30,8 @@ export default function Slider() {
     return () => clearInterval(t);
   }, [paused, n]);
 
-  if (!n) return <div className="slider" aria-hidden />;
+  // пока не пришли данные из админки — пустая рамка (иначе на секунду мелькают встроенные слайды)
+  if (!ready || !n) return <div className="slider" aria-hidden />;
   const s = list[i % n];
   const work = works.find((w) => w.slug === s.slug);
   const cover = s.image || work?.cover;

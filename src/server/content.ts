@@ -66,7 +66,8 @@ function walk(v: unknown, depth: number): unknown {
     if (v.startsWith("data:image/")) return saveImage(v);
     if (v.length > MAX_STRING) throw new BadData("Слишком длинный текст");
     if (BAD_URL.test(v) || BAD_MD_LINK.test(v)) throw new BadData("Недопустимая ссылка");
-    return v;
+    // на сайте кавычки только прямые "" (просьба автора): «ёлочки» и “лапки” из Word заменяем сами
+    return v.replace(/[«»“”„]/g, '"');
   }
   if (Array.isArray(v)) {
     if (v.length > 5000) throw new BadData("Слишком длинный список");
@@ -110,7 +111,7 @@ function shape(key: Key, v: unknown): unknown {
       const seen = new Set<string>();
       for (const w of v) {
         if (!isObj(w) || typeof w.slug !== "string" || !SLUG.test(w.slug) || typeof w.title !== "string") throw new BadData("Неверное произведение");
-        if (seen.has(w.slug)) throw new BadData(`Адрес «${w.slug}» повторяется`);
+        if (seen.has(w.slug)) throw new BadData(`Адрес "${w.slug}" повторяется`);
         seen.add(w.slug);
         imagesOwn([w.cover]);
         if (w.chapters !== undefined) {
@@ -168,7 +169,7 @@ function shape(key: Key, v: unknown): unknown {
         if (list === undefined) continue;
         if (!Array.isArray(list) || list.length > 40) throw new BadData("Неверный список ссылок");
         for (const x of list) {
-          if (!isObj(x) || typeof x.href !== "string" || !LINK_RE.test(x.href)) throw new BadData(`Ссылка «${isObj(x) ? String(x.name || "").slice(0, 40) : ""}» должна начинаться с https:// (или mailto: для почты)`);
+          if (!isObj(x) || typeof x.href !== "string" || !LINK_RE.test(x.href)) throw new BadData(`Ссылка "${isObj(x) ? String(x.name || "").slice(0, 40) : ""}" должна начинаться с https:// (или mailto: для почты)`);
           if (typeof x.icon !== "string" || !LINK_ICONS.includes(x.icon)) throw new BadData("Неизвестная иконка");
         }
       }
@@ -226,7 +227,7 @@ export function readLog(limit = 100) {
 }
 
 type Named = { slug?: string; id?: string; title?: string };
-const q = (s: unknown) => `«${String(s ?? "").slice(0, 80)}»`;
+const q = (s: unknown) => `"${String(s ?? "").slice(0, 80)}"`;
 function diffList(prev: unknown, next: unknown, idKey: "slug" | "id", noun: { add: string; del: string; edit: string }): string[] {
   const a = Array.isArray(prev) ? (prev as Named[]) : [];
   const b = Array.isArray(next) ? (next as Named[]) : [];
@@ -279,7 +280,7 @@ function describe(key: Key, prev: unknown, next: unknown): string[] {
     case "pages": {
       if (prev === null) return ["Изменил(а) тексты страниц (первая правка)"];
       const a = (prev || {}) as Record<string, unknown>, b = (next || {}) as Record<string, unknown>;
-      const names: Record<string, string> = { about: "страницу «Обо мне»", faq: "FAQ", sub: "тексты страницы «Подписка»", contacts: "тексты страницы «Контакты»", privacy: "политику конфиденциальности", terms: "пользовательское соглашение" };
+      const names: Record<string, string> = { about: "страницу \"Обо мне\"", faq: "FAQ", sub: "тексты страницы \"Подписка\"", mail: "письмо-благодарность подписчику", contacts: "тексты страницы \"Контакты\"", privacy: "политику конфиденциальности", terms: "пользовательское соглашение" };
       const out = Object.keys(names).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k])).map((k) => `Изменил(а) ${names[k]}`);
       return out.length ? out : ["Изменил(а) тексты страниц"];
     }

@@ -8,11 +8,12 @@ import { useAccount } from "./RoleProvider";
 export default function HomeBanners() {
   const { ready } = useAccount();
   useBannersVersion();
-  const ads = loadBanners().ads.filter((a) => !a.off);
+  // до загрузки данных из админки не показываем встроенные баннеры — иначе они на миг мелькают
+  const ads = ready ? loadBanners().ads.filter((a) => !a.off) : [];
   return (
     <>
       {ads.map((a) => (
-        <AdBanner key={`${a.id}-${ready}`} title={a.title} kicker={a.kicker} text={a.text} avatar={a.avatar} cta={a.cta} href={a.href} image={a.image} pos={a.pos} />
+        <AdBanner key={a.id} title={a.title} kicker={a.kicker} text={a.text} avatar={a.avatar} cta={a.cta} href={a.href} image={a.image} pos={a.pos} />
       ))}
     </>
   );

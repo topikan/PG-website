@@ -29,7 +29,8 @@ export default function BookView({ slug }: { slug: string }) {
   if (!w || (w.draft && ready && !localStorage.getItem("pg-admin")))
     return <Placeholder title="Произведение не найдено" stage="404" />;
   const sameSeries = w.series ? catalog().filter((x) => x.series === w.series && x.slug !== w.slug) : [];
-  const count = w.chapters?.filter((c) => c.label).length || 0; // «Вместо пролога» не считаем главой
+  // «Вместо пролога» (без номера) не считаем главой; если номеров нет совсем (как в «Послесловии») — считаем всё
+  const count = w.chapters?.filter((c) => c.label).length || w.chapters?.length || 0;
   const name = `${w.title}${w.part ? ` (${w.part.toLowerCase()})` : ""}`;
 
   return (

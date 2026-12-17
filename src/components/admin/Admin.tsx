@@ -319,7 +319,7 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
     if (
       !u.blocked &&
       !confirm(
-        `Заблокировать «${u.name}»? Пользователь не сможет войти, все его входы завершатся.`,
+        `Заблокировать "${u.name}"? Пользователь не сможет войти, все его входы завершатся.`,
       )
     )
       return;
@@ -331,7 +331,7 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
   const removeUser = (u: AUser) => {
     if (
       !confirm(
-        `Удалить пользователя «${u.name}» навсегда? Аккаунт и его оплаты будут удалены, комментарии останутся как «удалённый пользователь». Отменить нельзя.`,
+        `Удалить пользователя "${u.name}" навсегда? Аккаунт и его оплаты будут удалены, комментарии останутся как "удалённый пользователь". Отменить нельзя.`,
       )
     )
       return;
@@ -690,7 +690,7 @@ function Payments({
       </div>
       <p className="cab__hint">
         Сверьте перевод в банке или кошельке по коду, сумме и имени отправителя,
-        потом нажмите «Подтвердить» — подписка включится сразу, человеку придёт
+        потом нажмите &quot;Подтвердить&quot; — подписка включится сразу, человеку придёт
         уведомление.
       </p>
       {list.length === 0 ? (
@@ -1025,7 +1025,7 @@ function Comments({
     .sort((a, b) => b.created - a.created);
   const title = (slug: string) => {
     if (slug.startsWith("news-"))
-      return `новости «${loadNews().find((n) => `news-${n.id}` === slug)?.title || "…"}»`;
+      return `новости "${loadNews().find((n) => `news-${n.id}` === slug)?.title || "…"}"`;
     const w = allWorks().find((x) => x.slug === slug);
     return w ? `${w.title}${w.part ? ` (${w.part.toLowerCase()})` : ""}` : slug;
   };
@@ -1055,7 +1055,7 @@ function Comments({
       </div>
       <p className="cab__hint">
         Новые сверху. На настоящем сайте о каждом новом комментарии придёт
-        письмо на почту из «Настроек».
+        письмо на почту из &quot;Настроек&quot;.
       </p>
       {shown.length === 0 ? (
         <p className="cab__empty">Пусто.</p>
@@ -1234,7 +1234,7 @@ function Settings({
             <b>Павел</b> — всё
           </li>
           <li>
-            <b>Супруга</b> — всё; у каждого свой вход, в «Последних действиях»
+            <b>Супруга</b> — всё; у каждого свой вход, в &quot;Последних действиях&quot;
             видно, кто что сделал
           </li>
         </ul>

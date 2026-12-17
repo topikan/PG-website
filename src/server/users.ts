@@ -108,7 +108,7 @@ export function checkLogin(email: string, password: string): { user?: UserRow; e
     }
     return { error: "Неверная почта или пароль" };
   }
-  if (u.blocked) return { error: "Этот аккаунт заблокирован. Если это ошибка — напишите автору через «Контакты»." };
+  if (u.blocked) return { error: "Этот аккаунт заблокирован. Если это ошибка — напишите автору через \"Контакты\"." };
   if (u.failed) db.prepare("UPDATE users SET failed = 0 WHERE id = ?").run(u.id);
   return { user: u };
 }

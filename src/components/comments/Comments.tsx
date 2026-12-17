@@ -223,7 +223,7 @@ export default function Comments({
         <>
           <p className="cmts__as">
             Вы пишете от имени автора — у комментария будет ваше фото и подпись
-            «Автор».
+            &quot;Автор&quot;.
           </p>
           {composer()}
         </>

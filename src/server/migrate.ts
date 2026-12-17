@@ -1,0 +1,112 @@
+import type { DatabaseSync } from "node:sqlite";
+
+/*
+  Разовые правки данных, которые автор уже сохранил в админке (встроенные данные в коде правятся отдельно).
+  Каждая выполняется один раз (таблица migrations). Прежнее содержимое раздела сохраняется в content_prev —
+  на случай, если что-то нужно будет вернуть вручную. В журнал админки пишется одна строка.
+*/
+type Fix = { name: string; note: string; run: (key: string, v: unknown) => unknown | undefined };
+
+const QUOTES = /[«»“”„]/g;
+const straight = (v: unknown): unknown =>
+  typeof v === "string" ? v.replace(QUOTES, '"') : Array.isArray(v) ? v.map(straight) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, straight(x)])) : v;
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+
+const FIXES: Fix[] = [
+  {
+    // «Послесловие»: без номеров перед названиями, новые рассказы — наверх, пояснение над списком
+    name: "2026-12-17-posleslovie",
+    note: "Послесловие: убраны номера рассказов, новые добавляются сверху",
+    run: (key, v) => {
+      if (key !== "catalog" || !Array.isArray(v)) return;
+      let changed = false;
+      const out = v.map((w) => {
+        if (!isObj(w) || w.slug !== "posleslovie") return w;
+        changed = true;
+        const chapters = Array.isArray(w.chapters) ? w.chapters.map((c) => (isObj(c) && typeof c.label === "string" && /^\s*\d+\s*\.?\s*$/.test(c.label) ? { ...c, label: "" } : c)) : w.chapters;
+        return {
+          ...w,
+          chapters,
+          newestFirst: true,
+          listNote: typeof w.listNote === "string" && w.listNote ? w.listNote : "Произведения данного сборника публикуются по принципу: новые сверху, старые опускаются вниз.",
+        };
+      });
+      return changed ? out : undefined;
+    },
+  },
+  {
+    // магнитики и значки — скрыты, пока автор не узнает цену (описания и фото остаются)
+    name: "2026-12-17-shop-hide-souvenirs",
+    note: "Магазин: магнитики и значки скрыты до уточнения цены (их описания сохранены)",
+    run: (key, v) => {
+      if (key === "shop" && Array.isArray(v)) {
+        let changed = false;
+        const out = v.map((p) => (isObj(p) && (p.cat === "magnets" || p.cat === "badges") && !p.off ? ((changed = true), { ...p, off: true }) : p));
+        return changed ? out : undefined;
+      }
+      if (key === "shopInfo" && isObj(v) && Array.isArray(v.subs)) {
+        let changed = false;
+        const subs = v.subs.map((s) => (isObj(s) && (s.id === "magnets" || s.id === "badges") && !s.soon ? ((changed = true), { ...s, soon: "Скоро появятся" }) : s));
+        return changed ? { ...v, subs } : undefined;
+      }
+    },
+  },
+  {
+    // текст под ценой на странице подписки — по просьбе автора
+    name: "2026-12-17-sub-perk",
+    note: "Подписка: обновлён текст про автосписания",
+    run: (key, v) => {
+      if (key !== "pages" || !isObj(v) || !isObj(v.sub) || !Array.isArray(v.sub.perks)) return;
+      let changed = false;
+      const perks = v.sub.perks.map((p) => (typeof p === "string" && p.startsWith("Без автосписаний: платите переводом, когда удобно") ? ((changed = true), "Без автосписаний: платите переводом, за 3 дня напомним о продлении подписки") : p));
+      return changed ? { ...v, sub: { ...v.sub, perks } } : undefined;
+    },
+  },
+  {
+    // на сайте кавычки только прямые "" (просьба автора)
+    name: "2026-12-17-quotes",
+    note: "Кавычки во всех текстах заменены на прямые \"\"",
+    run: (_key, v) => {
+      const j = JSON.stringify(v);
+      return /[«»“”„]/.test(j) ? straight(v) : undefined;
+    },
+  },
+];
+
+export function migrate(d: DatabaseSync) {
+  d.exec(`
+    CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, t INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS content_prev (id INTEGER PRIMARY KEY, t INTEGER NOT NULL, key TEXT NOT NULL, json TEXT NOT NULL, reason TEXT NOT NULL);
+  `);
+  const done = new Set((d.prepare("SELECT name FROM migrations").all() as { name: string }[]).map((r) => r.name));
+  for (const f of FIXES) {
+    if (done.has(f.name)) continue;
+    const now = Date.now();
+    d.exec("BEGIN");
+    try {
+      const rows = d.prepare("SELECT key, json FROM content").all() as { key: string; json: string }[];
+      let touched = 0;
+      for (const r of rows) {
+        let v: unknown;
+        try {
+          v = JSON.parse(r.json);
+        } catch {
+          continue;
+        }
+        const next = f.run(r.key, v);
+        if (next === undefined) continue;
+        const json = JSON.stringify(next);
+        if (json === r.json) continue;
+        d.prepare("INSERT INTO content_prev (t, key, json, reason) VALUES (?, ?, ?, ?)").run(now, r.key, r.json, f.name);
+        d.prepare("UPDATE content SET json = ?, updated = ? WHERE key = ?").run(json, now, r.key);
+        touched++;
+      }
+      if (touched) d.prepare("INSERT INTO admin_log (t, who, text) VALUES (?, ?, ?)").run(now, "Сайт (обновление)", f.note);
+      d.prepare("INSERT INTO migrations (name, t) VALUES (?, ?)").run(f.name, now);
+      d.exec("COMMIT");
+    } catch (e) {
+      d.exec("ROLLBACK");
+      console.error(`Миграция ${f.name} не выполнена:`, e);
+    }
+  }
+}

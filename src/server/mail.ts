@@ -113,6 +113,56 @@ export function codeEmail(o: { title: string; nick: string; lead: string; code: 
   return { html, text };
 }
 
+/*
+  Обычное письмо от автора в том же стиле (без кода): заголовок, абзацы, кнопка на сайт.
+  Текст — из админки («Страницы» → «Подписка»), поэтому всё экранируется.
+*/
+export function letterEmail(o: { title: string; nick: string; text: string; button: string; url: string }) {
+  const paras = o.text
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const body = paras.map((p) => `<p style="margin:0 0 12px">${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
+  const html = `<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><title>${esc(o.title)}</title></head>
+<body style="margin:0;padding:0;background:#050505">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#050505;background-image:radial-gradient(ellipse at top,#3a0a0a 0%,#050505 60%)">
+<tr><td align="center" style="padding:32px 12px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#0e0e0e;border:1px solid #2a2a2a;border-top:3px solid #d11a1a">
+    <tr><td align="center" style="padding:30px 28px 8px">
+      <img src="${SITE}/icons/icon-192.png" width="64" height="64" alt="ПГ" style="display:block;border:0;border-radius:8px">
+      <div style="margin-top:14px;font-family:Impact,'Arial Narrow Bold','Arial Black',Arial,sans-serif;font-size:13px;letter-spacing:3px;color:#9a9a9a;text-transform:uppercase">Паль Городенский</div>
+    </td></tr>
+    <tr><td align="center" style="padding:10px 28px 0">
+      <h1 style="margin:0;font-family:Impact,'Arial Narrow Bold','Arial Black',Arial,sans-serif;font-weight:normal;font-size:28px;line-height:1.15;letter-spacing:1px;color:#ffffff;text-transform:uppercase">${esc(o.title)}</h1>
+    </td></tr>
+    <tr><td style="padding:18px 32px 0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.55;color:#d9d5d0">
+      <p style="margin:0 0 12px">Здравствуйте, <b style="color:#ffffff">${esc(o.nick)}</b>!</p>
+      ${body}
+    </td></tr>
+    <tr><td align="center" style="padding:12px 28px 32px">
+      <table role="presentation" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="#d11a1a" style="border-radius:4px">
+        <a href="${o.url}" target="_blank" style="display:inline-block;padding:15px 30px;font-family:Impact,'Arial Narrow Bold','Arial Black',Arial,sans-serif;font-size:17px;letter-spacing:1px;color:#ffffff;text-decoration:none;text-transform:uppercase">${esc(o.button)}</a>
+      </td></tr></table>
+    </td></tr>
+  </table>
+  <div style="padding:16px;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#555">© Паль Городенский · <a href="${SITE}" style="color:#888;text-decoration:none">${SITE.replace(/^https?:\/\//, "")}</a></div>
+</td></tr></table>
+</body></html>`;
+  const text = `${o.title}\n\nЗдравствуйте, ${o.nick}!\n\n${paras.join("\n\n")}\n\n${o.button}: ${o.url}\n\n© Паль Городенский · ${SITE}`;
+  return { html, text };
+}
+
+// благодарность подписчику — когда автор подтвердил оплату
+export async function sendSubThanks(to: string, nick: string, m: { subject: string; title: string; text: string }, until: number, months: number) {
+  const d = new Date(until);
+  const date = `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`;
+  const term = months === 12 ? "год" : months === 1 ? "1 месяц" : `${months} мес.`;
+  const fill = (s: string) => s.replace(/\{ник\}/g, nick).replace(/\{до\}/g, date).replace(/\{срок\}/g, term);
+  const l = letterEmail({ title: fill(m.title) || "Спасибо за подписку!", nick, text: fill(m.text), button: "Перейти на сайт", url: `${SITE}/` });
+  return sendMail(to, fill(m.subject) || "Спасибо за подписку!", l.html, l.text);
+}
+
 export async function sendConfirm(to: string, nick: string, code: string, link: string) {
   const m = codeEmail({
     title: "Подтверждение регистрации",

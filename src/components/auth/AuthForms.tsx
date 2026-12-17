@@ -356,7 +356,7 @@ export function ConfirmCode({ onDone }: { onDone?: () => void }) {
       <h2>Подтвердите почту</h2>
       <p>
         Мы отправили письмо с кодом на <b>{account?.email}</b>. Введите код ниже
-        или нажмите в письме кнопку «Подтвердить создание аккаунта».
+        или нажмите в письме кнопку &quot;Подтвердить создание аккаунта&quot;.
       </p>
       <form className="auth__form auth__code" onSubmit={submit} noValidate>
         <div className={`field ${err ? "has-error" : ""}`}>
@@ -387,7 +387,7 @@ export function ConfirmCode({ onDone }: { onDone?: () => void }) {
       </form>
       {note && <p className="auth__muted">{note}</p>}
       <p className="auth__muted">
-        Письма нет? Проверьте «Спам».{" "}
+        Письма нет? Проверьте &quot;Спам&quot;.{" "}
         <button
           type="button"
           className="auth__inline"

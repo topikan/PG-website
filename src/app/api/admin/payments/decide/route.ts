@@ -1,5 +1,7 @@
 import type { NextRequest } from "next/server";
-import { logAction } from "@/server/content";
+import { pages0 } from "@/data/pages";
+import { logAction, readKey } from "@/server/content";
+import { sendLater, sendSubThanks } from "@/server/mail";
 import { getDb } from "@/server/db";
 import { fail, guardAdmin, json, readJson } from "@/server/http";
 
@@ -22,7 +24,9 @@ export async function POST(req: NextRequest) {
   const now = Date.now();
   const r = db.prepare("UPDATE payments SET status = ?, reason = ?, decided = ?, decided_by = ? WHERE id = ? AND status = 'pending'").run(ok ? "ok" : "rejected", reason, now, by, d.id);
   if (!r.changes) return fail(409, "Эту оплату уже обработали");
-  const p = db.prepare("SELECT p.*, u.nick, u.sub_until FROM payments p JOIN users u ON u.id = p.user_id WHERE p.id = ?").get(d.id) as {
+  const p = db.prepare("SELECT p.*, u.nick, u.email, u.confirmed, u.sub_until FROM payments p JOIN users u ON u.id = p.user_id WHERE p.id = ?").get(d.id) as {
+    email: string;
+    confirmed: number;
     user_id: number;
     months: number;
     amount: number;
@@ -30,10 +34,18 @@ export async function POST(req: NextRequest) {
     nick: string;
     sub_until: number;
   };
+  if (!p) return json({ ok: true }); // пользователь уже удалён
   if (ok) {
     const from = new Date(Math.max(now, p.sub_until || 0));
     from.setMonth(from.getMonth() + p.months);
     db.prepare("UPDATE users SET sub_until = ? WHERE id = ?").run(from.getTime(), p.user_id);
+    // письмо-благодарность от автора (текст — из админки); не ждём отправки
+    if (p.confirmed) {
+      const pg = (readKey("pages") || {}) as { mail?: Partial<typeof pages0.mail> };
+      const m = { ...pages0.mail };
+      for (const k of ["subject", "title", "text"] as const) if (typeof pg.mail?.[k] === "string" && pg.mail[k]!.trim()) m[k] = pg.mail[k]!;
+      sendLater(sendSubThanks(p.email, p.nick, m, from.getTime(), p.months));
+    }
   }
   logAction(by, `${ok ? "Подтвердил(а)" : "Отклонил(а)"} оплату ${p.amount}${p.cur === "USD" ? " $" : " ₽"} от ${p.nick}`);
   return json({ ok: true });
