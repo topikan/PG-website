@@ -16,9 +16,11 @@ type Tab = "register" | "login" | "subscribe";
 export default function AccessModal({
   initial,
   onClose,
+  note,
 }: {
   initial: "register" | "subscribe";
   onClose: () => void;
+  note?: string; // пояснение сверху (например, почему нужен вход)
 }) {
   const { account } = useAccount();
   const [tab, setTab] = useState<Tab>(
@@ -47,6 +49,7 @@ export default function AccessModal({
       onClose={onClose}
       className="modal--access"
     >
+      {note && <p className="access__note">{note}</p>}
       {tabs.length > 1 && (
         <div className="atabs" role="tablist">
           {tabs.map(([id, label]) => (

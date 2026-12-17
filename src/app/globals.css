@@ -8537,3 +8537,13 @@ html {
 .subpromo > div {
   flex: 1 1 280px;
 }
+
+.access__note {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--red);
+  background: rgba(209, 26, 26, 0.08);
+  color: #e6e2de;
+  font-size: 15px;
+  line-height: 1.45;
+}

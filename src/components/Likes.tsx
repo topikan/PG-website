@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { useState } from "react";
+import AccessModal from "./auth/AccessModal";
 import {
   likeCount,
   likeText,
@@ -31,20 +32,26 @@ export function LikeMark({ slug }: { slug: string }) {
 // Кнопка на странице книги. Гостю — предложение зарегистрироваться (один лайк на аккаунт).
 export function LikeButton({ slug }: { slug: string }) {
   const { ready, account } = useAccount();
+  const [gate, setGate] = useState(false);
   useLikesVersion();
   if (!ready) return <span className="like like--ph" aria-hidden />;
   const mine = myLikes();
   const on = mine.includes(slug);
   const n = likeText(likeCount(slug, mine));
+  // гость видит число лайков, но поставить не может — окно «Регистрация / Вход»
   if (!account)
     return (
-      <Link
-        href={`/register/?next=${encodeURIComponent(`/book/${slug}/`)}`}
-        className="like"
-        title="Лайк могут ставить зарегистрированные пользователи"
-      >
-        <IconHeart size={18} /> <span className="like__n">{n}</span>
-      </Link>
+      <>
+        <button
+          className="like like--guest"
+          onClick={() => setGate(true)}
+          title="Ставить лайки могут только зарегистрированные пользователи"
+          aria-label={`Лайков: ${n}. Ставить лайки могут только зарегистрированные пользователи`}
+        >
+          <IconHeart size={18} /> <span className="like__n">{n}</span>
+        </button>
+        {gate && <AccessModal initial="register" onClose={() => setGate(false)} note="Ставить лайки могут только зарегистрированные пользователи. Регистрация бесплатная и займёт минуту." />}
+      </>
     );
   return (
     <button
