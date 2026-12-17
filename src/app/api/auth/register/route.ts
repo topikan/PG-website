@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { clientIp } from "@/server/auth";
 import { fail, guardOrigin, json, readJson } from "@/server/http";
 import { hit, limited, tooMany } from "@/server/limit";
-import { sendConfirm } from "@/server/mail";
+import { sendConfirm, sendLater } from "@/server/mail";
 import { cleanupUnconfirmed, createSession, createUser, newCode, nickReserved, nickTaken, normEmail, normNick, passwordProblem, userByEmail, USER_COOKIE, userCookie } from "@/server/users";
 
 export const dynamic = "force-dynamic";
@@ -39,8 +39,8 @@ export async function POST(req: NextRequest) {
   }
   hit(`reg:${ip}`);
   const { code, link } = newCode(user.id, "confirm");
-  const sent = await sendConfirm(user.email, user.nick, code, link);
-  const res = json({ ok: true, sent });
+  sendLater(sendConfirm(user.email, user.nick, code, link));
+  const res = json({ ok: true });
   res.cookies.set(USER_COOKIE, createSession(user.id, ip), userCookie);
   return res;
 }

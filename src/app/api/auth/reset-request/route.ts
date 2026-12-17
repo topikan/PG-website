@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { clientIp } from "@/server/auth";
 import { fail, guardOrigin, json, readJson } from "@/server/http";
 import { limited } from "@/server/limit";
-import { sendReset } from "@/server/mail";
+import { sendLater, sendReset } from "@/server/mail";
 import { newCode, normEmail, userByEmail } from "@/server/users";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
   const u = userByEmail(email);
   if (u && !u.blocked && !limited(`reset:${u.id}`, 3, 3600000)) {
     const { code, link } = newCode(u.id, "reset");
-    await sendReset(u.email, u.nick, code, link);
+    sendLater(sendReset(u.email, u.nick, code, link)); // ответ одинаковый и одинаково быстрый — есть такая почта или нет
   }
   return json({ ok: true });
 }

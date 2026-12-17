@@ -19,14 +19,24 @@ function smtp() {
   transport = nodemailer.createTransport({
     host,
     port,
-    secure: port === 465,
+    secure: port === 465, // 465 — сразу шифрованное соединение
+    requireTLS: port !== 465, // 2525/587 — только с шифрованием STARTTLS, без него не отправляем
     auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
     tls: { minVersion: "TLSv1.2" },
+    // если почтовый сервер недоступен — не висим минутами
+    connectionTimeout: 15000,
+    greetingTimeout: 15000,
+    socketTimeout: 30000,
   });
   return transport;
 }
 
 export const mailReady = () => !!process.env.PG_MAIL_DIR || !!smtp();
+
+// отправить, не дожидаясь: страница отвечает сразу, а письмо уходит следом (ошибка — в журнал сервера)
+export function sendLater(p: Promise<boolean>) {
+  p.catch((e) => console.error("Письмо не отправлено:", (e as Error).message));
+}
 
 export async function sendMail(to: string, subject: string, html: string, text: string): Promise<boolean> {
   const dir = process.env.PG_MAIL_DIR;
