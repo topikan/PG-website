@@ -55,99 +55,15 @@ export type AdminId = keyof typeof ADMINS;
 const KEY = "pg-admin-data";
 const DAY = 86400000;
 
+// пустые данные: пользователи и оплаты появятся вместе с настоящими аккаунтами на сервере
 function demo(): AdminData {
-  const now = Date.now();
-  const names = [
-    ["Андрей К.", "andrey.k@example.com", "", ""],
-    ["Марина", "", "@marina_reads", ""],
-    ["Олег", "oleg@example.com", "", "vk.com/oleg"],
-    ["Читатель_42", "", "", "vk.com/reader42"],
-    ["Светлана Н.", "sveta@example.com", "", ""],
-    ["Игорь", "", "@igor_audio", ""],
-    ["Дмитрий В.", "dima@example.com", "@dimav", ""],
-    ["Елена, карта *5532", "lena@example.com", "", ""],
-    ["Артём", "", "", "vk.com/artem"],
-    ["Ксения", "", "@ksu", ""],
-    ["Павел Т.", "pavel.t@example.com", "", ""],
-    ["Наталья", "nat@example.com", "", ""],
-  ];
-  const users: AUser[] = names.map(([name, email, tg, vk], i) => ({
-    id: `d${i + 1}`,
-    name,
-    email: email || undefined,
-    tg: tg || undefined,
-    vk: vk || undefined,
-    created: now - (i * 3 + 1) * DAY,
-    subUntil: [0, 2, 4, 6].includes(i)
-      ? now + (20 - i * 4) * DAY
-      : i === 8
-        ? now - 5 * DAY
-        : undefined,
-    hue: (i * 47) % 360,
-  }));
-  const pay = (
-    i: number,
-    u: number,
-    months: number,
-    method: PayMethod,
-    sender: string,
-    ago: number,
-    status: APay["status"],
-    reason?: string,
-  ): APay => ({
-    id: `p${i}`,
-    userId: users[u].id,
-    userName: users[u].name,
-    code: `PG-${2000 + u * 37}`,
-    months,
-    amount: months * 300,
-    method,
-    sender,
-    created: now - ago,
-    status,
-    reason,
-    decided: status === "pending" ? undefined : now - ago + 3600000,
-    decidedBy: status === "pending" ? undefined : "Супруга",
-  });
   return {
-    users,
-    payments: [
-      pay(1, 4, 1, "card", "Светлана Н., карта *4417", 40 * 60000, "pending"),
-      pay(
-        2,
-        5,
-        3,
-        "yoomoney",
-        "Игорь, кошелёк 4100 1173 2290 0175",
-        3 * 3600000,
-        "pending",
-      ),
-      pay(3, 9, 1, "tg", "@ksu", 20 * 3600000, "pending"),
-      pay(4, 0, 1, "card", "Андрей К., карта *0981", 2 * DAY, "ok"),
-      pay(
-        5,
-        7,
-        1,
-        "card",
-        "Елена, карта *5532",
-        4 * DAY,
-        "rejected",
-        "Перевод не найден. Проверьте сумму и реквизиты.",
-      ),
-    ],
+    users: [],
+    payments: [],
     bans: [],
     blocked: [],
     log: [],
-    settings: {
-      tgPavel: "",
-      tgWife: "",
-      emailComments: "",
-      card: "",
-      yoomoney: "",
-      donateBot: "",
-      rubMonth: "",
-      rubYear: "",
-    },
+    settings: { tgPavel: "", tgWife: "", emailComments: "", card: "", yoomoney: "", donateBot: "", rubMonth: "", rubYear: "" },
   };
 }
 

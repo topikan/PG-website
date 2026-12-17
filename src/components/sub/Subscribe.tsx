@@ -86,24 +86,7 @@ export default function Subscribe() {
 
       <section className="subfaq">
         <h2 className="subfaq__title">Частые вопросы</h2>
-        <div className="subfaq__grid">
-          <details className="subfaq__item">
-            <summary>Почему не оплата картой прямо на сайте?</summary>
-            <p>Автор принимает оплату напрямую, без посредников. Поэтому это обычный перевод: вы видите, кому платите, и ничего не списывается само.</p>
-          </details>
-          <details className="subfaq__item">
-            <summary>Как быстро включится подписка?</summary>
-            <p>Переводы проверяются вручную, обычно в течение дня. Как только оплата найдётся — подписка включится, а вам придёт уведомление.</p>
-          </details>
-          <details className="subfaq__item">
-            <summary>Как автор поймёт, что перевод мой?</summary>
-            <p>В форме «Я оплатил» вы указываете, с чего платили: имя и последние 4 цифры карты или номер кошелька ЮMoney. Автор сверяет их с переводом и включает подписку именно вашему аккаунту. Полный номер карты не нужен и никогда не запрашивается.</p>
-          </details>
-          <details className="subfaq__item">
-            <summary>Ошибся суммой или не помню, с какой карты платил</summary>
-            <p>Ничего страшного: приложите в форме «Я оплатил» снимок чека — по нему перевод найдут.</p>
-          </details>
-        </div>
+        <SubFaq />
       </section>
     </div>
   );
@@ -141,7 +124,6 @@ function Compare() {
 }
 
 function PendingCard({ p }: { p: Payment }) {
-  const { decidePayment } = useAccount();
   return (
     <div className="pending">
       <div className="pending__dot" aria-hidden />
@@ -152,15 +134,6 @@ function PendingCard({ p }: { p: Payment }) {
           {new Date(p.created).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}.
           Обычно проверяем в течение дня — пришлём уведомление.
         </p>
-      </div>
-      <div className="pending__demo">
-        <span>Быстрая проверка:</span>
-        <button className="btn btn--outline btn--sm" onClick={() => decidePayment(p.id, true)}>
-          Подтвердить
-        </button>
-        <button className="btn btn--ghost btn--sm" onClick={() => decidePayment(p.id, false, "Перевод не найден. Проверьте сумму и реквизиты.")}>
-          Отклонить
-        </button>
       </div>
     </div>
   );
@@ -208,7 +181,7 @@ function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) 
   const cur = isUsd(m.id) ? "USD" : "RUB";
   const amount = cur === "USD" ? plan.usd : rubFor(n);
   const sum = money(amount, cur);
-  const reqValue = (x: Method) => (x.id === "card" && req.card) || (x.id === "yoomoney" && req.yoomoney) || x.requisite?.value || "";
+  const reqValue = (x: Method) => (x.id === "card" && req.card) || (x.id === "yoomoney" && req.yoomoney) || "";
   const until = addMonths(Math.max(Date.now(), account?.subUntil || 0), n);
 
   useEffect(() => {
@@ -314,7 +287,10 @@ function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) 
               )}
             </div>
           ) : (
-            m.requisite && (
+            m.requisite &&
+            (!reqValue(m) ? (
+              <p className="reqs__text">Реквизиты появятся здесь после запуска сайта.</p>
+            ) : (
               <div className="reqs guard-off">
                 <div className="req">
                   <span className="req__label">{m.requisite.label}</span>
@@ -327,7 +303,7 @@ function Wizard({ renew, hasPending }: { renew: boolean; hasPending: boolean }) 
                   <Copy value={String(amount)} label="сумма" />
                 </div>
               </div>
-            )
+            ))
           )}
           <p className="step__hint">
             Запомните, с какой карты или кошелька платите — на следующем шаге укажете его, и автор сверит перевод.
@@ -503,5 +479,49 @@ function PaidForm({
 
       <button className="btn btn--red auth__submit">Отправить на проверку</button>
     </form>
+  );
+}
+
+// Частые вопросы о подписке: две колонки (при раскрытии соседние вопросы не перескакивают), ответ раскрывается плавно
+const SUB_FAQ = [
+  { q: "Почему не оплата картой прямо на сайте?", a: "Автор принимает оплату напрямую, без посредников. Поэтому это обычный перевод: вы видите, кому платите, и ничего не списывается само." },
+  { q: "Как быстро включится подписка?", a: "Переводы проверяются вручную, обычно в течение дня. Как только оплата найдётся — подписка включится, а вам придёт уведомление." },
+  { q: "Как автор поймёт, что перевод мой?", a: "В форме «Я оплатил» вы указываете, с чего платили: имя и последние 4 цифры карты или номер кошелька ЮMoney. Автор сверяет их с переводом и включает подписку именно вашему аккаунту. Полный номер карты не нужен и никогда не запрашивается." },
+  { q: "Ошибся суммой или не помню, с какой карты платил", a: "Ничего страшного: приложите в форме «Я оплатил» снимок чека — по нему перевод найдут." },
+];
+
+function SubFaq() {
+  const [open, setOpen] = useState<Set<number>>(new Set());
+  const toggle = (i: number) =>
+    setOpen((o) => {
+      const n = new Set(o);
+      if (n.has(i)) n.delete(i);
+      else n.add(i);
+      return n;
+    });
+  const half = Math.ceil(SUB_FAQ.length / 2);
+  return (
+    <div className="subfaq__grid">
+      {[SUB_FAQ.slice(0, half), SUB_FAQ.slice(half)].map((col, c) => (
+        <div className="faq__col" key={c}>
+          {col.map((it, k) => {
+            const i = c * half + k;
+            const on = open.has(i);
+            return (
+              <div key={i} className={`subfaq__item faq__item ${on ? "is-open" : ""}`}>
+                <button type="button" className="faq__q" aria-expanded={on} aria-controls={`subfaq-${i}`} onClick={() => toggle(i)}>
+                  {it.q}
+                </button>
+                <div className="faq__wrap" id={`subfaq-${i}`} role="region" aria-hidden={!on}>
+                  <div className="faq__inner">
+                    <p className="faq__a">{it.a}</p>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ))}
+    </div>
   );
 }

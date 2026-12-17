@@ -104,6 +104,11 @@ export default function MiniPlayer() {
         </div>
       </div>
 
+      {p.missing && (
+        <div className="player__gate">
+          <span>Аудио этой главы скоро появится на сайте.</span>
+        </div>
+      )}
       {p.previewEnded && (
         <div className="player__gate">
           <span>Ознакомительный фрагмент закончился.</span>

@@ -38,6 +38,7 @@ interface PlayerState {
   full: boolean; // можно ли слушать главу целиком
   limit: number; // сколько секунд можно слушать (Infinity — без ограничения)
   previewEnded: boolean;
+  missing: boolean;
   play: (t: Track) => void;
   toggle: () => void;
   seek: (s: number) => void;
@@ -50,7 +51,9 @@ interface PlayerState {
 const Ctx = createContext<PlayerState | null>(null);
 export const usePlayer = () => useContext(Ctx)!;
 
-const TEST_SRC = "/media/test-audio.mp3";
+// Адрес аудио главы. Файлы появятся вместе с хранилищем (временные ссылки с сервера); пока — нет.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const srcFor = (_t: Track): string | null => null;
 const RATES = [1, 1.25, 1.5, 1.75, 2, 0.75];
 const posKey = (t: Track) => `pg-pos:${t.workSlug}/${t.chapterSlug}`;
 
@@ -65,6 +68,7 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
   const [volume, setVolumeState] = useState(1);
   const [muted, setMuted] = useState(false);
   const [previewEnded, setPreviewEnded] = useState(false);
+  const [missing, setMissing] = useState(false); // у главы ещё нет аудиофайла
 
   // сколько можно слушать — по правилам доступа и ознакомительных фрагментов автора
   const limitFor = useCallback(
@@ -147,10 +151,17 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
       }
       setTrack(t);
       setPreviewEnded(false);
+      const src = srcFor(t);
+      setMissing(!src);
+      if (!src) {
+        a.pause();
+        a.removeAttribute("src");
+        return;
+      }
       try {
         if (!t.chapterSlug.startsWith("ost-")) localStorage.setItem(`pg-last:${t.workSlug}`, t.chapterSlug); // для кнопки «Продолжить слушать»
       } catch {}
-      a.src = asset(TEST_SRC);
+      a.src = src;
       a.playbackRate = rate;
       let start = 0;
       try {
@@ -271,8 +282,8 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
   }, [track, toggle, skip, next, seek]);
 
   const value = useMemo(
-    () => ({ track, playing, time, duration, rate, volume, muted, setVolume, toggleMute, full, limit, previewEnded, play, toggle, seek, skip, cycleRate, next, close }),
-    [track, playing, time, duration, rate, volume, muted, setVolume, toggleMute, full, limit, previewEnded, play, toggle, seek, skip, cycleRate, next, close],
+    () => ({ track, playing, time, duration, rate, volume, muted, setVolume, toggleMute, full, limit, previewEnded, missing, play, toggle, seek, skip, cycleRate, next, close }),
+    [track, playing, time, duration, rate, volume, muted, setVolume, toggleMute, full, limit, previewEnded, missing, play, toggle, seek, skip, cycleRate, next, close],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

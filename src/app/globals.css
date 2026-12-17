@@ -8214,3 +8214,10 @@ html {
   line-height: 1.5;
   color: #e2dfda;
 }
+.video--soon {
+  display: grid;
+  place-items: center;
+  cursor: default;
+  background-size: cover;
+  background-position: center;
+}

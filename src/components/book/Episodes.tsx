@@ -390,14 +390,23 @@ function VideoStage({
   }, [player]);
 
   const a = accessText(role, levelOf(work, c, "video"), "video", c.label);
+  // адрес видео появится вместе с хранилищем (временные ссылки с сервера); пока — нет
+  const videoSrc: string | null = null;
   return (
     <div className="vstage">
       <div className="vstage__title">{chName(c)}</div>
-      {open ? (
+      {open && !videoSrc ? (
+        <div
+          className="video video--locked video--soon"
+          style={c.cover ? { backgroundImage: `linear-gradient(rgba(0,0,0,.6), rgba(0,0,0,.6)), url(${coverSrc(c.cover, 1200)})` } : undefined}
+        >
+          <span className="acc acc--soon">Видео скоро появится на сайте</span>
+        </div>
+      ) : open ? (
         <div className="video">
           <video
             ref={v}
-            src={asset("/media/test-video.mp4")}
+            src={videoSrc || undefined}
             controls
             controlsList="nodownload noplaybackrate"
             disablePictureInPicture

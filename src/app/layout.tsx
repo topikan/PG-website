@@ -9,7 +9,7 @@ import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Smoke from "@/components/Smoke";
-import RoleProvider, { RoleSwitcher } from "@/components/RoleProvider";
+import RoleProvider from "@/components/RoleProvider";
 import PlayerProvider from "@/components/player/PlayerProvider";
 import MiniPlayer from "@/components/player/MiniPlayer";
 import SubReminder from "@/components/sub/SubReminder";
@@ -51,7 +51,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Footer />
             {/* плеер живёт в общем каркасе — звук не прерывается при переходах */}
             <MiniPlayer />
-            <RoleSwitcher />
           </PlayerProvider>
         </RoleProvider>
       </body>

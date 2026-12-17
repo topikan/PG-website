@@ -1,4 +1,3 @@
-import { demoComments } from "@/data/demoComments";
 import type { Account } from "@/components/RoleProvider";
 
 /*
@@ -61,25 +60,14 @@ export const clean = (c: C): C => ({
     : undefined,
 });
 
-export function load(slug: string, seed = !slug.startsWith("news-")): C[] {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function load(slug: string, _seed?: boolean): C[] {
   try {
     const v = JSON.parse(localStorage.getItem(key(slug)) || "null");
-    if (isC(v)) return v.map(clean);
+    // примеры из прототипа (demo) больше не показываем, даже если остались в браузере
+    if (isC(v)) return v.map(clean).filter((c) => !c.demo);
   } catch {}
-  if (!seed) return [];
-  // первый раз — примеры, чтобы было видно, как это выглядит
-  const now = Date.now();
-  return demoComments.map((s) => ({
-    id: s.id,
-    authorId: `demo-${s.id}`,
-    name: s.name,
-    hue: s.hue,
-    sub: s.sub,
-    text: s.text,
-    created: now - s.ago,
-    parent: s.parent,
-    demo: true,
-  }));
+  return [];
 }
 
 export function saveComments(slug: string, list: C[]) {

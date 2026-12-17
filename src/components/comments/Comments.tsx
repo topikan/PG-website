@@ -43,20 +43,9 @@ const plural = (n: number) => {
   return "комментариев";
 };
 
-// модератор в прототипе включается в «Режиме просмотра»
+// модерация комментариев — в админке (вкладка «Комментарии»); на страницах сайта кнопок модератора нет
 export function useModerator() {
-  const [mod, setMod] = useState(false);
-  useEffect(() => {
-    const read = () => {
-      try {
-        setMod(localStorage.getItem("pg-demo-mod") === "1");
-      } catch {}
-    };
-    read();
-    window.addEventListener("pg-mod", read);
-    return () => window.removeEventListener("pg-mod", read);
-  }, []);
-  return mod;
+  return false;
 }
 
 // Фото автора в кружке и подпись «АВТОР» под ним

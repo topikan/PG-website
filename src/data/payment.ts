@@ -36,14 +36,14 @@ export const methods: Method[] = [
     title: "Карта Альфа-Банка (Мир)",
     short: "Перевод на карту",
     where: "Для стран, где работает Мир",
-    requisite: { label: "Номер карты (Альфа-Банк)", value: "2200 0000 0000 0000" },
+    requisite: { label: "Номер карты (Альфа-Банк)", value: "" },
   },
   {
     id: "yoomoney",
     title: "ЮMoney",
     short: "Перевод на кошелёк",
     where: "С кошелька ЮMoney или карты Мир",
-    requisite: { label: "Номер кошелька", value: "4100 0000 0000 000" },
+    requisite: { label: "Номер кошелька", value: "" },
   },
   {
     id: "tg",
