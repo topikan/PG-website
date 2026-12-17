@@ -168,20 +168,82 @@ function keepTexts(next: unknown[]): unknown[] {
   }));
 }
 
+// ---- Журнал действий: понятное описание изменения (сервер сравнивает было/стало сам) ----
+export function logAction(who: string, text: string) {
+  getDb().prepare("INSERT INTO admin_log (t, who, text) VALUES (?, ?, ?)").run(Date.now(), who, text.slice(0, 300));
+}
+
+export function readLog(limit = 100) {
+  return getDb().prepare("SELECT t, who, text FROM admin_log ORDER BY id DESC LIMIT ?").all(limit) as { t: number; who: string; text: string }[];
+}
+
+type Named = { slug?: string; id?: string; title?: string };
+const q = (s: unknown) => `«${String(s ?? "").slice(0, 80)}»`;
+function diffList(prev: unknown, next: unknown, idKey: "slug" | "id", noun: { add: string; del: string; edit: string }): string[] {
+  const a = Array.isArray(prev) ? (prev as Named[]) : [];
+  const b = Array.isArray(next) ? (next as Named[]) : [];
+  const ma = new Map(a.map((x) => [String(x[idKey]), x]));
+  const mb = new Map(b.map((x) => [String(x[idKey]), x]));
+  const out: string[] = [];
+  for (const [k, x] of mb) if (!ma.has(k)) out.push(`${noun.add} ${q(x.title)}`);
+  for (const [k, x] of ma) if (!mb.has(k)) out.push(`${noun.del} ${q(x.title)}`);
+  for (const [k, x] of mb) if (ma.has(k) && JSON.stringify(ma.get(k)) !== JSON.stringify(x)) out.push(`${noun.edit} ${q(x.title)}`);
+  return out;
+}
+
+function describe(key: Key, prev: unknown, next: unknown): string[] {
+  switch (key) {
+    case "catalog": {
+      if (prev === null) return ["Изменил(а) каталог произведений"];
+      const out = diffList(prev, next, "slug", { add: "Добавил(а) произведение", del: "Удалил(а) произведение", edit: "Изменил(а) произведение" });
+      if (!out.length && JSON.stringify(prev) !== JSON.stringify(next)) out.push("Изменил(а) порядок произведений");
+      return out;
+    }
+    case "news":
+      return diffList(prev, next, "id", { add: "Опубликовал(а) новость", del: "Удалил(а) новость", edit: "Изменил(а) новость" });
+    case "shop":
+      if (prev === null) return ["Изменил(а) товары магазина"];
+      return diffList(prev, next, "slug", { add: "Добавил(а) товар", del: "Удалил(а) товар", edit: "Изменил(а) товар" });
+    case "banners":
+      return ["Изменил(а) баннеры"];
+    case "overrides":
+      return ["Изменил(а) доступ к главам или порядок книг"];
+    case "shopContacts":
+      return ["Изменил(а) контакты магазина"];
+    case "settings":
+      return ["Изменил(а) реквизиты и цены подписки"];
+  }
+}
+
 export function writeKey(key: Key, value: unknown, who: string): unknown {
   let v = shape(key, walk(value, 0));
   if (key === "catalog") v = keepTexts(v as unknown[]);
+  const before = readKey(key);
   const json = JSON.stringify(v);
   if (json.length > MAX_JSON) throw new BadData("Слишком много данных");
   const db = getDb();
   const now = Date.now();
   db.prepare("INSERT INTO content (key, json, updated, by) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET json = excluded.json, updated = excluded.updated, by = excluded.by").run(key, json, now, who);
   db.prepare("INSERT INTO content_log (t, who, key, size) VALUES (?, ?, ?, ?)").run(now, who, key, json.length);
+  const lines = describe(key, before, v);
+  for (const line of lines.slice(0, 10)) logAction(who, line);
+  if (lines.length > 10) logAction(who, `…и ещё ${lines.length - 10} изменений`);
   return v;
 }
 
+const KEY_NAME: Record<Key, string> = {
+  catalog: "каталог произведений",
+  overrides: "доступ к главам",
+  banners: "баннеры",
+  news: "новости",
+  shop: "товары магазина",
+  shopContacts: "контакты магазина",
+  settings: "реквизиты",
+};
+
 export function deleteKey(key: Key, who: string) {
   const db = getDb();
+  logAction(who, `Вернул(а) встроенные данные: ${KEY_NAME[key]}`);
   db.prepare("DELETE FROM content WHERE key = ?").run(key);
   db.prepare("INSERT INTO content_log (t, who, key, size) VALUES (?, ?, ?, 0)").run(Date.now(), who, key);
 }

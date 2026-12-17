@@ -714,22 +714,51 @@ function Overview({
           </li>
         </ul>
       </Sec>
-      <Sec title="Последние действия">
-        {data.log.length === 0 ? (
-          <p className="cab__empty">
-            Пока пусто. Здесь будет видно, кто из вас что подтвердил и изменил.
-          </p>
-        ) : (
+      <ServerLog />
+    </>
+  );
+}
+
+// Общий журнал с сервера: кто из администраторов что сделал и когда
+function ServerLog() {
+  const [list, setList] = useState<{ t: number; who: string; text: string }[] | null>(null);
+  const [all, setAll] = useState(false);
+  useEffect(() => {
+    let off = false;
+    const load = () =>
+      fetch(`${API}/log/`, { cache: "no-store", credentials: "same-origin" })
+        .then((r) => (r.ok ? r.json() : []))
+        .then((v) => !off && Array.isArray(v) && setList(v))
+        .catch(() => {});
+    load();
+    const id = setInterval(load, 30000); // журнал обновляется сам — видно, что сделал другой администратор
+    return () => {
+      off = true;
+      clearInterval(id);
+    };
+  }, []);
+  const shown = list ? (all ? list : list.slice(0, 15)) : [];
+  return (
+    <Sec title="Последние действия">
+      {list === null ? null : list.length === 0 ? (
+        <p className="cab__empty">Пока пусто. Здесь видно, кто из вас что добавил, изменил и подтвердил.</p>
+      ) : (
+        <>
           <ol className="adm__log">
-            {data.log.slice(0, 12).map((l, i) => (
+            {shown.map((l, i) => (
               <li key={i}>
-                <time>{dt(l.t)}</time> <b>{l.who}</b> {l.text}
+                <time>{dt(l.t)}</time> <b>{l.who.replace(/ \(.*\)$/, "")}</b> {l.text}
               </li>
             ))}
           </ol>
-        )}
-      </Sec>
-    </>
+          {list.length > 15 && (
+            <button className="adm__link" onClick={() => setAll(!all)}>
+              {all ? "Свернуть" : `Показать всё (${list.length})`}
+            </button>
+          )}
+        </>
+      )}
+    </Sec>
   );
 }
 

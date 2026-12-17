@@ -52,6 +52,7 @@ export function getDb(): DatabaseSync {
       size INTEGER NOT NULL
     );
     CREATE TABLE IF NOT EXISTS attempts (ip TEXT NOT NULL, t INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS admin_log (id INTEGER PRIMARY KEY, t INTEGER NOT NULL, who TEXT NOT NULL, text TEXT NOT NULL);
     CREATE INDEX IF NOT EXISTS attempts_ip ON attempts(ip, t);
   `);
   db = d;
