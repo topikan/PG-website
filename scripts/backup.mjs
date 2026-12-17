@@ -13,4 +13,11 @@ new DatabaseSync(path.join(DIR, "pg.db")).exec(`VACUUM INTO '${target.replace(/'
 fs.chmodSync(target, 0o600);
 const all = fs.readdirSync(OUT).filter((f) => /^pg-\d{4}-\d{2}-\d{2}\.db$/.test(f)).sort();
 for (const f of all.slice(0, -14)) fs.unlinkSync(path.join(OUT, f));
+// чеки об оплате — рядом с базой; копируем папку целиком (их немного и они маленькие)
+const rsrc = path.join(DIR, "receipts");
+if (fs.existsSync(rsrc)) {
+  const rdst = path.join(OUT, "receipts");
+  fs.mkdirSync(rdst, { recursive: true, mode: 0o700 });
+  for (const f of fs.readdirSync(rsrc)) if (!fs.existsSync(path.join(rdst, f))) fs.copyFileSync(path.join(rsrc, f), path.join(rdst, f));
+}
 console.log(`Копия базы: ${target}`);

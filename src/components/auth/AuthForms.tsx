@@ -427,6 +427,7 @@ export function ResetForm() {
     if (t && /^[A-Za-z0-9_-]{20,100}$/.test(t)) {
       setToken(t);
       setStep("code");
+      history.replaceState(null, "", window.location.pathname);
     }
   }, []);
 
