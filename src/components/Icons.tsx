@@ -320,3 +320,44 @@ export const IconYandex = ({ size = 20, className }: P) => (
     <path fill="#fff" d="M13.3 6.5h-1.1c-2 0-3.1 1-3.1 2.6 0 1.8.8 2.6 2.3 3.6l1.3.9-3.7 5.6H6.2l3.4-5C7.6 12.8 6.5 11.5 6.5 9.2c0-2.9 2-4.9 5.7-4.9h3.7v14.4h-2.6V6.5z" />
   </svg>
 );
+
+export const IconRutube = ({ size = 22 }: P) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+    <path fill="currentColor" d="M4 3h10.6C18 3 20 5 20 8.2c0 2.4-1.2 4-3.3 4.7L20.4 21h-4.6l-3.2-7.6H8.2V21H4V3Zm4.2 3.8v3.1h5.9c1.1 0 1.7-.6 1.7-1.6s-.6-1.5-1.7-1.5H8.2Z" />
+  </svg>
+);
+
+export const IconDzen = ({ size = 22 }: P) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+    <path fill="currentColor" d="M12 1.5c.2 6.3 1.7 9.8 10.5 10.5-8.8.7-10.3 4.2-10.5 10.5C11.8 16.2 10.3 12.7 1.5 12 10.3 11.3 11.8 7.8 12 1.5Z" />
+  </svg>
+);
+
+export const IconGlobe = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z" />
+  </svg>
+);
+
+// иконка ссылки по её типу (контакты, каналы, донаты — выбираются в админке)
+export function LinkIco({ icon, size = 22 }: { icon: string; size?: number }) {
+  switch (icon) {
+    case "telegram":
+      return <IconTelegram size={size} />;
+    case "vk":
+      return <IconVK size={size} />;
+    case "youtube":
+      return <IconYouTube size={size} />;
+    case "boosty":
+      return <IconBoosty size={size} />;
+    case "rutube":
+      return <IconRutube size={size} />;
+    case "dzen":
+      return <IconDzen size={size} />;
+    case "mail":
+      return <IconMail size={size} />;
+    default:
+      return <IconGlobe size={size} />;
+  }
+}

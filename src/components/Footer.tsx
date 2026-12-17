@@ -1,12 +1,16 @@
+"use client";
+
 import Link from "next/link";
 import { Fragment } from "react";
 import { nav } from "@/data/nav";
 import { site } from "@/data/site";
-import { personal } from "@/data/social";
-import { IconTelegram, IconVK } from "./Icons";
+import { footerLinks, useSiteVersion } from "@/lib/site";
+import { LinkIco } from "./Icons";
 
 // Подвал по макету автора: меню по центру с красными разделителями
 export default function Footer() {
+  useSiteVersion();
+  const social = footerLinks();
   return (
     <footer className="footer">
       <div className="container">
@@ -20,14 +24,16 @@ export default function Footer() {
         </nav>
         <div className="footer__bottom">
           <span>© {new Date().getFullYear()} Паль Городенский</span>
-          {/* личные страницы автора из «Контактов» (просьба автора: пока только Telegram и ВК) */}
-          <span className="footer__social">
-            {personal.map((p) => (
-              <a key={p.id} href={p.href} target="_blank" rel="noopener noreferrer" aria-label={`${p.name} — личная страница`}>
-                {p.id === "telegram" ? <IconTelegram /> : <IconVK />}
-              </a>
-            ))}
-          </span>
+          {/* ссылки, отмеченные в админке «показывать в подвале» */}
+          {social.length > 0 && (
+            <span className="footer__social">
+              {social.map((p) => (
+                <a key={p.id} href={p.href} target="_blank" rel="noopener noreferrer" aria-label={p.name || p.handle}>
+                  <LinkIco icon={p.icon} />
+                </a>
+              ))}
+            </span>
+          )}
           <span className="footer__legal">
             <Link href="/contacts/#donate">Поддержать автора</Link>
             <Link href="/privacy/">Политика конфиденциальности</Link>

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { loadNews, useNewsVersion, type Post } from "@/lib/news";
-import { load as loadComments } from "@/lib/comments";
+import { api } from "@/lib/api";
 import { useAccount } from "../RoleProvider";
 import { markNewsSeen } from "@/lib/updates";
 import AccessModal from "../auth/AccessModal";
@@ -81,7 +81,16 @@ export default function News() {
 
 function PostCard({ p, open, onToggle }: { p: Post; open: boolean; onToggle: () => void }) {
   const [count, setCount] = useState(0);
-  useEffect(() => setCount(loadComments(`news-${p.id}`).filter((c) => !c.deleted && !c.hidden).length), [p.id, open]);
+  // сколько комментариев под новостью — с сервера (удалённые и скрытые не считаются)
+  useEffect(() => {
+    let live = true;
+    void api<{ deleted?: boolean; hidden?: boolean }[]>(`comments/?slug=news-${encodeURIComponent(p.id)}`).then((r) => {
+      if (live && r.ok && Array.isArray(r.data)) setCount((r.data as { deleted?: boolean; hidden?: boolean }[]).filter((c) => !c.deleted && !c.hidden).length);
+    });
+    return () => {
+      live = false;
+    };
+  }, [p.id, open]);
   return (
     <article className="post" id={`post-${p.id}`}>
       <header className="post__head">

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { donateWorld } from "@/data/social";
+import { useState } from "react";
 import { adminRequisites } from "@/lib/adminData";
-import { IconBoosty, IconCard, IconCheck, IconCopy, IconGift, IconTelegram, IconWallet } from "./Icons";
+import { siteLinks, sitePages, useSiteVersion } from "@/lib/site";
+import { IconCard, IconCheck, IconCopy, IconGift, IconWallet, LinkIco } from "./Icons";
+import Rich from "./Rich";
 
 /*
   Разовые донаты автору, сумма — любая (просьба автора, 16.12.2026).
@@ -11,8 +12,10 @@ import { IconBoosty, IconCard, IconCheck, IconCopy, IconGift, IconTelegram, Icon
   Без Мир — донат-бот в Telegram и Boosty.
 */
 export default function Donate() {
-  const [req, setReq] = useState<ReturnType<typeof adminRequisites>>({});
-  useEffect(() => setReq(adminRequisites()), []);
+  useSiteVersion();
+  const req = adminRequisites();
+  const world = siteLinks().donate;
+  const c = sitePages().contacts;
   const mir = [
     { id: "yoomoney", name: "ЮMoney", label: "Номер кошелька", value: req.yoomoney?.trim() || "", ico: <IconWallet size={22} /> },
     { id: "card", name: "Карта Альфа-Банка", label: "Номер карты", value: req.card?.trim() || "", ico: <IconCard size={22} /> },
@@ -20,9 +23,13 @@ export default function Donate() {
   return (
     <section className="donate" id="donate" aria-labelledby="donate-h">
       <h2 id="donate-h" className="donate__h">
-        <IconGift size={24} /> Поддержать автора
+        <IconGift size={24} /> {c.donateTitle || "Поддержать автора"}
       </h2>
-      <p className="donate__lead">Разовый донат на любую сумму — он помогает выпускать новые главы быстрее.</p>
+      {c.donateLead && (
+        <div className="donate__lead">
+          <Rich text={c.donateLead} />
+        </div>
+      )}
       <div className="donate__cols">
         <div className="donate__col">
           <h3>Если у вас карта Мир</h3>
@@ -43,11 +50,14 @@ export default function Donate() {
             </div>
           ))}
         </div>
+        {world.length > 0 && (
         <div className="donate__col">
           <h3>Если карты Мир нет</h3>
-          {donateWorld.map((d) => (
+          {world.map((d) => (
             <a key={d.id} href={d.href} target="_blank" rel="noopener noreferrer" className="dway dway--link">
-              <span className="dway__ico">{d.id === "tg" ? <IconTelegram size={22} /> : <IconBoosty size={22} />}</span>
+              <span className="dway__ico">
+                <LinkIco icon={d.icon} />
+              </span>
               <span className="dway__txt">
                 <b>{d.name}</b>
                 <small>{d.text}</small>
@@ -58,6 +68,7 @@ export default function Donate() {
             </a>
           ))}
         </div>
+        )}
       </div>
     </section>
   );

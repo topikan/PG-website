@@ -20,4 +20,17 @@ if (fs.existsSync(rsrc)) {
   fs.mkdirSync(rdst, { recursive: true, mode: 0o700 });
   for (const f of fs.readdirSync(rsrc)) if (!fs.existsSync(path.join(rdst, f))) fs.copyFileSync(path.join(rsrc, f), path.join(rdst, f));
 }
-console.log(`Копия базы: ${target}`);
+// картинки, загруженные в админке (обложки, фото товаров, аватары) — тоже копируем (только новые файлы)
+const MEDIA = process.env.PG_MEDIA_DIR || "/srv/pg-media/img"; // как у сайта (pg-site.service)
+let added = 0;
+for (const src of [MEDIA]) {
+  if (!fs.existsSync(src)) continue;
+  const dst = path.join(OUT, "media", "img");
+  fs.mkdirSync(dst, { recursive: true, mode: 0o700 });
+  for (const f of fs.readdirSync(src)) {
+    if (!/^[a-f0-9]{32}\.(webp|jpg|png)$/.test(f) || fs.existsSync(path.join(dst, f))) continue;
+    fs.copyFileSync(path.join(src, f), path.join(dst, f));
+    added++;
+  }
+}
+console.log(`Копия базы: ${target}; новых картинок в копии: ${added}`);

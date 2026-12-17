@@ -29,6 +29,8 @@ main() {
   install -m 644 deploy/pg-site.service /etc/systemd/system/pg-site.service
   install -m 644 deploy/pg-autodeploy.service /etc/systemd/system/pg-autodeploy.service
   install -m 644 deploy/pg-autodeploy.timer /etc/systemd/system/pg-autodeploy.timer
+  install -m 644 deploy/pg-backup.service /etc/systemd/system/pg-backup.service
+  install -m 644 deploy/pg-backup.timer /etc/systemd/system/pg-backup.timer
   systemctl daemon-reload
   systemctl restart pg-site
 

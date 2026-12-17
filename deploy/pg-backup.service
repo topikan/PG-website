@@ -3,5 +3,5 @@ Description=Копия базы сайта
 
 [Service]
 Type=oneshot
-Environment=PG_DATA_DIR=/var/lib/pg-site PG_BACKUP_DIR=/var/backups/pg-site NODE_OPTIONS=--no-warnings
+Environment=PG_DATA_DIR=/var/lib/pg-site PG_BACKUP_DIR=/var/backups/pg-site PG_MEDIA_DIR=/srv/pg-media/img NODE_OPTIONS=--no-warnings
 ExecStart=/usr/bin/node /opt/pg-site/app/scripts/backup.mjs

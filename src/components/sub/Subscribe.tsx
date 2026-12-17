@@ -8,13 +8,14 @@ import {
   money,
   months,
   plans,
-  PRICE_USD,
   RUB_DEFAULT,
   rub,
   usd,
   type Method,
 } from "@/data/payment";
 import { adminRequisites } from "@/lib/adminData";
+import { priceFor, prices, sitePages, usdText, useSiteVersion } from "@/lib/site";
+import Rich from "../Rich";
 import { useAccount, type Payment, type PayMethod } from "../RoleProvider";
 import { api } from "@/lib/api";
 import {
@@ -61,6 +62,8 @@ export default function Subscribe() {
   const { ready, account, role, payments } = useAccount();
   const pending = payments.filter((p) => p.status === "pending");
   const sub = role === "subscriber";
+  useSiteVersion();
+  const txt = sitePages().sub;
 
   return (
     <div className="container page subpage">
@@ -68,18 +71,13 @@ export default function Subscribe() {
         <div className="subhero__text">
           <div className="subhero__kicker">Подписка</div>
           <h1 className="subhero__title">
-            Всё творчество
-            <span>{usd(PRICE_USD)} в месяц</span>
+            {txt.title}
+            <span>{usdText(prices().month)} в месяц</span>
           </h1>
           <ul className="subhero__perks">
-            <li>
-              Все книги, аудиофильмы и видео целиком — уже вышедшие и новые
-            </li>
-            <li>Звезда подписчика у аватара в комментариях</li>
-            <li>
-              Без автосписаний: платите переводом, когда удобно. За 3 дня до
-              конца напомним
-            </li>
+            {txt.perks.map((t, i) => (
+              <li key={i}>{t}</li>
+            ))}
           </ul>
         </div>
         <Compare />
@@ -134,10 +132,12 @@ export default function Subscribe() {
         </>
       )}
 
-      <section className="subfaq">
-        <h2 className="subfaq__title">Частые вопросы</h2>
-        <SubFaq />
-      </section>
+      {txt.faq.length > 0 && (
+        <section className="subfaq">
+          <h2 className="subfaq__title">Частые вопросы</h2>
+          <SubFaq items={txt.faq} />
+        </section>
+      )}
     </div>
   );
 }
@@ -252,7 +252,7 @@ function Wizard({
     return v > 0 && v < 1_000_000 ? v : RUB_DEFAULT[months];
   };
   const cur = isUsd(m.id) ? "USD" : "RUB";
-  const amount = cur === "USD" ? plan.usd : rubFor(n);
+  const amount = cur === "USD" ? priceFor(n) : rubFor(n);
   const sum = money(amount, cur);
   const reqValue = (x: Method) =>
     (x.id === "card" && req.card) ||
@@ -322,7 +322,7 @@ function Wizard({
                 onClick={() => setN(p.months)}
               >
                 <span className="choice__title">{p.label}</span>
-                <span className="choice__price">{usd(p.usd)}</span>
+                <span className="choice__price">{usd(priceFor(p.months))}</span>
                 <span className="choice__sub">
                   или {rub(rubFor(p.months))} картой Мир / ЮMoney
                 </span>
@@ -696,26 +696,7 @@ function PaidForm({
 }
 
 // Частые вопросы о подписке: две колонки (при раскрытии соседние вопросы не перескакивают), ответ раскрывается плавно
-const SUB_FAQ = [
-  {
-    q: "Почему не оплата картой прямо на сайте?",
-    a: "Автор принимает оплату напрямую, без посредников. Поэтому это обычный перевод: вы видите, кому платите, и ничего не списывается само.",
-  },
-  {
-    q: "Как быстро включится подписка?",
-    a: "Переводы проверяются вручную, обычно в течение дня. Как только оплата найдётся — подписка включится, а вам придёт уведомление.",
-  },
-  {
-    q: "Как автор поймёт, что перевод мой?",
-    a: "В форме «Я оплатил» вы указываете, с чего платили: имя и последние 4 цифры карты или номер кошелька ЮMoney. Автор сверяет их с переводом и включает подписку именно вашему аккаунту. Полный номер карты не нужен и никогда не запрашивается.",
-  },
-  {
-    q: "Ошибся суммой или не помню, с какой карты платил",
-    a: "Ничего страшного: приложите в форме «Я оплатил» снимок чека — по нему перевод найдут.",
-  },
-];
-
-function SubFaq() {
+function SubFaq({ items: SUB_FAQ }: { items: { q: string; a: string }[] }) {
   const [open, setOpen] = useState<Set<number>>(new Set());
   const toggle = (i: number) =>
     setOpen((o) => {
@@ -753,7 +734,9 @@ function SubFaq() {
                   aria-hidden={!on}
                 >
                   <div className="faq__inner">
-                    <p className="faq__a">{it.a}</p>
+                    <div className="faq__a">
+                      <Rich text={it.a} />
+                    </div>
                   </div>
                 </div>
               </div>

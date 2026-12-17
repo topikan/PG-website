@@ -39,6 +39,8 @@ export type AdminSettings = {
   donateBot: string;
   rubMonth: string; // сколько рублей переводить картой Мир / ЮMoney за месяц
   rubYear: string; // … и за год
+  usdMonth: string; // цена подписки в долларах за месяц (пусто — 3)
+  usdYear: string; // … и за год (пусто — 30)
 };
 
 // Полная блокировка: аккаунт не может войти и видит сайт как гость
@@ -67,7 +69,7 @@ function demo(): AdminData {
     bans: [],
     blocked: [],
     log: [],
-    settings: { tgPavel: "", tgWife: "", emailComments: "", card: "", yoomoney: "", donateBot: "", rubMonth: "", rubYear: "" },
+    settings: { tgPavel: "", tgWife: "", emailComments: "", card: "", yoomoney: "", donateBot: "", rubMonth: "", rubYear: "", usdMonth: "", usdYear: "" },
   };
 }
 
@@ -130,6 +132,8 @@ export const PUBLIC_SETTINGS = [
   "donateBot",
   "rubMonth",
   "rubYear",
+  "usdMonth",
+  "usdYear",
 ] as const;
 export function savePublicSettings(s: AdminSettings) {
   return storePut(

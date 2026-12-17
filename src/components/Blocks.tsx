@@ -1,6 +1,6 @@
 import { posStyle, type Pos } from "@/lib/framing";
 import { asset } from "@/lib/asset";
-import { PRICE_TEXT } from "@/data/payment";
+import { PriceMonth, SubHomeText } from "./Price";
 import Link from "next/link";
 
 /*
@@ -86,9 +86,9 @@ export function SubscribeBanner() {
       <BannerAva src={undefined /* иллюстрацию пришлёт автор */} />
       <div className="subscribe__body">
         <div className="subscribe__title">
-          Всё творчество — <span>{PRICE_TEXT}</span>
+          Всё творчество — <span><PriceMonth /></span>
         </div>
-        <p>Все книги, аудиофильмы и видео целиком. Значок подписчика в комментариях.</p>
+        <SubHomeText />
       </div>
       <Link href="/subscribe/" className="btn btn--red btn--lg">
         Оформить платную подписку

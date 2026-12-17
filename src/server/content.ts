@@ -14,7 +14,7 @@ import { getDb, MEDIA_DIR } from "./db";
   Публичная выдача (/api/content) не содержит черновиков и текстов глав — текст платный и отдаётся отдельно, с проверкой доступа.
 */
 
-export const KEYS = ["catalog", "overrides", "banners", "news", "shop", "shopContacts", "settings"] as const;
+export const KEYS = ["catalog", "overrides", "banners", "news", "shop", "shopContacts", "settings", "pages", "links", "thanks", "shopInfo"] as const;
 export type Key = (typeof KEYS)[number];
 export const isKey = (k: string): k is Key => (KEYS as readonly string[]).includes(k);
 
@@ -87,8 +87,14 @@ function walk(v: unknown, depth: number): unknown {
 }
 
 const SLUG = /^[a-z0-9-]{1,80}$/;
+const LINK_RE = /^(https:\/\/[^\s"'<>]{3,800}|mailto:[^\s@"'<>]{1,64}@[^\s"'<>]{3,200})$/;
+const LINK_ICONS = ["telegram", "vk", "youtube", "boosty", "rutube", "dzen", "mail", "site"];
+export const priceNum = (s: unknown) => {
+  const n = Number(String(s ?? "").replace(/\s/g, "").replace(",", "."));
+  return Number.isFinite(n) && n > 0 && n < 1_000_000 ? Math.round(n * 100) / 100 : 0;
+};
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
-const SETTINGS = ["card", "yoomoney", "donateBot", "rubMonth", "rubYear"] as const;
+const SETTINGS = ["card", "yoomoney", "donateBot", "rubMonth", "rubYear", "usdMonth", "usdYear"] as const;
 
 // форма данных по ключу (подробная проверка полей — ещё и на клиенте при чтении)
 // картинка в данных — только своя: встроенная обложка/фото товара или загруженная в админке
@@ -143,7 +149,49 @@ function shape(key: Key, v: unknown): unknown {
         out[k] = x.trim();
       }
       if (out.donateBot && !/^https:\/\/t\.me\/[A-Za-z0-9_]{4,64}\/?$/.test(out.donateBot)) throw new BadData("Ссылка на донат-бота должна быть вида https://t.me/имя_бота");
+      for (const k of ["usdMonth", "usdYear", "rubMonth", "rubYear"] as const)
+        if (out[k] && !(priceNum(out[k]) > 0)) throw new BadData("Цена должна быть числом больше нуля");
       return out;
+    }
+    case "pages": {
+      if (!isObj(v)) throw new BadData("Неверные тексты страниц");
+      if (isObj(v.about)) imagesOwn([v.about.photo === "" ? undefined : v.about.photo]);
+      for (const k of ["faq"] as const) if (v[k] !== undefined && (!Array.isArray(v[k]) || (v[k] as unknown[]).length > 200)) throw new BadData("Неверный список вопросов");
+      return v;
+    }
+    case "links": {
+      if (!isObj(v)) throw new BadData("Неверные ссылки");
+      if (v.email !== undefined && v.email !== "" && (typeof v.email !== "string" || !/^[^\s@<>"]{1,64}@[^\s@<>"]{1,190}\.[^\s@<>"]{2,24}$/.test(v.email)))
+        throw new BadData("Неверный адрес почты");
+      for (const k of ["personal", "channels", "donate"] as const) {
+        const list = v[k];
+        if (list === undefined) continue;
+        if (!Array.isArray(list) || list.length > 40) throw new BadData("Неверный список ссылок");
+        for (const x of list) {
+          if (!isObj(x) || typeof x.href !== "string" || !LINK_RE.test(x.href)) throw new BadData(`Ссылка «${isObj(x) ? String(x.name || "").slice(0, 40) : ""}» должна начинаться с https:// (или mailto: для почты)`);
+          if (typeof x.icon !== "string" || !LINK_ICONS.includes(x.icon)) throw new BadData("Неизвестная иконка");
+        }
+      }
+      return v;
+    }
+    case "thanks": {
+      if (!isObj(v)) throw new BadData("Неверные благодарности");
+      if (v.helpers !== undefined) {
+        if (!Array.isArray(v.helpers) || v.helpers.length > 1000) throw new BadData("Неверный список благодарностей");
+        for (const h of v.helpers) if (isObj(h)) imagesOwn([h.photo === "" ? undefined : h.photo]);
+      }
+      if (v.patrons !== undefined && (!Array.isArray(v.patrons) || v.patrons.length > 10000 || v.patrons.some((x) => typeof x !== "string" || x.length > 100)))
+        throw new BadData("Неверный список подписчиков");
+      return v;
+    }
+    case "shopInfo": {
+      if (!isObj(v)) throw new BadData("Неверное описание магазина");
+      const secs = v.sections, subs = v.subs;
+      if (secs !== undefined && (!Array.isArray(secs) || secs.length > 30 || secs.some((x) => !isObj(x) || typeof x.id !== "string" || !SLUG.test(x.id))))
+        throw new BadData("Неверные разделы магазина");
+      if (subs !== undefined && (!Array.isArray(subs) || subs.length > 100 || subs.some((x) => !isObj(x) || typeof x.id !== "string" || !SLUG.test(x.id))))
+        throw new BadData("Неверные подразделы магазина");
+      return v;
     }
   }
 }
@@ -210,8 +258,37 @@ function describe(key: Key, prev: unknown, next: unknown): string[] {
       return ["Изменил(а) доступ к главам или порядок книг"];
     case "shopContacts":
       return ["Изменил(а) контакты магазина"];
-    case "settings":
-      return ["Изменил(а) реквизиты и цены подписки"];
+    case "settings": {
+      const a = (prev || {}) as Record<string, string>, b = (next || {}) as Record<string, string>;
+      const names: Record<string, string> = {
+        usdMonth: "цену подписки за месяц ($)",
+        usdYear: "цену подписки за год ($)",
+        rubMonth: "цену за месяц в рублях",
+        rubYear: "цену за год в рублях",
+        card: "номер карты",
+        yoomoney: "кошелёк ЮMoney",
+        donateBot: "ссылку на донат-бота",
+      };
+      const out: string[] = [];
+      for (const k of Object.keys(names)) {
+        if ((a[k] || "") === (b[k] || "")) continue;
+        out.push(k.startsWith("usd") || k.startsWith("rub") ? `Изменил(а) ${names[k]}: ${a[k] || "—"} → ${b[k] || "—"}` : `Изменил(а) ${names[k]}`);
+      }
+      return out.length ? out : ["Сохранил(а) настройки без изменений"];
+    }
+    case "pages": {
+      if (prev === null) return ["Изменил(а) тексты страниц (первая правка)"];
+      const a = (prev || {}) as Record<string, unknown>, b = (next || {}) as Record<string, unknown>;
+      const names: Record<string, string> = { about: "страницу «Обо мне»", faq: "FAQ", sub: "тексты страницы «Подписка»", contacts: "тексты страницы «Контакты»", privacy: "политику конфиденциальности", terms: "пользовательское соглашение" };
+      const out = Object.keys(names).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k])).map((k) => `Изменил(а) ${names[k]}`);
+      return out.length ? out : ["Изменил(а) тексты страниц"];
+    }
+    case "links":
+      return ["Изменил(а) контакты, каналы или ссылки на донаты"];
+    case "thanks":
+      return ["Изменил(а) благодарности"];
+    case "shopInfo":
+      return ["Изменил(а) вступление или разделы магазина"];
   }
 }
 
@@ -238,7 +315,11 @@ const KEY_NAME: Record<Key, string> = {
   news: "новости",
   shop: "товары магазина",
   shopContacts: "контакты магазина",
-  settings: "реквизиты",
+  settings: "реквизиты и цены",
+  pages: "тексты страниц",
+  links: "контакты и ссылки",
+  thanks: "благодарности",
+  shopInfo: "вступление и разделы магазина",
 };
 
 export function deleteKey(key: Key, who: string) {

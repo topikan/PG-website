@@ -5,7 +5,7 @@ import { useCallback, useState } from "react";
 import { useAccount } from "@/components/RoleProvider";
 import { findWork, useCatalogVersion } from "@/lib/catalog";
 import { contactLinks, findProduct, goodsSrc, loadContacts, PRICE_NOTE, priceText, useShopVersion, type Product } from "@/lib/shop";
-import { sectionOf, subOf } from "@/data/shop";
+import { siteShop } from "@/lib/site";
 import { ProductPic } from "@/components/shop/Shop";
 import { Placeholder } from "@/components/Blocks";
 import Modal from "@/components/Modal";
@@ -36,8 +36,9 @@ export default function ShopItemView({ slug }: { slug: string }) {
       : undefined);
   if (!p || p.off) return <Placeholder title="Товар не найден" stage="404" />;
   const w = p.work ? findWork(p.work) : undefined;
-  const sub = subOf(p.cat);
-  const sec = sub && sectionOf(sub.section);
+  const shop = siteShop();
+  const sub = shop.subs.find((x) => x.id === p.cat);
+  const sec = sub && shop.sections.find((x) => x.id === sub.section);
   const n = p.images.length;
   const cur = Math.min(img, Math.max(0, n - 1));
   return (
@@ -115,8 +116,8 @@ export default function ShopItemView({ slug }: { slug: string }) {
         {sub && sub.text.length > 0 && (
           <section className="pitem__about">
             <h2 className="shop__h3">{sub.title}</h2>
-            {sub.text.map((t) => (
-              <p key={t}>{t}</p>
+            {sub.text.map((t, i) => (
+              <p key={i}>{t}</p>
             ))}
           </section>
         )}

@@ -2,7 +2,8 @@
 
 import { Fragment, useEffect, useState } from "react";
 import type { Work } from "@/data/works";
-import { sections, subs } from "@/data/shop";
+import { siteShop } from "@/lib/site";
+import { ShopInfoEditor } from "./PagesEditor";
 import { allWorks } from "@/lib/catalog";
 import { resizeImage, slugify } from "@/lib/image";
 import {
@@ -14,6 +15,7 @@ import {
   priceText,
   saveContacts,
   saveProducts,
+  useShopVersion,
   type Product,
   type ShopContacts,
 } from "@/lib/shop";
@@ -30,11 +32,14 @@ export default function ShopEditor({ onLog }: { onLog: (text: string) => void })
   const [isNew, setIsNew] = useState(false);
   const [works, setWorks] = useState<Work[]>([]);
   const [cat, setCat] = useState("all");
+  useShopVersion();
   useEffect(() => {
     setProducts(loadProducts());
     setWorks(allWorks());
   }, []);
+  const { sections, subs } = siteShop();
   if (!products) return null;
+  const productCats = products.reduce<Record<string, number>>((m, p) => ((m[p.cat] = (m[p.cat] || 0) + 1), m), {});
 
   const saveP = (list: Product[]) => {
     saveProducts(list);
@@ -74,6 +79,7 @@ export default function ShopEditor({ onLog }: { onLog: (text: string) => void })
   return (
     <>
       <Contacts onLog={onLog} />
+      <ShopInfoEditor productCats={productCats} />
 
       <section className="cab__sec">
         <div className="adm__head">
@@ -82,7 +88,7 @@ export default function ShopEditor({ onLog }: { onLog: (text: string) => void })
             className="btn btn--red btn--sm"
             onClick={() => {
               setIsNew(true);
-              setEdit({ slug: "", title: "", cat: cat === "all" ? "numbered" : cat, price: 0, text: "", images: [] });
+              setEdit({ slug: "", title: "", cat: cat === "all" || !subs.some((x) => x.id === cat) ? subs[0]?.id || "numbered" : cat, price: 0, text: "", images: [] });
             }}
           >
             + Добавить товар
@@ -124,7 +130,7 @@ export default function ShopEditor({ onLog }: { onLog: (text: string) => void })
                 <span className="alist__text">
                   <b>{p.title}</b>
                   <small>
-                    {subs.find((x) => x.id === p.cat)?.title} · {priceText(p.price)} · фото: {p.images.length}
+                    {subs.find((x) => x.id === p.cat)?.title || "⚠ подраздел удалён — выберите другой"} · {priceText(p.price)} · фото: {p.images.length}
                   </small>
                 </span>
                 <span className="alist__btns">
@@ -243,6 +249,7 @@ function ProductForm({
   onCancel: () => void;
   onSave: (p: Product) => void;
 }) {
+  const { sections, subs } = siteShop();
   const [p, setP] = useState<Product>(init);
   const [err, setErr] = useState<string | null>(null);
   const [imgErr, setImgErr] = useState<string | null>(null);
@@ -272,6 +279,7 @@ function ProductForm({
         <label className="field">
           <span className="field__label">Подраздел</span>
           <select className="aed__select" value={p.cat} onChange={(e) => setP({ ...p, cat: e.target.value })}>
+            {!subs.some((x) => x.id === p.cat) && <option value={p.cat}>— выберите подраздел —</option>}
             {sections.map((s) => (
               <optgroup key={s.id} label={s.title}>
                 {subs

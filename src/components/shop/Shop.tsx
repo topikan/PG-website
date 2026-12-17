@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { allText, sections, shopIntro, subs, type Product } from "@/data/shop";
+import type { Product } from "@/data/shop";
+import { siteShop } from "@/lib/site";
+import Rich from "../Rich";
 import { goodsSrc, loadProducts, PRICE_NOTE, priceText, useShopVersion } from "@/lib/shop";
 import { useAccount } from "../RoleProvider";
 
@@ -52,16 +54,18 @@ const Texts = ({ list, cls }: { list: string[]; cls: string }) =>
 export default function Shop() {
   const { ready } = useAccount();
   useShopVersion();
+  const { intro, allText, sections, subs } = siteShop();
+  const ids = [...sections, ...subs].map((s) => s.id).join(",");
   const [sel, setSel] = useState("all");
   useEffect(() => {
     const read = () => {
       const h = decodeURIComponent(window.location.hash.slice(1));
-      setSel(sections.some((s) => s.id === h) || subs.some((s) => s.id === h) ? h : "all");
+      setSel(h && ids.split(",").includes(h) ? h : "all");
     };
     read();
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
-  }, []);
+  }, [ids]);
   const go = (id: string) => {
     setSel(id);
     history.replaceState(null, "", id === "all" ? window.location.pathname : `#${id}`);
@@ -76,11 +80,7 @@ export default function Shop() {
     <div className="container page shop">
       <h1 className="page__title">Магазин</h1>
       <div className="shop__intro">
-        {shopIntro.map((t, i) => (
-          <p key={i} className={i === 1 ? "shop__intro-key" : undefined}>
-            {t}
-          </p>
-        ))}
+        <Rich text={intro} keyClass="shop__intro-key" />
       </div>
 
       <nav className="shop__tabs" aria-label="Разделы магазина">

@@ -1,63 +1,70 @@
-import { contactEmail, personal, socials } from "@/data/social";
-import Donate from "../Donate";
-import { IconBoosty, IconTelegram, IconVK, IconYouTube } from "../Icons";
+"use client";
 
-const icons: Record<string, React.ReactNode> = {
-  youtube: <IconYouTube size={26} />,
-  vk: <IconVK size={26} />,
-  boosty: <IconBoosty size={26} />,
-  telegram: <IconTelegram size={26} />,
-};
+import { siteLinks, sitePages, useSiteVersion } from "@/lib/site";
+import Donate from "../Donate";
+import { LinkIco } from "../Icons";
+import Rich from "../Rich";
 
 /*
-  «Контакты» (по письму автора 16.12.2026):
-  основной контакт — почта на домене сайта, дополнительно — личные Telegram и ВК;
-  ниже — каналы автора (список он пришлёт), затем донаты.
+  «Контакты»: почта, личные страницы, каналы, донаты. Всё меняется в админке («Страницы» → «Контакты и ссылки»).
 */
 export default function Contacts() {
+  useSiteVersion();
+  const l = siteLinks();
+  const c = sitePages().contacts;
   return (
     <div className="container page contacts">
       <h1 className="page__title">Контакты</h1>
-      <p className="contacts__lead">
-        Вопросы по подписке, сотрудничеству или просто хотите сказать спасибо — пишите. Отвечаю сам, иногда не сразу:
-        чаще всего я в наушниках над новой главой.
-      </p>
+      {c.lead && (
+        <div className="contacts__lead">
+          <Rich text={c.lead} />
+        </div>
+      )}
 
-      <h2 className="contacts__h">Связаться со мной</h2>
-      {contactEmail && (
-        <a href={`mailto:${contactEmail}`} className="contact contact--main">
+      {(l.email || l.personal.length > 0) && <h2 className="contacts__h">Связаться со мной</h2>}
+      {l.email && (
+        <a href={`mailto:${l.email}`} className="contact contact--main">
           <span className="contact__ico">
             <span className="oway__at">@</span>
           </span>
           <span className="contact__name">Электронная почта</span>
-          <span className="contact__handle">{contactEmail}</span>
-          <span className="contact__text">Основной способ связи</span>
+          <span className="contact__handle">{l.email}</span>
+          {l.emailText && <span className="contact__text">{l.emailText}</span>}
         </a>
       )}
-      <div className="contacts__grid contacts__grid--two">
-        {personal.map((s) => (
-          <a key={s.id} href={s.href} target="_blank" rel="noopener noreferrer" className={`contact contact--${s.id}`}>
-            <span className="contact__ico">{icons[s.id]}</span>
-            <span className="contact__name">{s.name}</span>
-            <span className="contact__handle">{s.handle}</span>
-            <span className="contact__text">Личная страница</span>
-          </a>
-        ))}
-      </div>
+      {l.personal.length > 0 && (
+        <div className={`contacts__grid ${l.personal.length === 2 ? "contacts__grid--two" : ""}`}>
+          {l.personal.map((s) => (
+            <LinkCard key={s.id} s={s} />
+          ))}
+        </div>
+      )}
 
-      <h2 className="contacts__h">Мои каналы</h2>
-      <div className="contacts__grid">
-        {socials.map((s) => (
-          <a key={s.id} href={s.href} target="_blank" rel="noopener noreferrer" className={`contact contact--${s.id}`}>
-            <span className="contact__ico">{icons[s.id]}</span>
-            <span className="contact__name">{s.name}</span>
-            <span className="contact__handle">{s.handle}</span>
-            <span className="contact__text">{s.text}</span>
-          </a>
-        ))}
-      </div>
+      {l.channels.length > 0 && (
+        <>
+          <h2 className="contacts__h">Мои каналы</h2>
+          <div className="contacts__grid">
+            {l.channels.map((s) => (
+              <LinkCard key={s.id} s={s} />
+            ))}
+          </div>
+        </>
+      )}
 
       <Donate />
     </div>
+  );
+}
+
+function LinkCard({ s }: { s: { id: string; icon: string; name: string; handle: string; href: string; text: string } }) {
+  return (
+    <a href={s.href} target="_blank" rel="noopener noreferrer" className={`contact contact--${s.icon}`}>
+      <span className="contact__ico">
+        <LinkIco icon={s.icon} size={26} />
+      </span>
+      <span className="contact__name">{s.name}</span>
+      {s.handle && <span className="contact__handle">{s.handle}</span>}
+      {s.text && <span className="contact__text">{s.text}</span>}
+    </a>
   );
 }

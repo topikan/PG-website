@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import type { NextRequest } from "next/server";
-import { logAction, readKey } from "@/server/content";
+import { logAction, priceNum, readKey } from "@/server/content";
 import { getDb } from "@/server/db";
 import { saveReceipt } from "@/server/receipts";
 import { fail, guardUser, json, readJson } from "@/server/http";
@@ -15,10 +15,15 @@ export const dynamic = "force-dynamic";
 const USD: Record<number, number> = { 1: 3, 12: 30 };
 const RUB: Record<number, number> = { 1: 300, 12: 3000 };
 
+// цены из админки (если автор их не менял — встроенные)
 function rubFor(months: number): number {
   const s = (readKey("settings") || {}) as Record<string, string>;
-  const v = Math.round(Number(String((months === 12 ? s.rubYear : s.rubMonth) || "").replace(/\s/g, "")));
-  return v > 0 && v < 1_000_000 ? v : RUB[months];
+  const v = Math.round(priceNum(months === 12 ? s.rubYear : s.rubMonth));
+  return v > 0 ? v : RUB[months];
+}
+function usdFor(months: number): number {
+  const s = (readKey("settings") || {}) as Record<string, string>;
+  return priceNum(months === 12 ? s.usdYear : s.usdMonth) || USD[months];
 }
 
 
@@ -49,7 +54,7 @@ export async function POST(req: NextRequest) {
     }
   }
   const cur = method === "tg" ? "USD" : "RUB";
-  const amount = cur === "USD" ? USD[months] : rubFor(months);
+  const amount = cur === "USD" ? usdFor(months) : rubFor(months);
   db.prepare("INSERT INTO payments (id, user_id, months, amount, cur, method, sender, note, receipt, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(
     id,
     g.user.id,

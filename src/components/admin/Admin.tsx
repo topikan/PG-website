@@ -9,6 +9,7 @@ import WorksEditor from "./WorksEditor";
 import BannersEditor from "./BannersEditor";
 import ShopEditor from "./ShopEditor";
 import NewsEditor from "./NewsEditor";
+import PagesEditor, { hasUnsaved } from "./PagesEditor";
 import { loadNews } from "@/lib/news";
 import type { C } from "@/lib/comments";
 import { api } from "@/lib/api";
@@ -32,6 +33,7 @@ import {
   IconBag,
   IconBell,
   IconBooks,
+  IconText,
   IconChat,
   IconCheck,
   IconCrown,
@@ -78,6 +80,7 @@ const TABS = [
   { id: "works", label: "Произведения" },
   { id: "banners", label: "Баннеры" },
   { id: "shop", label: "Магазин" },
+  { id: "pages", label: "Страницы" },
   { id: "settings", label: "Настройки" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
@@ -97,6 +100,7 @@ function useTab(): [Tab, (t: Tab) => void] {
   // смена вкладки без рывков: страница остаётся на месте; только если начало раздела уехало вверх за экран —
   // мягко возвращаем к началу раздела (а не к самому верху сайта)
   const go = (t: Tab) => {
+    if (hasUnsaved() && !confirm("Есть несохранённые изменения. Уйти без сохранения?")) return;
     history.replaceState(null, "", `#${t}`);
     setTab(t);
     keepPanelInView();
@@ -362,6 +366,7 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
     works: <IconBooks size={18} />,
     settings: <IconGear size={18} />,
     shop: <IconBag size={18} />,
+    pages: <IconText size={18} />,
   };
 
   return (
@@ -427,6 +432,7 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
           )}
           {tab === "works" && <WorksEditor />}
           {tab === "banners" && <BannersEditor />}
+          {tab === "pages" && <PagesEditor />}
           {tab === "shop" && <ShopEditor onLog={() => {}} />}
           {tab === "news" &&
             (who === "pavel" ? (
@@ -1204,9 +1210,18 @@ function Settings({
           {field("yoomoney", "Кошелёк ЮMoney", "4100 0000 0000 000")}
           {field("donateBot", "Ссылка на донат-бота", "https://t.me/…")}
         </div>
+      </Sec>
+      <Sec title="Цена подписки">
         <p className="cab__hint">
-          Цена подписки на сайте — 3$ в месяц и 30$ в год. Сколько рублей
-          переводить картой Мир или на ЮMoney:
+          Цена на сайте — в долларах. Пусто — 3$ за месяц и 30$ за год. Новая
+          цена действует для новых заявок; уже отправленные не меняются.
+        </p>
+        <div className="aset">
+          {field("usdMonth", "Долларов за месяц", "3")}
+          {field("usdYear", "Долларов за год", "30")}
+        </div>
+        <p className="cab__hint">
+          Сколько рублей переводить картой Мир или на ЮMoney:
         </p>
         <div className="aset">
           {field("rubMonth", "Рублей за месяц", "300")}

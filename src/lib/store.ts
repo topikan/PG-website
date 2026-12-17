@@ -14,7 +14,11 @@ export type StoreKey =
   | "news"
   | "shop"
   | "shopContacts"
-  | "settings";
+  | "settings"
+  | "pages"
+  | "links"
+  | "thanks"
+  | "shopInfo";
 const EVT: Record<StoreKey, string> = {
   catalog: "pg-catalog",
   overrides: "pg-catalog",
@@ -23,6 +27,10 @@ const EVT: Record<StoreKey, string> = {
   shop: "pg-shop",
   shopContacts: "pg-shop",
   settings: "pg-settings",
+  pages: "pg-site",
+  links: "pg-site",
+  thanks: "pg-site",
+  shopInfo: "pg-shop",
 };
 
 let data: Partial<Record<StoreKey, unknown>> = {};

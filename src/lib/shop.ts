@@ -6,7 +6,7 @@
   В прототипе всё хранится в этом браузере, на сервере — в базе.
 */
 import { useEffect, useState } from "react";
-import { defaultProducts, subs, type Product } from "@/data/shop";
+import { defaultProducts, type Product } from "@/data/shop";
 import { asset } from "./asset";
 import { isHydrated } from "./overrides";
 import { isUploaded, mediaSrc, storeGet, storePut } from "./store";
@@ -49,7 +49,8 @@ function clean(p: Product): Product | null {
   return {
     slug: p.slug,
     title: p.title.slice(0, 120),
-    cat: subs.some((s) => s.id === p.cat) ? p.cat : "numbered",
+    // подраздел — из «Разделов магазина» в админке; если его удалили, товар не показывается, пока не выбрать другой
+    cat: typeof p.cat === "string" && SLUG.test(p.cat) ? p.cat : "numbered",
     price: Math.max(0, Math.min(100_000, Math.round((Number(p.price) || 0) * 100) / 100)),
     edition: typeof p.edition === "string" && p.edition.trim() ? p.edition.trim().slice(0, 60) : undefined,
     text: String(p.text || "").slice(0, 4000),

@@ -8259,3 +8259,152 @@ html {
   max-width: 320px;
   margin: 6px auto 0;
 }
+
+/* ===== Тексты из админки (Rich) ===== */
+.rich-key {
+  color: #fff !important;
+  font-weight: 600;
+}
+.rich-list {
+  margin: 0 0 10px;
+  padding-left: 1.3em;
+  color: inherit;
+  line-height: 1.6;
+}
+.rich-list li {
+  margin: 0 0 4px;
+}
+.rich-list li::marker {
+  color: var(--red-hi);
+}
+.contacts__lead p,
+.donate__lead p,
+.thanks__lead p,
+.thank__text p {
+  margin: 0 0 10px;
+}
+.contacts__lead p:last-child,
+.donate__lead p:last-child,
+.thanks__lead p:last-child,
+.thank__text p:last-child {
+  margin-bottom: 0;
+}
+.thank__text {
+  color: #cfccc7;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.thank__photo {
+  display: block;
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  border: 2px solid var(--red);
+  object-fit: cover;
+}
+.thanks__lead {
+  margin-top: 8px;
+}
+.thanks__hero .thanks__lead p {
+  margin: 0 auto 10px;
+}
+.thanks__empty {
+  margin: 24px 0;
+  text-align: center;
+  color: var(--muted);
+}
+.legal__updated {
+  margin: -6px 0 16px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.legal__body .rich-list {
+  color: #cfccc7;
+}
+.about__hero--nophoto {
+  grid-template-columns: 1fr;
+}
+
+/* ===== Админка: «Страницы» ===== */
+.ped .cab__sub-h {
+  margin: 22px 0 10px;
+}
+.ped__list li {
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+}
+.ped__num {
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+.ped__add {
+  margin: 0 0 8px;
+}
+.ped__bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+  padding: 12px 0;
+  background: linear-gradient(180deg, rgba(10, 10, 10, 0), #0a0a0a 30%);
+}
+.ped__bar .btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.ped__reset {
+  margin-left: auto;
+  color: #8f8b87;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ped__reset:hover {
+  color: #ff8b8b;
+}
+.ped__icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ped__icons button {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-width: 74px;
+  padding: 8px 6px;
+  border: 1px solid #333;
+  border-radius: 4px;
+  color: #cfccc7;
+}
+.ped__icons button small {
+  font-size: 11px;
+}
+.ped__icons button.is-on {
+  border-color: var(--red);
+  color: #fff;
+  background: rgba(209, 26, 26, 0.12);
+}
+.ped__doc {
+  margin-bottom: 18px;
+}
+.ped .check {
+  margin: 4px 0;
+}
+@media (max-width: 640px) {
+  .ped__list li {
+    grid-template-columns: 22px minmax(0, 1fr);
+  }
+  .ped__list .alist__btns {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+  .ped__reset {
+    margin-left: 0;
+  }
+}

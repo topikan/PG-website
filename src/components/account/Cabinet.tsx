@@ -11,7 +11,8 @@ import { Cover } from "../WorkCard";
 import Modal from "../Modal";
 import Avatar from "./Avatar";
 import { methodName } from "../sub/Subscribe";
-import { money, months, PRICE_TEXT } from "@/data/payment";
+import { money, months } from "@/data/payment";
+import { PriceMonth } from "../Price";
 import { useAccount, type Account, type LoginVia } from "../RoleProvider";
 import { api } from "@/lib/api";
 import { ConfirmCode } from "../auth/AuthForms";
@@ -376,7 +377,7 @@ function SubBlock({ account, sub }: { account: Account; sub: boolean }) {
                 : "Подписки нет"}
             </div>
             <p>
-              {PRICE_TEXT} — все книги, аудио и видео целиком и звезда
+              <PriceMonth /> — все книги, аудио и видео целиком и звезда
               подписчика у аватара.
             </p>
           </div>
