@@ -3397,7 +3397,14 @@ a.mini:hover {
   gap: 10px;
 }
 .choice--period {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 620px;
+}
+.choice__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
 }
 .choice--method {
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -9033,8 +9040,91 @@ html {
 }
 
 /* ---- Способы оплаты (документ автора 18.12.2026) ---- */
-.paygroup + .paygroup {
-  margin-top: 22px;
+/* способ оплаты: две панели рядом (Мир/Белкарт | остальные), внутри — строки-кнопки */
+.paygroups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+.paygroup {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  border: 1px solid #2a2a2a;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.paygroup .paypoints {
+  font-size: 13px;
+  color: var(--muted);
+}
+.paygroup__ways {
+  display: grid;
+  gap: 8px;
+  margin-top: auto;
+}
+.payway {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid #333;
+  border-radius: 4px;
+  background: #0e0e0e;
+  text-align: left;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.payway:hover {
+  border-color: #666;
+}
+.payway.is-on {
+  border-color: var(--red);
+  background: rgba(209, 26, 26, 0.12);
+}
+.payway__ico {
+  flex: none;
+  display: grid;
+  color: var(--muted);
+}
+.payway.is-on .payway__ico {
+  color: var(--red-hi);
+}
+.payway__txt {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+.payway__txt b {
+  font-family: var(--font-head);
+  font-size: 17px;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+}
+.payway__txt small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.payway__dot {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid #555;
+}
+.payway.is-on .payway__dot {
+  border-color: var(--red);
+  background: radial-gradient(circle, var(--red) 0 4px, transparent 5px);
+}
+@media (max-width: 640px) {
+  .paygroups {
+    grid-template-columns: 1fr;
+  }
 }
 .paygroup__h {
   margin: 0 0 6px;
@@ -9188,5 +9278,14 @@ html {
   }
   .patronbox__title {
     font-size: 21px;
+  }
+}
+.choice__row .choice__title,
+.choice__row .choice__price {
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .choice--period {
+    grid-template-columns: 1fr;
   }
 }

@@ -22,6 +22,7 @@ import { useAccount, type Payment, type PayMethod } from "../RoleProvider";
 import { api } from "@/lib/api";
 import {
   IconCard,
+  IconGlobe,
   IconCheck,
   IconCoin,
   IconCopy,
@@ -54,7 +55,7 @@ const addMonths = (from: number, n: number) => {
 const methodIcon: Record<PayMethod, React.ReactNode> = {
   card: <IconCard size={22} />,
   yoomoney: <IconWallet size={22} />,
-  tg: <IconTelegram size={22} />,
+  tg: <IconGlobe size={22} />,
   crypto: <IconCoin size={22} />,
 };
 export const methodName = (m: PayMethod) =>
@@ -343,11 +344,11 @@ function Wizard({
                 className={`choice__item ${n === p.months ? "is-on" : ""}`}
                 onClick={() => setN(p.months)}
               >
-                <span className="choice__title">{p.label}</span>
-                <span className="choice__price">{usd(priceFor(p.months))}</span>
-                <span className="choice__sub">
-                  примерно {rub(rubFor(p.months))} для Мир и Белкарт
+                <span className="choice__row">
+                  <span className="choice__title">{p.label}</span>
+                  <span className="choice__price">{usd(priceFor(p.months))}</span>
                 </span>
+                <span className="choice__sub">≈ {rub(rubFor(p.months))} картой Мир или Белкарт</span>
               </button>
             ))}
           </div>
@@ -361,30 +362,35 @@ function Wizard({
         <div className="step__num">2</div>
         <div className="step__body">
           <h3>Способ оплаты</h3>
-          {(["mir", "other"] as const).map((g) => (
-            <div key={g} className="paygroup">
-              <h4 className="paygroup__h">{g === "mir" ? pay.mirHead : pay.otherHead}</h4>
-              <Points text={g === "mir" ? pay.subMirPoints : pay.subOtherPoints} />
-              <div className="choice choice--method" role="radiogroup" aria-label={g === "mir" ? pay.mirHead : pay.otherHead}>
-                {methods
-                  .filter((x) => x.group === g)
-                  .map((x) => (
-                    <button
-                      key={x.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={m.id === x.id}
-                      className={`choice__item ${m.id === x.id ? "is-on" : ""}`}
-                      onClick={() => setM(x)}
-                    >
-                      <span className="choice__icon">{methodIcon[x.id]}</span>
-                      <span className="choice__title">{x.title}</span>
-                      <span className="choice__sub">{x.where}</span>
-                    </button>
-                  ))}
+          <div className="paygroups">
+            {(["mir", "other"] as const).map((g) => (
+              <div key={g} className="paygroup">
+                <h4 className="paygroup__h">{g === "mir" ? pay.mirHead : pay.otherHead}</h4>
+                <Points text={g === "mir" ? pay.subMirPoints : pay.subOtherPoints} />
+                <div className="paygroup__ways" role="radiogroup" aria-label={g === "mir" ? pay.mirHead : pay.otherHead}>
+                  {methods
+                    .filter((x) => x.group === g)
+                    .map((x) => (
+                      <button
+                        key={x.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={m.id === x.id}
+                        className={`payway ${m.id === x.id ? "is-on" : ""}`}
+                        onClick={() => setM(x)}
+                      >
+                        <span className="payway__ico">{methodIcon[x.id]}</span>
+                        <span className="payway__txt">
+                          <b>{x.title}</b>
+                          <small>{x.short}</small>
+                        </span>
+                        <span className="payway__dot" aria-hidden />
+                      </button>
+                    ))}
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
 
