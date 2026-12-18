@@ -31,7 +31,45 @@ function smtp() {
   return transport;
 }
 
-export const mailReady = () => !!process.env.PG_MAIL_DIR || !!smtp();
+/*
+  Отправка по HTTPS через почтовый сервис — когда хостинг закрывает почтовые порты (у Timeweb так).
+  В /etc/pg-site/mail.env: MAIL_API=resend и MAIL_API_KEY=… (или MAIL_API=unisender), MAIL_FROM=mail@gorodensky.net.
+  Если MAIL_API не задан — обычный SMTP (SMTP_HOST и т. д.).
+*/
+const API = (process.env.MAIL_API || "").toLowerCase();
+const API_KEY = process.env.MAIL_API_KEY || "";
+const FROM_ADDR = process.env.MAIL_FROM || process.env.SMTP_USER || "";
+const FROM_NAME = "Паль Городенский";
+
+async function sendViaApi(to: string, subject: string, html: string, text: string): Promise<boolean> {
+  const signal = AbortSignal.timeout(15000);
+  let r: Response;
+  if (API === "resend") {
+    r = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      signal,
+      headers: { Authorization: `Bearer ${API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: `${FROM_NAME} <${FROM_ADDR}>`, to: [to], subject, html, text }),
+    });
+  } else if (API === "unisender") {
+    r = await fetch(`https://${process.env.MAIL_API_HOST || "go1.unisender.ru"}/ru/transactional/api/v1/email/send.json`, {
+      method: "POST",
+      signal,
+      headers: { "X-API-KEY": API_KEY, "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        message: { recipients: [{ email: to }], subject, from_email: FROM_ADDR, from_name: FROM_NAME, body: { html, plaintext: text }, track_links: 0, track_read: 0 },
+      }),
+    });
+  } else {
+    console.error(`Неизвестный MAIL_API: ${API}`);
+    return false;
+  }
+  if (r.ok) return true;
+  console.error(`Письмо не отправлено (${API}): ${r.status} ${(await r.text().catch(() => "")).slice(0, 300)}`);
+  return false;
+}
+
+export const mailReady = () => !!process.env.PG_MAIL_DIR || (!!API && !!API_KEY && !!FROM_ADDR) || !!smtp();
 
 // отправить, не дожидаясь: страница отвечает сразу, а письмо уходит следом (ошибка — в журнал сервера)
 export function sendLater(p: Promise<boolean>) {
@@ -44,6 +82,18 @@ export async function sendMail(to: string, subject: string, html: string, text: 
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, `${Date.now()}-${Math.random().toString(36).slice(2, 7)}.json`), JSON.stringify({ to, subject, html, text }));
     return true;
+  }
+  if (API) {
+    if (!API_KEY || !FROM_ADDR) {
+      console.error("Почта не настроена: нужны MAIL_API_KEY и MAIL_FROM в /etc/pg-site/mail.env");
+      return false;
+    }
+    try {
+      return await sendViaApi(to, subject, html, text);
+    } catch (e) {
+      console.error("Письмо не отправлено:", (e as Error).message);
+      return false;
+    }
   }
   const t = smtp();
   if (!t) {
