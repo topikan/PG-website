@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Fragment } from "react";
+import Linkify from "./Linkify";
 
 /*
   Текст автора со ссылками — только для записей самого автора (новости, его комментарии).
@@ -15,7 +16,7 @@ export default function AuthorText({ text }: { text: string }) {
   let m: RegExpExecArray | null;
   RE.lastIndex = 0;
   while ((m = RE.exec(text))) {
-    if (m.index > last) parts.push(text.slice(last, m.index));
+    if (m.index > last) parts.push(<Linkify key={`t${last}`} text={text.slice(last, m.index)} />);
     const label = m[1] ?? m[3];
     let href = m[2] ?? m[3];
     // точка или запятая в конце голой ссылки — это знак препинания, а не часть адреса
@@ -42,7 +43,7 @@ export default function AuthorText({ text }: { text: string }) {
     if (tail) parts.push(tail);
     last = m.index + m[0].length;
   }
-  parts.push(text.slice(last));
+  parts.push(<Linkify key={`t${last}`} text={text.slice(last)} />);
   return (
     <>
       {parts.map((p, i) => (

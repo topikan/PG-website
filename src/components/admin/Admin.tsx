@@ -1229,13 +1229,14 @@ function Settings({
         </div>
       </Sec>
       <Sec title="Реквизиты для оплаты">
-        <p className="adm__warn">
-          Настоящие реквизиты впишем при запуске сайта.
+        <p className="cab__hint">
+          Видны на страницах подписки и доната. Пусто — способ показывается без реквизитов.
         </p>
         <div className="aset">
-          {field("card", "Номер карты Мир", "2200 0000 0000 0000")}
           {field("yoomoney", "Кошелёк ЮMoney", "4100 0000 0000 000")}
-          {field("donateBot", "Ссылка на донат-бота", "https://t.me/…")}
+          {field("card", "Номер карты Альфа-Банка", "2200 0000 0000 0000")}
+          {field("tributeSub", "Tribute — ссылка для подписки", "https://web.tribute.tg/…")}
+          {field("tributeDonate", "Tribute — ссылка для донатов", "https://web.tribute.tg/…")}
         </div>
       </Sec>
       <Sec title="Цена подписки">

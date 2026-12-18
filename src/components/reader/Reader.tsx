@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Linkify from "../Linkify";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -514,7 +515,7 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
                 );
               return (
                 <p key={i} data-i={i}>
-                  {b.text}
+                  <Linkify text={b.text} />
                 </p>
               );
             })}

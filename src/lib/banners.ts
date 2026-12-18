@@ -199,12 +199,12 @@ export function autoSlides(works: Work[], b: BannerState): Slide[] {
 
 // Что показать в слайдере сейчас
 export function liveSlides(works: Work[], b: BannerState): Slide[] {
-  const auto = autoSlides(works, b).filter((s) => !b.autoOff.includes(s.id));
+  // только слайды, добавленные вручную (автодобавление новинок убрано по просьбе автора)
   const manual = b.slides.filter(
     (s) =>
       !s.off && (!s.slug || works.some((w) => w.slug === s.slug && !w.draft)),
   );
-  return [...auto, ...manual];
+  return manual;
 }
 
 export function useBannersVersion() {

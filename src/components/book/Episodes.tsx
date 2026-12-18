@@ -68,13 +68,11 @@ export default function Episodes({ work }: { work: Work }) {
   const fmtOf = (c: Chapter): Format =>
     c.formats.includes(format) ? format : c.formats[0];
 
-  // видео: по умолчанию — первая открытая серия (в смешанном списке — только по нажатию)
-  const firstOpenVideo = shown.find(
-    (c) => canOpen(role, work, c, "video") === "full",
-  );
-  const current = work.mixed
-    ? shown.find((c) => c.slug === video && fmtOf(c) === "video")
-    : shown.find((c) => c.slug === video) || firstOpenVideo || shown[0];
+  // видео: плеер появляется только после нажатия на ролик (просьба автора)
+  const current = shown.find((c) => c.slug === video && fmtOf(c) === "video");
+  useEffect(() => {
+    if (video) stage.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [video]);
 
   const openGate = (c: Chapter) => {
     const n = needs(role, levelOf(work, c, fmtOf(c)));
@@ -238,10 +236,6 @@ export default function Episodes({ work }: { work: Work }) {
                   if (f === "audio")
                     return isPlaying ? p.toggle() : p.play(trackOf(work, c));
                   setVideo(c.slug);
-                  stage.current?.scrollIntoView({
-                    behavior: "smooth",
-                    block: "center",
-                  });
                 }}
               >
                 {head}
@@ -301,7 +295,7 @@ export default function Episodes({ work }: { work: Work }) {
                   </p>
                 )}
                 {label}
-                {!open && c.note && (
+                {c.note && (
                   <span className="eps__notex">{c.note}</span>
                 )}
               </li>

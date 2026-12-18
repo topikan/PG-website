@@ -37,6 +37,8 @@ export type AdminSettings = {
   card: string;
   yoomoney: string;
   donateBot: string;
+  tributeSub: string; // ссылка Tribute для оплаты подписки
+  tributeDonate: string; // ссылка Tribute для разовых донатов
   rubMonth: string; // сколько рублей переводить картой Мир / ЮMoney за месяц
   rubYear: string; // … и за год
   usdMonth: string; // цена подписки в долларах за месяц (пусто — 3)
@@ -69,7 +71,7 @@ function demo(): AdminData {
     bans: [],
     blocked: [],
     log: [],
-    settings: { tgPavel: "", tgWife: "", emailComments: "", card: "", yoomoney: "", donateBot: "", rubMonth: "", rubYear: "", usdMonth: "", usdYear: "" },
+    settings: { tgPavel: "", tgWife: "", emailComments: "", card: "", yoomoney: "", donateBot: "", tributeSub: "", tributeDonate: "", rubMonth: "", rubYear: "", usdMonth: "", usdYear: "" },
   };
 }
 
@@ -130,6 +132,8 @@ export const PUBLIC_SETTINGS = [
   "card",
   "yoomoney",
   "donateBot",
+  "tributeSub",
+  "tributeDonate",
   "rubMonth",
   "rubYear",
   "usdMonth",

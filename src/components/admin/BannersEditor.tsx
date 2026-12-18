@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useState } from "react";
 import type { Work } from "@/data/works";
 import { allWorks } from "@/lib/catalog";
-import { autoSlides, loadBanners, saveBanners, defaultBanners, slidePos, posStyle, POS0, type Ad, type BannerState, type Pos, type Slide } from "@/lib/banners";
+import { loadBanners, saveBanners, defaultBanners, slidePos, posStyle, POS0, type Ad, type BannerState, type Pos, type Slide } from "@/lib/banners";
 import { coverSrc } from "@/lib/asset";
 import Framer from "./Framer";
 import { resizeImage } from "@/lib/image";
@@ -23,7 +23,6 @@ export default function BannersEditor() {
   const [works, setWorks] = useState<Work[]>([]);
   const [slideEdit, setSlideEdit] = useState<Slide | null>(null);
   const [adEdit, setAdEdit] = useState<Ad | null>(null);
-  const [frameSlug, setFrameSlug] = useState<string | null>(null);
   useEffect(() => {
     setB(loadBanners());
     setWorks(allWorks());
@@ -33,7 +32,6 @@ export default function BannersEditor() {
     saveBanners(next);
     setB(next);
   };
-  const auto = autoSlides(works, b);
   const move = <T,>(arr: T[], i: number, d: -1 | 1) => {
     const j = i + d;
     if (j < 0 || j >= arr.length) return arr;
@@ -82,62 +80,12 @@ export default function BannersEditor() {
     <>
       <section className="cab__sec">
         <div className="adm__head">
-          <h2 className="cab__h">Новинки — сами</h2>
-        </div>
-        <p className="cab__hint">
-          Добавили книгу или главу в &quot;Произведениях&quot; — она сама появляется в слайдере в шапке с надписью &quot;Новая книга&quot; / &quot;Новая глава&quot; и держится там:
-        </p>
-        <label className="aed__days">
-          <input
-            type="number"
-            min={1}
-            max={365}
-            value={b.autoDays}
-            onChange={(e) => upd({ ...b, autoDays: Math.min(365, Math.max(1, Number(e.target.value) || 30)) })}
-          />
-          дней
-        </label>
-        {auto.length === 0 ? (
-          <p className="cab__empty">Сейчас новинок нет.</p>
-        ) : (
-          <div className="abans">
-            {auto.map((s) => (
-              <div key={s.id} className="aauto">
-              <label className="toggle">
-                <input
-                  type="checkbox"
-                  role="switch"
-                  checked={!b.autoOff.includes(s.id)}
-                  onChange={(e) => upd({ ...b, autoOff: e.target.checked ? b.autoOff.filter((x) => x !== s.id) : [...b.autoOff, s.id] })}
-                />
-                <span className="toggle__ui" aria-hidden />
-                <span className="toggle__text">
-                  {s.kicker}: {s.title}
-                  {s.text && <small>{s.text}</small>}
-                </span>
-              </label>
-              <button type="button" className="ways__btn" onClick={() => setFrameSlug(frameSlug === s.slug ? null : s.slug!)} aria-expanded={frameSlug === s.slug}>
-                {frameSlug === s.slug ? "Свернуть" : "Кадр"}
-              </button>
-              {frameSlug === s.slug && (
-                <div className="aauto__form">
-                  <CoverFrames key={s.slug} b={b} works={works} open={frameSlug} setOpen={setFrameSlug} onSave={(slug, p) => upd({ ...b, coverPos: { ...b.coverPos, [slug]: p } })} />
-                </div>
-              )}
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section className="cab__sec">
-        <div className="adm__head">
           <h2 className="cab__h">Слайды в шапке</h2>
           <button className="btn btn--red btn--sm" onClick={() => setSlideEdit({ id: `s-${Date.now()}`, kicker: "", title: "" })}>
             + Добавить слайд
           </button>
         </div>
-        <p className="cab__hint">Баннер — это просто картинка 1920×800, которая ведёт на книгу (или по своей ссылке). Надписи рисуйте прямо на картинке. Показываются после новинок.</p>
+        <p className="cab__hint">Баннер — это просто картинка 1920×800, которая ведёт на книгу (или по своей ссылке). Надписи рисуйте прямо на картинке. Новинки в шапку сами больше не попадают — каждый слайд добавляется здесь вручную.</p>
         {isNewSlide && slideForm()}
         <ol className="alist">
           {b.slides.map((s, i) => (
@@ -280,35 +228,6 @@ function ImagePick({ value, onChange, w, h, label, crop = true }: { value?: stri
 
 function coverDefault(w?: Work): Pos {
   return slidePos({ id: "", kicker: "", title: "" }, w, { ...defaultBanners() });
-}
-
-function CoverFrames({ b, works, open, setOpen, onSave }: { b: BannerState; works: Work[]; open: string | null; setOpen: (s: string | null) => void; onSave: (slug: string, p: Pos) => void }) {
-  const w = works.find((x) => x.slug === open);
-  const [p, setP] = useState<Pos | null>(null);
-  useEffect(() => setP(null), [open]);
-  if (!w || !w.cover) return null;
-  const cur = p || slidePos({ id: "", kicker: "", title: "", slug: w.slug }, w, b);
-  return (
-    <div className="aform">
-      <h3 className="cab__sub-h">Кадр обложки &quot;{w.title}{w.part ? `. ${w.part}` : ""}&quot; в баннере</h3>
-      <Framer src={coverSrc(w.cover, 1200)} value={cur} onChange={setP} aspect="1920 / 800" def={coverDefault(w)} />
-      <div className="apay__btns">
-        <button type="button" className="btn btn--ghost btn--sm" onClick={() => setOpen(null)}>
-          Отмена
-        </button>
-        <button
-          type="button"
-          className="btn btn--red btn--sm"
-          onClick={() => {
-            onSave(w.slug, cur);
-            setOpen(null);
-          }}
-        >
-          Сохранить кадр
-        </button>
-      </div>
-    </div>
-  );
 }
 
 function SlideForm({ s: init, works, b, onCancel, onSave }: { s: Slide; works: Work[]; b: BannerState; onCancel: () => void; onSave: (s: Slide, cover?: Pos) => void }) {

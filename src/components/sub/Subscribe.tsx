@@ -17,6 +17,7 @@ import { isLifetime } from "@/data/payment";
 import { adminRequisites } from "@/lib/adminData";
 import { priceFor, prices, sitePages, usdText, useSiteVersion } from "@/lib/site";
 import Rich from "../Rich";
+import Points from "./Points";
 import { useAccount, type Payment, type PayMethod } from "../RoleProvider";
 import { api } from "@/lib/api";
 import {
@@ -256,6 +257,8 @@ function Wizard({
   const [paid, setPaid] = useState(false);
   const [sent, setSent] = useState(false);
   const formRef = useRef<HTMLDivElement>(null);
+  useSiteVersion();
+  const pay = sitePages().pay;
   const [req, setReq] = useState<ReturnType<typeof adminRequisites>>({});
   useEffect(() => setReq(adminRequisites()), []);
   // Мир и ЮMoney — в рублях (сумму задаёт автор в админке), Telegram и крипта — в долларах
@@ -293,7 +296,7 @@ function Wizard({
         <h2>Заявка отправлена</h2>
         <p>
           Как только автор увидит перевод, подписка включится — пришлём
-          уведомление. Обычно это занимает до суток.
+          уведомление. Обычно это занимает не больше 12 часов.
         </p>
         <div className="paybox__row">
           <Link href="/account/#sub" className="btn btn--ghost">
@@ -343,7 +346,7 @@ function Wizard({
                 <span className="choice__title">{p.label}</span>
                 <span className="choice__price">{usd(priceFor(p.months))}</span>
                 <span className="choice__sub">
-                  или {rub(rubFor(p.months))} картой Мир / ЮMoney
+                  примерно {rub(rubFor(p.months))} для Мир и Белкарт
                 </span>
               </button>
             ))}
@@ -358,69 +361,54 @@ function Wizard({
         <div className="step__num">2</div>
         <div className="step__body">
           <h3>Способ оплаты</h3>
-          <div
-            className="choice choice--method"
-            role="radiogroup"
-            aria-label="Способ оплаты"
-          >
-            {methods.map((x) => (
-              <button
-                key={x.id}
-                type="button"
-                role="radio"
-                aria-checked={m.id === x.id}
-                disabled={x.soon}
-                className={`choice__item ${m.id === x.id ? "is-on" : ""}`}
-                onClick={() => setM(x)}
-              >
-                <span className="choice__icon">{methodIcon[x.id]}</span>
-                <span className="choice__title">{x.title}</span>
-                <span className="choice__sub">
-                  {x.soon ? "Скоро" : x.where}
-                </span>
-              </button>
-            ))}
-          </div>
+          {(["mir", "other"] as const).map((g) => (
+            <div key={g} className="paygroup">
+              <h4 className="paygroup__h">{g === "mir" ? pay.mirHead : pay.otherHead}</h4>
+              <Points text={g === "mir" ? pay.subMirPoints : pay.subOtherPoints} />
+              <div className="choice choice--method" role="radiogroup" aria-label={g === "mir" ? pay.mirHead : pay.otherHead}>
+                {methods
+                  .filter((x) => x.group === g)
+                  .map((x) => (
+                    <button
+                      key={x.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={m.id === x.id}
+                      className={`choice__item ${m.id === x.id ? "is-on" : ""}`}
+                      onClick={() => setM(x)}
+                    >
+                      <span className="choice__icon">{methodIcon[x.id]}</span>
+                      <span className="choice__title">{x.title}</span>
+                      <span className="choice__sub">{x.where}</span>
+                    </button>
+                  ))}
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 
       <div className="step">
         <div className="step__num">3</div>
         <div className="step__body">
-          <h3>Переведите {sum}</h3>
+          <h3>
+            Переведите {usd(priceFor(n))}
+            {cur === "RUB" ? <small className="step__approx"> — примерно {sum}</small> : null}
+          </h3>
           {m.id === "tg" ? (
             <div className="reqs guard-off">
-              <p className="reqs__text">
-                Откройте донат-бота автора в Telegram и отправьте донат на сумму{" "}
-                <b>{sum}</b> (или эквивалент в другой валюте). Затем укажите
-                ниже ник Telegram, с которого отправили донат.
-              </p>
-              {req.donateBot && /^https:\/\/t\.me\//.test(req.donateBot) ? (
-                <a
-                  href={req.donateBot}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="sbtn sbtn--tg reqs__tg"
-                >
-                  <IconTelegram size={20} /> Открыть донат-бота
+              {req.tributeSub ? (
+                <a href={req.tributeSub} target="_blank" rel="noopener noreferrer" className="sbtn sbtn--tribute reqs__tg">
+                  Tribute
                 </a>
               ) : (
-                <button
-                  type="button"
-                  className="sbtn sbtn--tg reqs__tg"
-                  disabled
-                  title="Ссылка появится на настоящем сайте"
-                >
-                  <IconTelegram size={20} /> Открыть донат-бота
-                </button>
+                <p className="reqs__text">Ссылка на Tribute появится здесь после запуска сайта.</p>
               )}
             </div>
           ) : (
             m.requisite &&
             (!reqValue(m) ? (
-              <p className="reqs__text">
-                Реквизиты появятся здесь после запуска сайта.
-              </p>
+              <p className="reqs__text">Реквизиты появятся здесь после запуска сайта.</p>
             ) : (
               <div className="reqs guard-off">
                 <div className="req">
@@ -428,18 +416,13 @@ function Wizard({
                   <span className="req__value">{reqValue(m)}</span>
                   <Copy value={reqValue(m)} label={m.requisite.label} />
                 </div>
-                <div className="req">
-                  <span className="req__label">Сумма</span>
-                  <span className="req__value">{sum}</span>
-                  <Copy value={String(amount)} label="сумма" />
-                </div>
               </div>
             ))
           )}
-          <p className="step__hint">
-            Запомните, с какой карты или кошелька платите — на следующем шаге
-            укажете его, и автор сверит перевод.
-          </p>
+          <div className="payimp">
+            <b className="payimp__h">Важно для этого способа!</b>
+            <Rich text={m.group === "mir" ? pay.subMir : pay.subTribute} />
+          </div>
         </div>
       </div>
 
@@ -474,6 +457,11 @@ function Wizard({
           )}
         </div>
       </div>
+      {pay.safe && (
+        <div className="paysafe">
+          <Rich text={pay.safe} />
+        </div>
+      )}
     </div>
   );
 }
@@ -530,7 +518,7 @@ function PaidForm({
   // полный номер карты хранить на сайте нельзя (утечка = кража денег), а в банке у получателя и так видны имя и 4 последние цифры
   const senderLabel =
     method === "tg"
-      ? "Ваш ник в Telegram"
+      ? "Ваш ник в Telegram, с которого платили в Tribute"
       : method === "yoomoney"
         ? "Номер кошелька ЮMoney, с которого платили"
         : "Последние 4 цифры карты, с которой платили";

@@ -100,6 +100,54 @@ const FIXES: Fix[] = [
       return /[«»“”„]/.test(j) ? straight(v) : undefined;
     },
   },
+  {
+    // «Посвящая …» стояло пометкой справа от названия — переносим в пояснение над надписью доступа (просьба автора)
+    name: "2026-12-19-dedication-to-info",
+    note: "Пометки \"Посвящая …\" перенесены под название (пояснение над надписью доступа)",
+    run: (key, v) => {
+      if (key !== "catalog" || !Array.isArray(v)) return;
+      let changed = false;
+      const out = v.map((w) => {
+        if (!isObj(w) || !Array.isArray(w.chapters)) return w;
+        const chapters = w.chapters.map((c) => {
+          if (!isObj(c) || typeof c.tag !== "string" || !/посвящ/i.test(c.tag)) return c;
+          changed = true;
+          const info = typeof c.info === "string" && c.info.trim() ? `${c.tag.trim()}\n${c.info}` : c.tag.trim();
+          const { tag: _tag, ...rest } = c;
+          void _tag;
+          return { ...rest, info };
+        });
+        return { ...w, chapters };
+      });
+      return changed ? out : undefined;
+    },
+  },
+  {
+    // «Пятиминутка»: аудио и видео одним списком, как в «Послесловии»; «Я уничтожу ваш мир!» — видео
+    name: "2026-12-19-pyatiminutka-mixed",
+    note: "Пятиминутка: аудио и видео одним списком; \"Я уничтожу ваш мир!\" отмечено как видео",
+    run: (key, v) => {
+      if (key !== "catalog" || !Array.isArray(v)) return;
+      let changed = false;
+      const out = v.map((w) => {
+        if (!isObj(w) || w.slug !== "pyatiminutka") return w;
+        changed = true;
+        const chapters = Array.isArray(w.chapters)
+          ? w.chapters.map((c) => {
+              if (!isObj(c) || typeof c.title !== "string" || !/уничтожу\s+ваш\s+мир/i.test(c.title)) return c;
+              const formats = Array.isArray(c.formats) ? c.formats : [];
+              if (formats.length === 1 && formats[0] === "video") return c;
+              const open = isObj(c.open) ? c.open : {};
+              const lvl = open.video ?? open.audio ?? Object.values(open)[0];
+              const files = isObj(c.files) && c.files.audio && !c.files.video ? { ...c.files, video: c.files.audio, audio: undefined } : c.files;
+              return { ...c, formats: ["video"], ...(lvl ? { open: { video: lvl } } : {}), ...(files ? { files } : {}) };
+            })
+          : w.chapters;
+        return { ...w, mixed: true, chapters };
+      });
+      return changed ? out : undefined;
+    },
+  },
 ];
 
 export function migrate(d: DatabaseSync) {

@@ -393,6 +393,29 @@ function SubEd() {
       <F label="Текст на баннере подписки (на главной)" value={s.home} onChange={(home) => set({ home })} rows={2} max={400} />
       <h3 className="cab__sub-h">Частые вопросы на странице подписки</h3>
       <QAList list={s.faq} onChange={(faq) => set({ faq })} />
+      <h3 className="cab__sub-h">Способы оплаты — тексты</h3>
+      <p className="cab__hint">
+        Номера кошелька и карты, ссылки Tribute — во вкладке &quot;Настройки&quot; → &quot;Реквизиты для оплаты&quot;. Пункты — каждый с новой строки. В текстах &quot;Важно&quot; абзацы — через пустую строку, **жирный** — в двух звёздочках.
+      </p>
+      {(() => {
+        const p = dr.d.pay;
+        const sp = (x: Partial<Pages["pay"]>) => dr.set({ ...dr.d, pay: { ...p, ...x } });
+        return (
+          <>
+            <F label="Заголовок: Мир и Белкарт" value={p.mirHead} onChange={(mirHead) => sp({ mirHead })} max={200} />
+            <F label="Заголовок: все остальные" value={p.otherHead} onChange={(otherHead) => sp({ otherHead })} max={200} />
+            <F label="Подписка, Мир и Белкарт — пункты" value={p.subMirPoints} onChange={(subMirPoints) => sp({ subMirPoints })} rows={3} max={2000} />
+            <F label="Подписка, Мир и Белкарт — &quot;Важно для этого способа!&quot;" value={p.subMir} onChange={(subMir) => sp({ subMir })} rows={8} max={6000} />
+            <F label="Подписка, Tribute — пункты" value={p.subOtherPoints} onChange={(subOtherPoints) => sp({ subOtherPoints })} rows={3} max={2000} />
+            <F label="Подписка, Tribute — &quot;Важно для этого способа!&quot;" value={p.subTribute} onChange={(subTribute) => sp({ subTribute })} rows={8} max={6000} />
+            <F label="Донат, Мир и Белкарт — пункты" value={p.donMirPoints} onChange={(donMirPoints) => sp({ donMirPoints })} rows={3} max={2000} />
+            <F label="Донат, Мир и Белкарт — &quot;Важно для этого способа!&quot;" value={p.donMir} onChange={(donMir) => sp({ donMir })} rows={5} max={6000} />
+            <F label="Донат, Tribute — пункты" value={p.donOtherPoints} onChange={(donOtherPoints) => sp({ donOtherPoints })} rows={4} max={2000} />
+            <F label="Донат, Tribute — &quot;Важно для этого способа!&quot;" value={p.donTribute} onChange={(donTribute) => sp({ donTribute })} rows={5} max={6000} />
+            <F label="Общий блок внизу (подписка и донат)" value={p.safe} onChange={(safe) => sp({ safe })} rows={3} max={2000} />
+          </>
+        );
+      })()}
       <h3 className="cab__sub-h">Письмо-благодарность подписчику</h3>
       <p className="cab__hint">
         Уходит на почту подписчика, когда вы подтверждаете его оплату. Вместо {"{ник}"} подставится ник, вместо {"{до}"} — дата окончания подписки, вместо {"{срок}"} — &quot;1 месяц&quot; или &quot;год&quot;. Перед текстом

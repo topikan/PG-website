@@ -5,11 +5,12 @@ import { adminRequisites } from "@/lib/adminData";
 import { siteLinks, sitePages, useSiteVersion } from "@/lib/site";
 import { IconCard, IconCheck, IconCopy, IconGift, IconWallet, LinkIco } from "./Icons";
 import Rich from "./Rich";
+import Points from "./sub/Points";
 
 /*
   Разовые донаты автору, сумма — любая (просьба автора, 16.12.2026).
   Мир — ЮMoney и карта Альфа-Банка: реквизиты берутся из админки; на тестовом адресе их нет.
-  Без Мир — донат-бот в Telegram и Boosty.
+  Остальные — Tribute (ссылка из админки) и ссылки из «Контакты и ссылки» → донаты.
 */
 // inModal — внутри окна «Разовый донат»: заголовок даёт само окно
 export default function Donate({ inModal = false }: { inModal?: boolean }) {
@@ -17,6 +18,7 @@ export default function Donate({ inModal = false }: { inModal?: boolean }) {
   const req = adminRequisites();
   const world = siteLinks().donate;
   const c = sitePages().contacts;
+  const pay = sitePages().pay;
   const mir = [
     { id: "yoomoney", name: "ЮMoney", label: "Номер кошелька", value: req.yoomoney?.trim() || "", ico: <IconWallet size={22} /> },
     { id: "card", name: "Карта Альфа-Банка", label: "Номер карты", value: req.card?.trim() || "", ico: <IconCard size={22} /> },
@@ -35,7 +37,8 @@ export default function Donate({ inModal = false }: { inModal?: boolean }) {
       )}
       <div className="donate__cols">
         <div className="donate__col">
-          <h3>Если у вас карта Мир</h3>
+          <h3>{pay.mirHead}</h3>
+          <Points text={pay.donMirPoints} />
           {mir.map((m) => (
             <div key={m.id} className="dway guard-off">
               <span className="dway__ico">{m.ico}</span>
@@ -52,10 +55,21 @@ export default function Donate({ inModal = false }: { inModal?: boolean }) {
               {m.value && <Copy value={m.value} />}
             </div>
           ))}
+          <div className="payimp">
+            <b className="payimp__h">Важно для этого способа!</b>
+            <Rich text={pay.donMir} />
+          </div>
         </div>
-        {world.length > 0 && (
         <div className="donate__col">
-          <h3>Если карты Мир нет</h3>
+          <h3>{pay.otherHead}</h3>
+          <Points text={pay.donOtherPoints} />
+          {req.tributeDonate ? (
+            <a href={req.tributeDonate} target="_blank" rel="noopener noreferrer" className="sbtn sbtn--tribute donate__tribute">
+              Tribute
+            </a>
+          ) : (
+            <p className="donate__soon">Ссылка на Tribute появится после запуска сайта</p>
+          )}
           {world.map((d) => (
             <a key={d.id} href={d.href} target="_blank" rel="noopener noreferrer" className="dway dway--link">
               <span className="dway__ico">
@@ -70,9 +84,17 @@ export default function Donate({ inModal = false }: { inModal?: boolean }) {
               </span>
             </a>
           ))}
+          <div className="payimp">
+            <b className="payimp__h">Важно для этого способа!</b>
+            <Rich text={pay.donTribute} />
+          </div>
         </div>
-        )}
       </div>
+      {pay.safe && (
+        <div className="paysafe">
+          <Rich text={pay.safe} />
+        </div>
+      )}
     </section>
   );
 }

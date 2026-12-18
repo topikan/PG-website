@@ -28,35 +28,33 @@ export type Method = {
   where: string;
   requisite?: { label: string; value: string };
   soon?: boolean;
+  group: "mir" | "other";
 };
 
+// по документу автора (18.12.2026): Мир и Белкарт — ЮMoney и карта Альфа-Банка; все остальные — Tribute
 export const methods: Method[] = [
-  {
-    id: "card",
-    title: "Карта Альфа-Банка (Мир)",
-    short: "Перевод на карту",
-    where: "Для стран, где работает Мир",
-    requisite: { label: "Номер карты (Альфа-Банк)", value: "" },
-  },
   {
     id: "yoomoney",
     title: "ЮMoney",
     short: "Перевод на кошелёк",
-    where: "С кошелька ЮMoney или карты Мир",
-    requisite: { label: "Номер кошелька", value: "" },
+    where: "Мир, Белкарт",
+    requisite: { label: "Номер кошелька ЮMoney", value: "" },
+    group: "mir",
+  },
+  {
+    id: "card",
+    title: "Карта Альфа-Банка",
+    short: "Перевод на карту",
+    where: "Мир, Белкарт",
+    requisite: { label: "Номер карты Альфа-Банка", value: "" },
+    group: "mir",
   },
   {
     id: "tg",
-    title: "Telegram",
-    short: "Донат-бот автора",
-    where: "Для других стран — где нет карт Мир",
-  },
-  {
-    id: "crypto",
-    title: "Криптовалюта",
-    short: "Скоро",
-    where: "Появится после запуска сайта",
-    soon: true,
+    title: "Tribute",
+    short: "Любая валюта и крипта",
+    where: "Любая страна, любая валюта, криптовалюта",
+    group: "other",
   },
 ];
 

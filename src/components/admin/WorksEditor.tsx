@@ -331,8 +331,8 @@ function Editor({
           <F label="Подпись под обложкой" hint="&quot;Сборник постапокалиптических рассказов&quot;, &quot;Роман-катастрофа&quot;">
             <input value={w.short} onChange={(e) => set({ short: e.target.value })} maxLength={120} />
           </F>
-          <F label="Соавторы" hint="Если есть">
-            <input value={w.authors || ""} onChange={(e) => set({ authors: e.target.value })} maxLength={120} />
+          <F label="Авторы" hint="Через запятую, сколько угодно. Пусто — не показывать">
+            <textarea value={w.authors || ""} onChange={(e) => set({ authors: e.target.value })} rows={2} maxLength={3000} />
           </F>
           <F label="Адрес страницы" hint={`Сайт: /book/${slugify(w.slug) || "…"}/`}>
             <input
@@ -399,6 +399,10 @@ function Editor({
           <label className="check">
             <input type="checkbox" checked={!!w.newestFirst} onChange={(e) => set({ newestFirst: e.target.checked || undefined })} />
             <span>Новые части добавлять наверх списка</span>
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={!!w.mixed} onChange={(e) => set({ mixed: e.target.checked || undefined })} />
+            <span>Аудио и видео одним списком, кнопка "Аудио | Видео" (как в "Послесловии")</span>
           </label>
         </fieldset>
       </div>
@@ -474,12 +478,15 @@ function Editor({
                   <F label="Длительность" hint="1:12:30">
                     <input value={c.duration || ""} onChange={(e) => setCh(i, { duration: e.target.value })} maxLength={12} />
                   </F>
-                  <F label="Пометка у названия" hint="&quot;Скоро ранний доступ для платных подписчиков&quot;">
+                  <F label="Пометка справа от названия" hint="&quot;Скоро&quot;, &quot;В работе&quot;">
                     <input value={c.tag || ""} onChange={(e) => setCh(i, { tag: e.target.value })} maxLength={80} />
                   </F>
                 </div>
-                <F label="Пояснение под надписью доступа" hint="Видно, пока закрыто. &quot;Через какое-то время будет доступен бесплатно&quot;">
-                  <input value={c.note || ""} onChange={(e) => setCh(i, { note: e.target.value })} maxLength={200} />
+                <F label="Пояснение над надписью доступа" hint="Видно всем, в красной рамке. &quot;Спин-офф романа &quot;Дезактивация&quot;&quot;, &quot;Посвящается …&quot;. Каждая строка — отдельно">
+                  <textarea value={c.info || ""} onChange={(e) => setCh(i, { info: e.target.value })} rows={2} maxLength={600} />
+                </F>
+                <F label="Пояснение под надписью доступа" hint="Видно всем. Жанры и прочее: &quot;Антиутопия, мистика, боевик&quot;">
+                  <textarea value={c.note || ""} onChange={(e) => setCh(i, { note: e.target.value })} rows={2} maxLength={600} />
                 </F>
                 <div className="ach__files">
                   {c.formats.includes("audio") && <FileSlot label="Аудио" accept="audio/*" value={c.files?.audio} onPick={(n) => setCh(i, { files: { ...(c.files || {}), audio: n } })} />}

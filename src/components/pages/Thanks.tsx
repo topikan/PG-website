@@ -1,8 +1,10 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Helper } from "@/data/pages";
 import { siteThanks, useSiteVersion } from "@/lib/site";
+import { markThanksSeen } from "@/lib/updates";
+import { useAccount } from "../RoleProvider";
 import { isMedia, mediaSrc } from "@/lib/store";
 import { IconHeart, IconStar } from "../Icons";
 import Rich from "../Rich";
@@ -140,7 +142,12 @@ function Helpers({ list }: { list: Helper[] }) {
 // «Благодарности» — список ведёт автор в админке («Страницы» → «Благодарности»)
 export default function Thanks() {
   useSiteVersion();
+  const { ready } = useAccount();
   const t = siteThanks();
+  // зашёл в «Благодарности» — точка на вкладке пропадает
+  useEffect(() => {
+    if (ready) markThanksSeen();
+  }, [ready, t.helpers.length]);
   const empty = !t.lead && !t.helpers.length && !t.patrons.length;
   return (
     <div className="container page thanks">

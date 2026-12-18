@@ -34,7 +34,7 @@ export default function Header() {
   // точка «есть новое» на вкладках: новые книги/главы и новости
   const upd = useUpdates(ready);
   const dot = (href: string) =>
-    (href === "/#works" && upd.works.length > 0) || (href === "/news/" && upd.news > 0) ? (
+    (href === "/#works" && upd.works.length > 0) || (href === "/news/" && upd.news > 0) || (href === "/thanks/" && upd.thanks > 0) ? (
       <span className="newdot" title="Есть новое" aria-label="Есть новое" />
     ) : null;
   // ссылка «Админка» видна только тем, кто вошёл в админку

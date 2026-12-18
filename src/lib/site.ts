@@ -66,6 +66,13 @@ export function sitePages(): Pages {
       faq: arr(s.faq, cleanQA, 60) ?? pages0.sub.faq,
       home: has(s, "home") ? str(s.home, 400) : pages0.sub.home,
     },
+    pay: (() => {
+      const y = obj(v.pay);
+      const d = pages0.pay;
+      const out = { ...d };
+      for (const k of Object.keys(d) as (keyof typeof d)[]) if (has(y, k)) out[k] = str(y[k], 6000);
+      return out;
+    })(),
     contacts: {
       lead: has(c, "lead") ? str(c.lead, 4000) : pages0.contacts.lead,
       donateTitle: has(c, "donateTitle") ? str(c.donateTitle, 120) : pages0.contacts.donateTitle,

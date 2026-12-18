@@ -6,6 +6,7 @@
   - точка на вкладке «Произведения», если вышла новая книга или глава (серия, рассказ, версия);
   - метка «Новое» на обложке такой книги — пропадает, когда читатель откроет книгу;
   - точка на вкладке «Новости», пока новые записи не просмотрены;
+  - точка на вкладке «Благодарности», если там появился новый человек;
   - число новинок на значке приложения (если сайт установлен и браузер это умеет).
   Первый заход — всё считается просмотренным. Письма и push-уведомления присылает сервер.
 */
@@ -15,6 +16,7 @@ import { loadNews } from "./news";
 import { isSoon } from "./access";
 import { isHydrated } from "./overrides";
 import type { Work } from "@/data/works";
+import { siteThanks } from "./site";
 
 const KEY = "pg-seen";
 const EVT = "pg-seen";
@@ -53,11 +55,12 @@ function current() {
   return {
     works: works.map((w) => ({ slug: w.slug, keys: workKeys(w) })),
     news: loadNews().map((p) => `n:${p.id}`),
+    thanks: siteThanks().helpers.map((h) => `t:${h.name.trim().toLowerCase()}`),
   };
 }
 
-export type Updates = { works: string[]; news: number; total: number };
-const none: Updates = { works: [], news: 0, total: 0 };
+export type Updates = { works: string[]; news: number; thanks: number; total: number };
+const none: Updates = { works: [], news: 0, thanks: 0, total: 0 };
 
 export function getUpdates(): Updates {
   if (typeof window === "undefined" || !isHydrated()) return none;
@@ -65,16 +68,22 @@ export function getUpdates(): Updates {
   let seen = read();
   if (!seen) {
     // первый визит: всё, что уже есть, — не новое
-    seen = { keys: [...now.works.flatMap((w) => w.keys), ...now.news] };
+    seen = { keys: [...now.works.flatMap((w) => w.keys), ...now.news, ...now.thanks, "t-init"] };
     write(seen);
     return none;
+  }
+  if (!seen.keys.includes("t-init")) {
+    // благодарности стали отмечаться позже — у тех, кто уже был на сайте, нынешние не считаются новыми
+    seen = { keys: [...seen.keys, ...now.thanks, "t-init"] };
+    write(seen);
   }
   const s = new Set(seen.keys);
   const works = now.works
     .filter((w) => w.keys.some((k) => !s.has(k)))
     .map((w) => w.slug);
   const news = now.news.filter((k) => !s.has(k)).length;
-  return { works, news, total: works.length + news };
+  const thanks = now.thanks.filter((k) => !s.has(k)).length;
+  return { works, news, thanks, total: works.length + news + thanks };
 }
 
 export function markWorkSeen(slug: string) {
@@ -92,6 +101,13 @@ export function markNewsSeen() {
   if (add.length) write({ keys: [...seen.keys, ...add] });
 }
 
+export function markThanksSeen() {
+  const seen = read();
+  if (!seen) return;
+  const add = current().thanks.filter((k) => !seen.keys.includes(k));
+  if (add.length) write({ keys: [...seen.keys, ...add] });
+}
+
 // хук: пересчитать при изменениях каталога, новостей и просмотров (в т.ч. в соседней вкладке)
 export function useUpdates(ready: boolean): Updates {
   const [u, setU] = useState<Updates>(none);
@@ -99,7 +115,7 @@ export function useUpdates(ready: boolean): Updates {
     if (!ready) return;
     const on = () => setU(getUpdates());
     on();
-    const evts = [EVT, "pg-catalog", "pg-news", "storage"];
+    const evts = [EVT, "pg-catalog", "pg-news", "pg-site", "storage"];
     evts.forEach((e) => window.addEventListener(e, on));
     return () => evts.forEach((e) => window.removeEventListener(e, on));
   }, [ready]);

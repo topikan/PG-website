@@ -1212,6 +1212,12 @@ body::before {
   margin: -4px 0 12px;
   color: var(--muted);
   font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.book__authors-k {
+  color: #cfccc7;
 }
 .book__meta {
   display: flex;
@@ -3923,6 +3929,8 @@ a.mini:hover {
   vertical-align: 2px;
 }
 .eps__notex {
+  display: block;
+  white-space: pre-line;
   margin-left: 50px;
   color: #e48a8a;
   font-size: 13px;
@@ -9012,4 +9020,102 @@ html {
 }
 .thanks__split + .thanks__grid {
   margin-top: 0;
+}
+
+/* ---- Способы оплаты (документ автора 18.12.2026) ---- */
+.paygroup + .paygroup {
+  margin-top: 22px;
+}
+.paygroup__h {
+  margin: 0 0 6px;
+  font-family: var(--font-head);
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #f1ede8;
+}
+.paypoints {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 3px;
+  color: #cfccc7;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.paypoints li {
+  position: relative;
+  padding-left: 16px;
+}
+.paypoints li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.6em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--red);
+}
+.payimp {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-left: 3px solid var(--red);
+  background: rgba(209, 26, 26, 0.06);
+  color: #d8d4cf;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.payimp p {
+  margin: 0 0 10px;
+}
+.payimp p:last-child {
+  margin-bottom: 0;
+}
+.payimp__h {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--red-hi);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 13px;
+}
+.paysafe {
+  margin-top: 22px;
+  padding: 16px 18px;
+  border: 1px solid #2f2f2f;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.03);
+  color: #e6e1dc;
+  font-size: 15px;
+  line-height: 1.6;
+  text-align: center;
+}
+.paysafe p {
+  margin: 0;
+}
+.step__approx {
+  font-family: var(--font-body, inherit);
+  font-size: 0.62em;
+  font-weight: 500;
+  color: var(--muted);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.sbtn--tribute {
+  display: inline-flex;
+  min-width: 220px;
+  padding: 0 26px;
+  background: linear-gradient(135deg, #7c4dff, #b04dff);
+  font-size: 17px;
+  letter-spacing: 0.02em;
+}
+.donate__tribute {
+  margin: 4px 0 12px;
+}
+.donate__soon {
+  margin: 4px 0 12px;
+  color: var(--muted);
+  font-size: 14px;
 }

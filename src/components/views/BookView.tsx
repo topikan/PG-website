@@ -57,7 +57,11 @@ export default function BookView({ slug }: { slug: string }) {
             )}
             {w.part && <span className="book__part">{w.part}</span>}
           </h1>
-          {w.authors && <div className="book__authors">{w.authors}</div>}
+          {w.authors && (
+            <div className="book__authors">
+              <span className="book__authors-k">Авторы:</span> {w.authors}
+            </div>
+          )}
           <div className="book__meta">
             <span>{w.short}</span>
             {w.adult && w.warning && <span className="book__warn">{w.warning}</span>}
@@ -79,9 +83,15 @@ export default function BookView({ slug }: { slug: string }) {
               ))}
             </div>
           ) : (
-            <p className="book__short">{w.annotation || w.short}</p>
+            <p className="book__short">
+              <RichText text={w.annotation || w.short} />
+            </p>
           )}
-          {w.notice && <p className="book__notice">{w.notice}</p>}
+          {w.notice && (
+            <p className="book__notice">
+              <RichText text={w.notice} />
+            </p>
+          )}
           <StartButtons work={w} />
           <div className="book__acts">
             <LikeButton slug={w.slug} />
