@@ -59,9 +59,6 @@ export const methodName = (m: PayMethod) =>
   methods.find((x) => x.id === m)?.title || m;
 
 export default function Subscribe() {
-  const { ready, account, role, payments } = useAccount();
-  const pending = payments.filter((p) => p.status === "pending");
-  const sub = role === "subscriber";
   useSiteVersion();
   const txt = sitePages().sub;
 
@@ -83,6 +80,26 @@ export default function Subscribe() {
         <Compare />
       </section>
 
+      <SubscribeFlow />
+
+      {txt.faq.length > 0 && (
+        <section className="subfaq">
+          <h2 className="subfaq__title">Частые вопросы</h2>
+          <SubFaq items={txt.faq} />
+        </section>
+      )}
+    </div>
+  );
+}
+
+
+// Оформление/продление: статус, заявки на проверке, выбор срока и способа. На странице «Подписка» и в окне из шапки.
+export function SubscribeFlow() {
+  const { ready, account, role, payments } = useAccount();
+  const pending = payments.filter((p) => p.status === "pending");
+  const sub = role === "subscriber";
+  return (
+    <>
       {!ready ? (
         <div className="auth__skeleton" aria-hidden />
       ) : !account ? (
@@ -132,13 +149,7 @@ export default function Subscribe() {
         </>
       )}
 
-      {txt.faq.length > 0 && (
-        <section className="subfaq">
-          <h2 className="subfaq__title">Частые вопросы</h2>
-          <SubFaq items={txt.faq} />
-        </section>
-      )}
-    </div>
+    </>
   );
 }
 

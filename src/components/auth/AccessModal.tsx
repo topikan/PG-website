@@ -6,6 +6,7 @@ import Modal from "../Modal";
 import { useAccount } from "../RoleProvider";
 import { LoginForm, RegisterForm } from "./AuthForms";
 import { PriceMonth } from "../Price";
+import { SubscribeFlow } from "../sub/Subscribe";
 
 /*
   Одно окно «Регистрация / Вход / Подписка» — открывается по нажатию на надпись доступа под эпизодом.
@@ -17,14 +18,16 @@ export default function AccessModal({
   initial,
   onClose,
   note,
+  subFirst,
 }: {
   initial: "register" | "subscribe";
   onClose: () => void;
   note?: string; // пояснение сверху (например, почему нужен вход)
+  subFirst?: boolean; // гостю сразу показать вкладку «Подписка» (кнопка в меню)
 }) {
-  const { account } = useAccount();
+  const { account, role } = useAccount();
   const [tab, setTab] = useState<Tab>(
-    account ? "subscribe" : initial === "subscribe" ? "register" : initial,
+    account || subFirst ? "subscribe" : initial === "subscribe" ? "register" : initial,
   );
   const [justIn, setJustIn] = useState(false);
   const tabs: [Tab, string][] = account
@@ -45,9 +48,9 @@ export default function AccessModal({
 
   return (
     <Modal
-      title={account && !justIn ? "Подписка" : "Доступ к произведениям"}
+      title={account && !justIn ? (role === "subscriber" ? "Продлить подписку" : "Платная подписка") : "Доступ к произведениям"}
       onClose={onClose}
-      className="modal--access"
+      className={`modal--access ${account && tab === "subscribe" ? "modal--pay" : ""}`}
     >
       {note && <p className="access__note">{note}</p>}
       {tabs.length > 1 && (
@@ -79,20 +82,21 @@ export default function AccessModal({
           <div className="asub__price">
             <PriceMonth suffix="" /> <span>в месяц</span>
           </div>
-          <ul className="auth__perks">
-            <li>Все книги, аудиофильмы и видео целиком</li>
-            <li>Новые произведения — сразу по выходу</li>
-            <li>Звезда подписчика у аватара в комментариях</li>
-            <li>Без автосписаний: оплата переводом</li>
-          </ul>
+          {role !== "subscriber" && (
+            <ul className="auth__perks">
+              <li>Все книги, аудиофильмы и видео целиком</li>
+              <li>Новые произведения — сразу по выходу</li>
+              <li>Звезда подписчика у аватара в комментариях</li>
+              <li>Без автосписаний: оплата переводом</li>
+            </ul>
+          )}
           {account ? (
-            <Link
-              href="/subscribe/"
-              className="btn btn--red auth__submit"
-              onClick={onClose}
-            >
-              Оформить платную подписку
-            </Link>
+            <div className="asub__flow">
+              <SubscribeFlow />
+              <Link href="/subscribe/" className="asub__more" onClick={onClose}>
+                Подробнее о подписке и частые вопросы
+              </Link>
+            </div>
           ) : (
             <>
               <p className="auth__muted">

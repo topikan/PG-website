@@ -11,7 +11,8 @@ import Rich from "./Rich";
   Мир — ЮMoney и карта Альфа-Банка: реквизиты берутся из админки; на тестовом адресе их нет.
   Без Мир — донат-бот в Telegram и Boosty.
 */
-export default function Donate() {
+// inModal — внутри окна «Разовый донат»: заголовок даёт само окно
+export default function Donate({ inModal = false }: { inModal?: boolean }) {
   useSiteVersion();
   const req = adminRequisites();
   const world = siteLinks().donate;
@@ -21,10 +22,12 @@ export default function Donate() {
     { id: "card", name: "Карта Альфа-Банка", label: "Номер карты", value: req.card?.trim() || "", ico: <IconCard size={22} /> },
   ];
   return (
-    <section className="donate" id="donate" aria-labelledby="donate-h">
-      <h2 id="donate-h" className="donate__h">
-        <IconGift size={24} /> {c.donateTitle || "Поддержать автора"}
-      </h2>
+    <section className={`donate ${inModal ? "donate--modal" : ""}`} id={inModal ? undefined : "donate"} aria-labelledby={inModal ? undefined : "donate-h"}>
+      {!inModal && (
+        <h2 id="donate-h" className="donate__h">
+          <IconGift size={24} /> {c.donateTitle || "Поддержать автора"}
+        </h2>
+      )}
       {c.donateLead && (
         <div className="donate__lead">
           <Rich text={c.donateLead} />

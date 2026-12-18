@@ -7,8 +7,9 @@ import { asset } from "@/lib/asset";
 import { nav } from "@/data/nav";
 import { stats } from "@/data/works";
 import Slider from "./Hero";
-import { IconClose, IconMenu, IconStar } from "./Icons";
+import { IconClose, IconMenu } from "./Icons";
 import { PriceMonth } from "./Price";
+import ActionButtons, { daysLeft, daysText } from "./ActionButtons";
 import SearchButton from "./Search";
 import InstallButton from "./InstallButton";
 import BackButton from "./BackButton";
@@ -99,12 +100,6 @@ export default function Header() {
 
         {/* на телефоне шапка без «Вход/Регистрация» — кнопку иконки ставим отдельно, под счётчиками */}
         <InstallButton className="top__install top__install--m" label="Иконка ПГ на экран телефона" />
-        {/* вошедшим без подписки — заметное предложение (на телефоне — под кнопкой иконки) */}
-        {ready && account && role !== "subscriber" && (
-          <Link href="/subscribe/" className="top__subbtn top__subbtn--m">
-            <IconStar size={15} /> Оформить платную подписку
-          </Link>
-        )}
 
         <div className="top__slider">
           <Slider />
@@ -117,15 +112,18 @@ export default function Header() {
             </Link>
           )}
           <InstallButton className="top__install" />
-          {ready && account && role !== "subscriber" && (
-            <Link href="/subscribe/" className="top__subbtn">
-              <IconStar size={15} /> Оформить подписку
-            </Link>
-          )}
           {!ready ? null : account ? (
             <Link href="/account/" className="top__me" aria-label="Личный кабинет">
               <Avatar account={account} sub={role === "subscriber"} size={26} />
-              <span>{account.name}</span>
+              <span className="top__who">
+                <span>{account.name}</span>
+                {/* сколько осталось платной подписки (просьба автора) */}
+                {role === "subscriber" && (
+                  <small className={`top__left ${daysLeft(account.subUntil) <= 5 ? "is-soon" : ""}`}>
+                    Подписка: осталось {daysText(daysLeft(account.subUntil))}
+                  </small>
+                )}
+              </span>
             </Link>
           ) : (
             <>
@@ -160,12 +158,8 @@ export default function Header() {
           </div>
 
           <div className="navbar__tools">
+            <ActionButtons />
             <SearchButton />
-            {role !== "subscriber" && (
-              <Link href="/subscribe/" className="btn btn--outline btn--sm navbar__sub">
-                Подписка
-              </Link>
-            )}
             <button className="icon-btn navbar__burger" aria-label="Открыть меню" onClick={() => setOpen(true)}>
               <IconMenu size={26} />
               {upd.total > 0 && <span className="newdot newdot--burger" aria-hidden />}
@@ -204,7 +198,14 @@ export default function Header() {
             {account ? (
               <Link href="/account/" className="btn btn--ghost drawer__me">
                 <Avatar account={account} sub={role === "subscriber"} size={26} />
-                <span>{account.name}</span>
+                <span className="top__who">
+                  <span>{account.name}</span>
+                  {role === "subscriber" && (
+                    <small className={`top__left ${daysLeft(account.subUntil) <= 5 ? "is-soon" : ""}`}>
+                      Подписка: осталось {daysText(daysLeft(account.subUntil))}
+                    </small>
+                  )}
+                </span>
               </Link>
             ) : (
               <div className="drawer__auth">

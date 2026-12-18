@@ -8547,3 +8547,281 @@ html {
   font-size: 15px;
   line-height: 1.45;
 }
+
+/* ===== «Разовый донат» и «Платная подписка» в закреплённом меню ===== */
+.acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 4px;
+}
+.acts.is-wait {
+  visibility: hidden; /* пока не знаем, есть ли подписка, — не мелькаем неверной надписью */
+}
+.acts__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 13px;
+  border: 1px solid var(--red);
+  border-radius: 4px;
+  font-family: var(--font-head);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #fff;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
+}
+.acts__btn--donate {
+  background: rgba(10, 10, 10, 0.6);
+}
+.acts__btn--donate:hover {
+  background: rgba(209, 26, 26, 0.2);
+}
+.acts__btn--sub {
+  background: var(--red);
+  box-shadow: 0 0 12px rgba(209, 26, 26, 0.35);
+}
+.acts__btn--sub:hover {
+  background: #e02020;
+}
+.acts__btn svg {
+  flex: none;
+}
+.acts__btn--donate svg {
+  color: var(--red-hi);
+}
+/* за 5 дней до конца подписки — мягкое «дыхание», не раздражает */
+.acts__btn.is-blink {
+  animation: acts-breathe 2.4s ease-in-out infinite;
+}
+@keyframes acts-breathe {
+  0%,
+  100% {
+    background: var(--red);
+    box-shadow: 0 0 8px rgba(209, 26, 26, 0.3);
+  }
+  50% {
+    background: #8f1010;
+    box-shadow: 0 0 22px rgba(255, 60, 60, 0.75);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .acts__btn.is-blink {
+    animation: none;
+    outline: 2px solid #ff6a6a;
+  }
+}
+.acts__short {
+  display: none;
+}
+/* компьютер: меню, пункты и кнопки в одну строку, пункты занимают оставшееся место */
+@media (min-width: 1181px) {
+  .navbar__row {
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .navbar__row > .navbar__left,
+  .navbar__row > .navbar__tools {
+    position: static;
+    flex: none;
+  }
+  .navbar__links {
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: center;
+  }
+}
+@media (min-width: 1181px) {
+  .navbar__links a {
+    padding: 6px 10px;
+    font-size: 14px;
+    letter-spacing: 0.09em;
+    white-space: nowrap;
+  }
+}
+/* обычный ноутбук: короткие надписи «Донат» / «Подписка» */
+@media (max-width: 1559px) and (min-width: 1181px) {
+  .acts__full {
+    display: none;
+  }
+  .acts__short {
+    display: inline;
+  }
+}
+/* широкий экран: меню шире основной колонки — полные надписи «Разовый донат» / «Платная подписка» */
+@media (min-width: 1560px) {
+  .navbar > .container {
+    max-width: 1600px;
+  }
+  .navbar__links a {
+    padding: 6px 15px;
+    font-size: 15px;
+    letter-spacing: 0.11em;
+  }
+}
+/* до 1180 — меню «бургером», чтобы кнопки поместились с полными надписями */
+@media (max-width: 1180px) {
+  .navbar__links {
+    display: none;
+  }
+  .navbar__mark {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .navbar__burger {
+    display: inline-grid;
+  }
+  .navbar {
+    background: #080808;
+  }
+}
+/* телефон и планшет: меню без пунктов — кнопкам хватает места с полными надписями */
+@media (max-width: 1180px) {
+  .navbar__tools {
+    right: 12px;
+  }
+  .acts {
+    gap: 6px;
+    margin-right: 0;
+  }
+  .acts__btn {
+    height: 38px;
+    padding: 0 10px;
+    font-size: 13px;
+    letter-spacing: 0.05em;
+  }
+}
+@media (max-width: 560px) {
+  .acts__btn {
+    gap: 5px;
+    padding: 0 8px;
+    font-size: 12px;
+    line-height: 1.05;
+    white-space: normal;
+    text-align: left;
+    max-width: 104px;
+  }
+  .acts__btn svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+@media (max-width: 370px) {
+  .acts__full {
+    display: none;
+  }
+  .acts__short {
+    display: inline;
+  }
+}
+
+/* под ником — сколько осталось подписки */
+.top__who {
+  display: inline-grid;
+  line-height: 1.15;
+  text-align: left;
+}
+.top__left {
+  font-family: var(--font-body, inherit);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: #9fe09f;
+}
+.top__left.is-soon {
+  color: #ffb3b3;
+}
+
+/* окна */
+.modal--donate .modal__box {
+  width: min(760px, 100%);
+}
+.donate--modal {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.modal--access.modal--pay .modal__box {
+  width: min(780px, 100%);
+}
+.asub__flow {
+  margin-top: 8px;
+}
+.asub__more {
+  display: block;
+  margin-top: 14px;
+  text-align: center;
+  font-size: 14px;
+  color: #cfccc7;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* телефон: кнопки — отдельной строкой под меню (так помещаются полные надписи и не налезают на логотип) */
+@media (max-width: 760px) {
+  .navbar__row {
+    height: auto;
+    min-height: var(--nav-h);
+    flex-wrap: wrap;
+  }
+  .navbar__row > .navbar__left,
+  .navbar__row > .navbar__tools {
+    top: 0;
+    height: var(--nav-h);
+  }
+  .navbar__tools .acts {
+    position: absolute;
+    top: var(--nav-h);
+    right: -12px;
+    width: 100vw;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 6px 12px 8px;
+    background: #080808;
+    border-top: 1px solid #2a1111;
+  }
+  .navbar {
+    margin-bottom: 52px; /* место под строку с кнопками */
+  }
+  .acts__btn {
+    justify-content: center;
+    height: 38px;
+    max-width: none;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+  .acts__full {
+    display: inline;
+  }
+  .acts__short {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .acts__btn {
+    font-size: 12px;
+    padding: 0 6px;
+    letter-spacing: 0.03em;
+  }
+}
+.asub__flow .paybox {
+  padding: 18px;
+}
+@media (max-width: 560px) {
+  .asub__flow .paybox {
+    padding: 12px 10px;
+    border-left: 0;
+    border-right: 0;
+  }
+  .modal--pay .modal__box {
+    padding: 18px 14px 20px;
+  }
+}
