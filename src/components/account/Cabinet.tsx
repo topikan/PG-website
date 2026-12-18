@@ -224,24 +224,28 @@ function CabinetView({
 function ConfirmBanner({ account }: { account: Account }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="cab__alert">
-      <IconMail size={22} />
-      <div>
+    <div className={`cab__alert cab__alert--mail ${open ? "is-open" : ""}`}>
+      <span className="cab__alert-ico">
+        <IconMail size={22} />
+      </span>
+      <div className="cab__alert-text">
         <b>Подтвердите почту {account.email}</b>
         <p>
-          Без этого нельзя оставлять комментарии, ставить лайки и оформлять
-          подписку.
+          {open
+            ? "Введите 6 цифр из письма или нажмите в письме кнопку \"Подтвердить создание аккаунта\"."
+            : "Без этого нельзя оставлять комментарии, ставить лайки и оформлять подписку."}
         </p>
-        {open && <ConfirmCode />}
       </div>
       {!open && (
         <div className="cab__alert-btns">
-          <button
-            className="btn btn--outline btn--sm"
-            onClick={() => setOpen(true)}
-          >
+          <button className="btn btn--outline btn--sm" onClick={() => setOpen(true)}>
             Ввести код
           </button>
+        </div>
+      )}
+      {open && (
+        <div className="cab__alert-body">
+          <ConfirmCode compact />
         </div>
       )}
     </div>

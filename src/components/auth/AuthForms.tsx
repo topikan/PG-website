@@ -318,7 +318,8 @@ export function RegisterForm({
 }
 
 // Ввод кода из письма (после регистрации или в личном кабинете)
-export function ConfirmCode({ onDone }: { onDone?: () => void }) {
+// compact — внутри плашки в личном кабинете: без большой иконки и заголовка, поле и кнопка в одну строку
+export function ConfirmCode({ onDone, compact = false }: { onDone?: () => void; compact?: boolean }) {
   const { account, refresh } = useAccount();
   const [code, setCode] = useState("");
   const [err, setErr] = useState<string>();
@@ -351,14 +352,18 @@ export function ConfirmCode({ onDone }: { onDone?: () => void }) {
   };
 
   return (
-    <div className="auth auth--sent">
-      <IconMail size={40} className="auth__icon" />
-      <h2>Подтвердите почту</h2>
-      <p>
-        Мы отправили письмо с кодом на <b>{account?.email}</b>. Введите код ниже
-        или нажмите в письме кнопку &quot;Подтвердить создание аккаунта&quot;.
-      </p>
-      <form className="auth__form auth__code" onSubmit={submit} noValidate>
+    <div className={compact ? "ccode" : "auth auth--sent"}>
+      {!compact && (
+        <>
+          <IconMail size={40} className="auth__icon" />
+          <h2>Подтвердите почту</h2>
+          <p>
+            Мы отправили письмо с кодом на <b>{account?.email}</b>. Введите код ниже
+            или нажмите в письме кнопку &quot;Подтвердить создание аккаунта&quot;.
+          </p>
+        </>
+      )}
+      <form className={compact ? "ccode__form" : "auth__form auth__code"} onSubmit={submit} noValidate>
         <div className={`field ${err ? "has-error" : ""}`}>
           <label htmlFor="confirm-code">Код из письма</label>
           <div className="field__box">

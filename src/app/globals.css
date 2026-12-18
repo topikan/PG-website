@@ -8841,3 +8841,72 @@ html {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* плашка «Подтвердите почту» в кабинете */
+.cab__alert--mail {
+  align-items: flex-start;
+}
+.cab__alert-ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(209, 26, 26, 0.18);
+  color: #ff7a7a;
+}
+.cab__alert--mail .cab__alert-text {
+  flex: 1 1 260px;
+  align-self: center;
+}
+.cab__alert--mail .cab__alert-btns {
+  align-self: center;
+}
+.cab__alert-body {
+  flex: 1 1 100%;
+  padding-left: 54px;
+}
+.ccode__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+}
+.ccode__form .field {
+  margin: 0;
+  flex: 0 1 240px;
+}
+.ccode__form .field > label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.ccode__form .code-input {
+  height: 44px;
+  font-size: 22px;
+}
+.ccode__form .auth__submit {
+  width: auto;
+  height: 44px;
+  margin: 0;
+  padding: 0 26px;
+}
+.ccode .auth__muted {
+  margin: 8px 0 0;
+  text-align: left;
+  font-size: 13px;
+}
+@media (max-width: 560px) {
+  .cab__alert-body {
+    padding-left: 0;
+  }
+  .ccode__form .field {
+    flex: 1 1 100%;
+  }
+  .ccode__form .auth__submit {
+    flex: 1 1 100%;
+  }
+}
