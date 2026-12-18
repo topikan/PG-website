@@ -1,4 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
+import { MOY_PUT, ZOLOTYE_NITI } from "@/data/works";
 
 /*
   Разовые правки данных, которые автор уже сохранил в админке (встроенные данные в коде правятся отдельно).
@@ -60,6 +61,34 @@ const FIXES: Fix[] = [
       let changed = false;
       const perks = v.sub.perks.map((p) => (typeof p === "string" && p.startsWith("Без автосписаний: платите переводом, когда удобно") ? ((changed = true), "Без автосписаний: платите переводом, за 3 дня напомним о продлении подписки") : p));
       return changed ? { ...v, sub: { ...v.sub, perks } } : undefined;
+    },
+  },
+  {
+    // «Мой Путь» — записи 1–18 по сезонам (новые сверху), «Золотые Нити» — 6 глав; описания и обложки автор ведёт сам
+    name: "2026-12-18-moy-put-zolotye-niti",
+    note: "Мой Путь: добавлены записи 1–18 (сезоны 2026 и 2025); Золотые Нити: добавлены 6 глав",
+    run: (key, v) => {
+      if (key !== "catalog" || !Array.isArray(v)) return;
+      let changed = false;
+      const out: unknown[] = v.map((w) => {
+        if (!isObj(w)) return w;
+        const ch = Array.isArray(w.chapters) ? w.chapters : [];
+        // «Мой Путь»: заменяем только заготовку (пусто или одна запись «Сезон 2027»), свои правки автора не трогаем
+        if (w.slug === "moy-put" && (ch.length === 0 || (ch.length <= 1 && ch.every((c) => isObj(c) && String(c.slug).startsWith("2027"))))) {
+          changed = true;
+          return { ...w, chapters: MOY_PUT, newestFirst: true };
+        }
+        if (typeof w.title === "string" && /золот\S*\s+нит/i.test(w.title) && ch.length === 0) {
+          changed = true;
+          return { ...w, chapters: ZOLOTYE_NITI, unit: w.unit || "глава" };
+        }
+        return w;
+      });
+      if (!out.some((w) => isObj(w) && typeof w.title === "string" && /золот\S*\s+нит/i.test(w.title))) {
+        changed = true;
+        out.push({ slug: "zolotye-niti", title: "Золотые Нити", short: "Описание появится позже", formats: ["audio"], access: "free", tint: "#3a2a10", unit: "глава", chapters: ZOLOTYE_NITI });
+      }
+      return changed ? out : undefined;
     },
   },
   {

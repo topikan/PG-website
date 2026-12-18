@@ -201,7 +201,7 @@ export default function Episodes({ work }: { work: Work }) {
                 </span>
               )}
               <span className="eps__name">
-                {c.label && <span className="eps__label">{c.label}.</span>}{" "}
+                {c.label && <span className="eps__label">{c.label}{c.title ? "." : ""}</span>}{" "}
                 {c.title}
                 {thumb && work.mixed && (
                   <span className="eps__kind">видео</span>
