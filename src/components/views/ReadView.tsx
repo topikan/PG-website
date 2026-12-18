@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useAccount } from "@/components/RoleProvider";
+import { useAccount, useRole } from "@/components/RoleProvider";
 import { findWork, useCatalogVersion } from "@/lib/catalog";
 import { api } from "@/lib/api";
 import Reader from "@/components/reader/Reader";
@@ -10,7 +10,8 @@ import { Placeholder } from "@/components/Blocks";
 
 // Читалка книги. Тексты глав отдаёт сервер — и только те, что открыты этому читателю.
 export default function ReadView({ slug }: { slug: string }) {
-  const { ready, role } = useAccount();
+  const { ready } = useAccount();
+  const { role } = useRole();
   useCatalogVersion(ready);
   const [server, setServer] = useState<Record<string, string> | null>(null);
   useEffect(() => {

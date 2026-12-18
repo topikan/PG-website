@@ -66,6 +66,7 @@ export type AdultPref = "yes" | "hide" | "unknown";
 type Ctx = {
   ready: boolean;
   role: Role;
+  staff: boolean; // открыта админка — всё творчество доступно для проверки
   account: Account | null;
   refresh: () => Promise<void>;
   logout: () => Promise<void>;
@@ -91,6 +92,7 @@ const defaultNotify: Notify = {
 const AccountCtx = createContext<Ctx>({
   ready: false,
   role: "guest",
+  staff: false,
   account: null,
   refresh: async () => {},
   logout: async () => {},
@@ -107,9 +109,10 @@ const AccountCtx = createContext<Ctx>({
 });
 
 export const useAccount = () => useContext(AccountCtx);
+// роль для доступа к произведениям: вошедший в админку видит и слушает всё (проверка опубликованного)
 export const useRole = () => {
-  const { role } = useContext(AccountCtx);
-  return { role };
+  const { role, staff } = useContext(AccountCtx);
+  return { role: staff ? ("subscriber" as Role) : role };
 };
 
 export function roleOf(a: Account | null): Role {
@@ -131,6 +134,7 @@ export default function RoleProvider({
   children: React.ReactNode;
 }) {
   const [ready, setReady] = useState(false);
+  const [staff, setStaff] = useState(false);
   const [me, setMe] = useState<Me>(null);
   const [adult, setAdultState] = useState<AdultPref>("unknown");
 
@@ -163,7 +167,8 @@ export default function RoleProvider({
       } catch {}
       await Promise.all([
         (async () => {
-          if (!(isAdmin && (await loadContent(true)))) await loadContent(false);
+          if (isAdmin && (await loadContent(true))) setStaff(true);
+          else await loadContent(false);
         })(),
         refresh(),
       ]);
@@ -242,6 +247,7 @@ export default function RoleProvider({
       value={{
         ready,
         role: roleOf(account),
+        staff,
         blocked: false,
         account,
         refresh,

@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { canOpenServer, findWorkServer, roleOfUser } from "@/server/catalog";
+import { adminFromRequest } from "@/server/auth";
 import { readKey } from "@/server/content";
 import { fail, json } from "@/server/http";
 import { userFromRequest } from "@/server/users";
@@ -15,7 +16,8 @@ export function GET(req: NextRequest) {
   if (!/^[a-z0-9-]{1,80}$/.test(slug)) return fail(400, "Неверный адрес");
   const work = findWorkServer(slug);
   if (!work) return fail(404, "Нет такой книги");
-  const role = roleOfUser(userFromRequest(req));
+  // вошедший администратор (Павел, супруга) видит всё — для проверки опубликованного
+  const role = adminFromRequest(req) ? "subscriber" : roleOfUser(userFromRequest(req));
   // тексты лежат в полном каталоге из админки
   const full = readKey("catalog");
   const src = Array.isArray(full) ? (full as typeof work[]).find((w) => w.slug === slug) : undefined;
