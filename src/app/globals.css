@@ -9289,3 +9289,15 @@ html {
     grid-template-columns: 1fr;
   }
 }
+.yoohint {
+  margin: 8px 0 4px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.yoohint p {
+  margin: 0 0 8px;
+}
+.yoohint__btn {
+  display: inline-flex;
+}

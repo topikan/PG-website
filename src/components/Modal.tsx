@@ -19,10 +19,18 @@ export default function Modal({
   className?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  // onClose и closable — через ref: родитель перерисовывается (шапка обновляет счётчики раз в 15 с),
+  // и окно не должно от этого заново ставить фокус на крестик и прыгать наверх
+  const closeRef = useRef(onClose);
+  const closableRef = useRef(closable);
+  useEffect(() => {
+    closeRef.current = onClose;
+    closableRef.current = closable;
+  });
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && closable) onClose();
+      if (e.key === "Escape" && closableRef.current) closeRef.current();
       // фокус не уходит за пределы окна
       if (e.key === "Tab" && box.current) {
         const f = box.current.querySelectorAll<HTMLElement>("button, a[href], input, select, textarea");
@@ -34,13 +42,13 @@ export default function Modal({
     };
     document.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
-    (box.current?.querySelector<HTMLElement>("[data-autofocus]") || box.current?.querySelector<HTMLElement>("button, a[href], input"))?.focus();
+    (box.current?.querySelector<HTMLElement>("[data-autofocus]") || box.current?.querySelector<HTMLElement>("button, a[href], input"))?.focus({ preventScroll: true });
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
       prev?.focus?.();
     };
-  }, [closable, onClose]);
+  }, []); // только при открытии окна
 
   return createPortal(
     <div className={`modal ${className}`} onMouseDown={(e) => closable && e.target === e.currentTarget && onClose()}>

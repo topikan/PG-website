@@ -422,6 +422,7 @@ function Wizard({
                   <span className="req__value">{reqValue(m)}</span>
                   <Copy value={reqValue(m)} label={m.requisite.label} />
                 </div>
+                {m.id === "yoomoney" && <YooCardHint link={req.yoomoneyLink} />}
               </div>
             ))
           )}
@@ -757,6 +758,23 @@ function SubFaq({ items: SUB_FAQ }: { items: { q: string; a: string }[] }) {
           })}
         </div>
       ))}
+    </div>
+  );
+}
+
+// ЮMoney: можно платить и без своего кошелька — картой любого банка
+export function YooCardHint({ link }: { link?: string }) {
+  return (
+    <div className="yoohint">
+      <p>
+        Нет кошелька ЮMoney? Переведите с карты любого банка: в приложении своего банка выберите перевод в ЮMoney (электронный кошелёк) и укажите номер кошелька.
+        {link ? " Или оплатите картой на странице ЮMoney:" : ""}
+      </p>
+      {link && (
+        <a href={link} target="_blank" rel="noopener noreferrer" className="btn btn--ghost btn--sm yoohint__btn">
+          Оплатить картой любого банка ↗
+        </a>
+      )}
     </div>
   );
 }

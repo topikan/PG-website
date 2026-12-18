@@ -95,7 +95,7 @@ export const priceNum = (s: unknown) => {
   return Number.isFinite(n) && n > 0 && n < 1_000_000 ? Math.round(n * 100) / 100 : 0;
 };
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
-const SETTINGS = ["card", "yoomoney", "donateBot", "tributeSub", "tributeDonate", "rubMonth", "rubYear", "usdMonth", "usdYear"] as const;
+const SETTINGS = ["card", "yoomoney", "donateBot", "tributeSub", "tributeDonate", "yoomoneyLink", "rubMonth", "rubYear", "usdMonth", "usdYear"] as const;
 
 // форма данных по ключу (подробная проверка полей — ещё и на клиенте при чтении)
 // картинка в данных — только своя: встроенная обложка/фото товара или загруженная в админке
@@ -152,6 +152,8 @@ function shape(key: Key, v: unknown): unknown {
         out[k] = x.trim();
       }
       if (out.donateBot && !/^https:\/\/t\.me\/[A-Za-z0-9_]{4,64}\/?$/.test(out.donateBot)) throw new BadData("Ссылка на донат-бота должна быть вида https://t.me/имя_бота");
+      if (out.yoomoneyLink && !/^https:\/\/(yoomoney\.ru|yookassa\.ru|money\.yandex\.ru)\/[A-Za-z0-9_/?=&.%-]{1,300}$/.test(out.yoomoneyLink))
+        throw new BadData("Ссылка ЮMoney должна быть вида https://yoomoney.ru/…");
       for (const k of ["tributeSub", "tributeDonate"] as const)
         if (out[k] && !/^https:\/\/(web\.tribute\.tg|t\.me)\/[A-Za-z0-9_/?=&.-]{1,150}$/.test(out[k])) throw new BadData("Ссылка Tribute должна быть вида https://web.tribute.tg/…");
       for (const k of ["usdMonth", "usdYear", "rubMonth", "rubYear"] as const)
@@ -274,6 +276,7 @@ function describe(key: Key, prev: unknown, next: unknown): string[] {
         yoomoney: "кошелёк ЮMoney",
         donateBot: "ссылку на донат-бота",
         tributeSub: "ссылку Tribute для подписки",
+        yoomoneyLink: "ссылку ЮMoney для оплаты картой",
         tributeDonate: "ссылку Tribute для донатов",
       };
       const out: string[] = [];

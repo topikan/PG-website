@@ -6,6 +6,7 @@ import { siteLinks, sitePages, useSiteVersion } from "@/lib/site";
 import { IconCard, IconCheck, IconCopy, IconGift, IconWallet, LinkIco } from "./Icons";
 import Rich from "./Rich";
 import Points from "./sub/Points";
+import { YooCardHint } from "./sub/Subscribe";
 
 /*
   Разовые донаты автору, сумма — любая (просьба автора, 16.12.2026).
@@ -55,6 +56,7 @@ export default function Donate({ inModal = false }: { inModal?: boolean }) {
               {m.value && <Copy value={m.value} />}
             </div>
           ))}
+          {mir[0].value && <YooCardHint link={req.yoomoneyLink} />}
           <div className="payimp">
             <b className="payimp__h">Важно для этого способа!</b>
             <Rich text={pay.donMir} />
