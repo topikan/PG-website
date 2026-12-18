@@ -4,12 +4,13 @@ import { getDb } from "./db";
 /*
   Счётчики в шапке: зарегистрированные пользователи и платные подписчики — по базе.
   Таблица users появится вместе с аккаунтами; пока её нет — нули.
-  Числа кешируются на минуту, чтобы не считать на каждый заход.
+  Подписка, у которой вышел срок, перестаёт считаться сразу (сравнение с текущим временем).
+  Числа кешируются на 3 секунды — шапка спрашивает их раз в 15 секунд у каждого открытого сайта.
 */
 let cache: { t: number; v: { registered: number; subscribers: number } } | null = null;
 
 export function siteStats() {
-  if (cache && Date.now() - cache.t < 60_000) return cache.v;
+  if (cache && Date.now() - cache.t < 3_000) return cache.v;
   const db = getDb();
   let v = { registered: 0, subscribers: 0 };
   const has = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'users'").get();

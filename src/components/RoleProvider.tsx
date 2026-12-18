@@ -137,6 +137,7 @@ export default function RoleProvider({
   const refresh = useCallback(async () => {
     const r = await api<Me>("me/");
     if (r.ok) setMe(r.data && (r.data as Me)?.account ? (r.data as Me) : null);
+    window.dispatchEvent(new Event("pg-stats")); // счётчики в шапке — пересчитать
   }, []);
 
   useEffect(() => {

@@ -45,11 +45,27 @@ export default function Header() {
   }, [pathname]);
   // счётчики в шапке — настоящие, с сервера
   const [counts, setCounts] = useState(stats);
+  // обновляются сами: каждые 15 секунд, пока вкладка открыта, при возврате на вкладку
+  // и сразу после своих действий (регистрация, вход, подписка — событие pg-stats)
   useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/api/stats/`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((v) => v && Number.isFinite(v.registered) && Number.isFinite(v.subscribers) && setCounts({ registered: v.registered, subscribers: v.subscribers }))
-      .catch(() => {});
+    let live = true;
+    const load = () => {
+      if (document.visibilityState === "hidden") return;
+      fetch(`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/api/stats/`, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((v) => live && v && Number.isFinite(v.registered) && Number.isFinite(v.subscribers) && setCounts({ registered: v.registered, subscribers: v.subscribers }))
+        .catch(() => {});
+    };
+    load();
+    const t = setInterval(load, 15_000);
+    document.addEventListener("visibilitychange", load);
+    window.addEventListener("pg-stats", load);
+    return () => {
+      live = false;
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", load);
+      window.removeEventListener("pg-stats", load);
+    };
   }, []);
   const [open, setOpen] = useState(false);
   const [stuck, setStuck] = useState(false);
