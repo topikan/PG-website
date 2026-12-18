@@ -328,6 +328,10 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
       action: u.blocked ? "unblock" : "block",
     });
   };
+  const confirmMail = (u: AUser) => {
+    if (!confirm(`Подтвердить почту ${u.email || ""} у "${u.name}" вручную? Делайте так, только если уверены, что адрес настоящий и принадлежит этому человеку.`)) return;
+    post("users/action/", { id: u.id, action: "confirm" });
+  };
   const removeUser = (u: AUser) => {
     if (
       !confirm(
@@ -424,6 +428,7 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
               onBan={toggleBan}
               onBlock={toggleBlock}
               onDelete={removeUser}
+              onConfirm={confirmMail}
               myRole="guest"
             />
           )}
@@ -838,6 +843,7 @@ function Users({
   onBan,
   onBlock,
   onDelete,
+  onConfirm,
   myRole,
 }: {
   users: AUser[];
@@ -848,6 +854,7 @@ function Users({
   onBan: (u: AUser) => void;
   onBlock: (u: AUser) => void;
   onDelete: (u: AUser) => void;
+  onConfirm: (u: AUser) => void;
   myRole: string;
 }) {
   const [q, setQ] = useState("");
@@ -947,6 +954,12 @@ function Users({
                 <div className="auser__meta">
                   С нами с {d(u.created)} · оплачено {paid}
                 </div>
+                {u.confirmed === false && (
+                  <div className="auser__unconf">
+                    Почта не подтверждена — пользователь не считается в счётчике, не может комментировать и оплачивать. Без подтверждения аккаунт удалится через 7 дней после регистрации.{" "}
+                    <button onClick={() => onConfirm(u)}>Подтвердить вручную</button>
+                  </div>
+                )}
               </div>
               <div className="auser__status">
                 <span

@@ -47,6 +47,12 @@ export async function POST(req: NextRequest) {
       logAction(by, until > Date.now() ? `Продлил(а) подписку до ${new Date(until).toLocaleDateString("ru-RU")}: ${u.nick}` : `Отменил(а) подписку: ${u.nick}`);
       break;
     }
+    case "confirm":
+      // подтвердить почту вручную (например, если письмо с кодом не дошло)
+      db.prepare("UPDATE users SET confirmed = 1 WHERE id = ?").run(id);
+      db.prepare("DELETE FROM codes WHERE user_id = ? AND kind = 'confirm'").run(id);
+      logAction(by, `Подтвердил(а) почту вручную: ${u.nick}`);
+      break;
     case "delete":
       db.prepare("DELETE FROM users WHERE id = ?").run(id);
       logAction(by, `Удалил(а) пользователя: ${u.nick}`);

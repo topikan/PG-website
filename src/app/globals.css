@@ -8825,3 +8825,19 @@ html {
     padding: 18px 14px 20px;
   }
 }
+
+.auser__unconf {
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-left: 3px solid #c99a2e;
+  background: rgba(201, 154, 46, 0.1);
+  color: #e8d9b5;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.auser__unconf button {
+  margin-left: 4px;
+  color: #ffd27a;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
