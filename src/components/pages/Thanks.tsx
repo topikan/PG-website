@@ -5,6 +5,12 @@ import { isMedia, mediaSrc } from "@/lib/store";
 import { IconHeart, IconStar } from "../Icons";
 import Rich from "../Rich";
 
+// длинное письмо не влезает в узкую колонку — карточка становится шире
+const thankSize = (text?: string) => {
+  const n = (text || "").replace(/\s+/g, " ").trim().length;
+  return n > 420 ? " thank--wide" : n > 180 ? " thank--mid" : "";
+};
+
 // «Благодарности» — список ведёт автор в админке («Страницы» → «Благодарности»)
 export default function Thanks() {
   useSiteVersion();
@@ -27,7 +33,7 @@ export default function Thanks() {
       {t.helpers.length > 0 && (
         <div className="thanks__grid">
           {t.helpers.map((h, i) => (
-            <article key={i} className="thank">
+            <article key={i} className={"thank" + thankSize(h.text)}>
               {h.photo ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img className="thank__photo" src={isMedia(h.photo) ? mediaSrc(h.photo) : h.photo} alt="" />
