@@ -10,6 +10,7 @@ import Slider from "./Hero";
 import { IconClose, IconMenu } from "./Icons";
 import { PriceMonth } from "./Price";
 import ActionButtons, { daysLeft, daysText } from "./ActionButtons";
+import { isLifetime } from "@/data/payment";
 import SearchButton from "./Search";
 import InstallButton from "./InstallButton";
 import BackButton from "./BackButton";
@@ -135,8 +136,8 @@ export default function Header() {
                 <span>{account.name}</span>
                 {/* сколько осталось платной подписки (просьба автора) */}
                 {role === "subscriber" && (
-                  <small className={`top__left ${daysLeft(account.subUntil) <= 5 ? "is-soon" : ""}`}>
-                    Подписка: осталось {daysText(daysLeft(account.subUntil))}
+                  <small className={`top__left ${!isLifetime(account.subUntil) && daysLeft(account.subUntil) <= 5 ? "is-soon" : ""}`}>
+                    {isLifetime(account.subUntil) ? "Подписка навсегда" : `Подписка: осталось ${daysText(daysLeft(account.subUntil))}`}
                   </small>
                 )}
               </span>
@@ -217,8 +218,8 @@ export default function Header() {
                 <span className="top__who">
                   <span>{account.name}</span>
                   {role === "subscriber" && (
-                    <small className={`top__left ${daysLeft(account.subUntil) <= 5 ? "is-soon" : ""}`}>
-                      Подписка: осталось {daysText(daysLeft(account.subUntil))}
+                    <small className={`top__left ${!isLifetime(account.subUntil) && daysLeft(account.subUntil) <= 5 ? "is-soon" : ""}`}>
+                      {isLifetime(account.subUntil) ? "Подписка навсегда" : `Подписка: осталось ${daysText(daysLeft(account.subUntil))}`}
                     </small>
                   )}
                 </span>

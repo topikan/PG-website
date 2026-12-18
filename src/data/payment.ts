@@ -65,3 +65,7 @@ export const rub = (n: number) => `${n.toLocaleString("ru-RU")} ₽`;
 // сумма платежа в своей валюте: рубли (карта, ЮMoney) или доллары (Telegram, крипта)
 export const money = (n: number, cur?: "RUB" | "USD") => (cur === "USD" ? usd(n) : rub(n));
 export const isUsd = (m: PayMethod) => m === "tg" || m === "crypto";
+
+// «Подписка навсегда» (выдаёт администратор, например автору сайта): дата окончания — 1 января 2100
+export const LIFETIME = Date.UTC(2100, 0, 1);
+export const isLifetime = (until?: number | null) => !!until && until >= LIFETIME;

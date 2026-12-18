@@ -13,6 +13,7 @@ import {
   usd,
   type Method,
 } from "@/data/payment";
+import { isLifetime } from "@/data/payment";
 import { adminRequisites } from "@/lib/adminData";
 import { priceFor, prices, sitePages, usdText, useSiteVersion } from "@/lib/site";
 import Rich from "../Rich";
@@ -133,7 +134,14 @@ export function SubscribeFlow() {
         </div>
       ) : (
         <>
-          {sub && account.subUntil && (
+          {sub && isLifetime(account.subUntil) ? (
+            <div className="substatus">
+              <IconCheck size={20} />
+              <span>
+                У вас <b>подписка навсегда</b> — продлевать не нужно.
+              </span>
+            </div>
+          ) : sub && account.subUntil && (
             <div className="substatus">
               <IconCheck size={20} />
               <span>
@@ -145,7 +153,7 @@ export function SubscribeFlow() {
           {pending.map((p) => (
             <PendingCard key={p.id} p={p} />
           ))}
-          <Wizard renew={sub} hasPending={pending.length > 0} />
+          {!isLifetime(account.subUntil) && <Wizard renew={sub} hasPending={pending.length > 0} />}
         </>
       )}
 

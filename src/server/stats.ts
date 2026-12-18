@@ -1,4 +1,5 @@
 import "server-only";
+import { LIFETIME } from "@/data/payment";
 import { getDb } from "./db";
 
 /*
@@ -16,7 +17,8 @@ export function siteStats() {
   const has = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'users'").get();
   if (has) {
     const r = db.prepare("SELECT COUNT(*) AS n FROM users WHERE blocked = 0 AND confirmed = 1").get() as { n: number };
-    const s = db.prepare("SELECT COUNT(*) AS n FROM users WHERE blocked = 0 AND confirmed = 1 AND sub_until > ?").get(Date.now()) as { n: number };
+    // «навсегда» — подарок от автора, не платная подписка: в счётчик платных не идёт
+    const s = db.prepare("SELECT COUNT(*) AS n FROM users WHERE blocked = 0 AND confirmed = 1 AND sub_until > ? AND sub_until < ?").get(Date.now(), LIFETIME) as { n: number };
     v = { registered: r.n, subscribers: s.n };
   }
   cache = { t: Date.now(), v };

@@ -1,6 +1,7 @@
 "use client";
 
 import { keepPanelInView } from "@/lib/ui";
+import { isLifetime, LIFETIME } from "@/data/payment";
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -965,7 +966,9 @@ function Users({
                 <span
                   className={isSub ? "is-sub" : u.subUntil ? "is-ended" : ""}
                 >
-                  {isSub
+                  {isSub && isLifetime(u.subUntil)
+                    ? "Подписка навсегда"
+                    : isSub
                     ? `Платный подписчик до ${d(u.subUntil!)}`
                     : u.subUntil
                       ? `Подписка закончилась ${d(u.subUntil)}`
@@ -973,6 +976,7 @@ function Users({
                 </span>
                 <div className="auser__btns">
                   <button
+                    hidden={isLifetime(u.subUntil)}
                     onClick={() =>
                       onSub(
                         u,
@@ -983,6 +987,16 @@ function Users({
                   >
                     +1 месяц
                   </button>
+                  {!isLifetime(u.subUntil) && (
+                    <button
+                      onClick={() =>
+                        confirm(`Выдать "${u.name}" подписку навсегда? Всё творчество будет открыто без срока.`) &&
+                        onSub(u, LIFETIME, `Выдал(а) подписку навсегда: ${u.name}`)
+                      }
+                    >
+                      Навсегда
+                    </button>
+                  )}
                   {isSub && (
                     <button
                       onClick={() =>

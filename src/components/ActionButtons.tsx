@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { isLifetime } from "@/data/payment";
 import Donate from "./Donate";
 import Modal from "./Modal";
 import AccessModal from "./auth/AccessModal";
@@ -39,6 +40,7 @@ export default function ActionButtons() {
   }, []);
 
   const isSub = role === "subscriber";
+  const forever = isSub && isLifetime(account?.subUntil); // подписка навсегда — продлевать нечего
   const left = isSub ? daysLeft(account?.subUntil) : 0;
   const soon = isSub && left <= 5;
   const full = isSub ? "Продлить подписку" : "Платная подписка";
@@ -51,6 +53,7 @@ export default function ActionButtons() {
         <span className="acts__full">Разовый донат</span>
         <span className="acts__short">Донат</span>
       </button>
+      {!forever && (
       <button
         className={`acts__btn acts__btn--sub ${soon ? "is-blink" : ""}`}
         onClick={() => setSub(true)}
@@ -60,6 +63,7 @@ export default function ActionButtons() {
         <span className="acts__full">{full}</span>
         <span className="acts__short">{short}</span>
       </button>
+      )}
 
       {donate && (
         <Modal title="Разовый донат" onClose={() => setDonate(false)} className="modal--donate">

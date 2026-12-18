@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { LIFETIME } from "@/data/payment";
 import { logAction } from "@/server/content";
 import { getDb } from "@/server/db";
 import { fail, guardAdmin, json, readJson } from "@/server/http";
@@ -42,9 +43,16 @@ export async function POST(req: NextRequest) {
       break;
     case "sub": {
       const until = Number(d.until);
-      if (!Number.isFinite(until) || until < 0 || until > Date.now() + 20 * 365 * 86400000) return fail(400, "Неверная дата");
+      if (!Number.isFinite(until) || until < 0 || (until > Date.now() + 20 * 365 * 86400000 && until !== LIFETIME)) return fail(400, "Неверная дата");
       db.prepare("UPDATE users SET sub_until = ? WHERE id = ?").run(Math.round(until), id);
-      logAction(by, until > Date.now() ? `Продлил(а) подписку до ${new Date(until).toLocaleDateString("ru-RU")}: ${u.nick}` : `Отменил(а) подписку: ${u.nick}`);
+      logAction(
+        by,
+        until === LIFETIME
+          ? `Выдал(а) подписку навсегда: ${u.nick}`
+          : until > Date.now()
+            ? `Продлил(а) подписку до ${new Date(until).toLocaleDateString("ru-RU")}: ${u.nick}`
+            : `Отменил(а) подписку: ${u.nick}`,
+      );
       break;
     }
     case "confirm":

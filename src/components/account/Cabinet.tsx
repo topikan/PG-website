@@ -11,7 +11,7 @@ import { Cover } from "../WorkCard";
 import Modal from "../Modal";
 import Avatar from "./Avatar";
 import { methodName } from "../sub/Subscribe";
-import { money, months } from "@/data/payment";
+import { isLifetime, money, months } from "@/data/payment";
 import { PriceMonth } from "../Price";
 import { useAccount, type Account, type LoginVia } from "../RoleProvider";
 import { api } from "@/lib/api";
@@ -368,15 +368,17 @@ function SubBlock({ account, sub }: { account: Account; sub: boolean }) {
   return (
     <Section title="Подписка">
       {sub && account.subUntil ? (
-        <div className={`subcard ${left <= 3 ? "is-ending" : ""}`}>
+        <div className={`subcard ${left <= 3 && !isLifetime(account.subUntil) ? "is-ending" : ""}`}>
           <div>
             <div className="subcard__state">
-              Активна до {date(account.subUntil)}
+              {isLifetime(account.subUntil) ? "Подписка навсегда" : `Активна до ${date(account.subUntil)}`}
             </div>
             <p>
-              {left <= 3
-                ? `Осталось ${left} дн. Продлите, чтобы не потерять доступ.`
-                : `Осталось ${left} дн. За 3 дня до конца напомним.`}
+              {isLifetime(account.subUntil)
+                ? "Всё творчество открыто без ограничений по сроку."
+                : left <= 3
+                  ? `Осталось ${left} дн. Продлите, чтобы не потерять доступ.`
+                  : `Осталось ${left} дн. За 3 дня до конца напомним.`}
             </p>
           </div>
           <Link
@@ -1001,32 +1003,55 @@ function SettingsBlock() {
           </div>
         </Modal>
       )}
-      {del && (
-        <Modal title="Удалить аккаунт?" onClose={() => setDel(false)}>
-          <div className="auth auth--sent">
+      {del && <DeleteModal onClose={() => setDel(false)} />}
+    </Section>
+  );
+}
+
+// Удаление аккаунта — по паролю, на сервере (раньше кнопка только выходила из аккаунта)
+function DeleteModal({ onClose }: { onClose: () => void }) {
+  const { refresh } = useAccount();
+  const router = useRouter();
+  const [pass, setPass] = useState("");
+  const [err, setErr] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  return (
+        <Modal title="Удалить аккаунт?" onClose={onClose}>
+          <form
+            className="auth auth--sent"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!pass) return setErr("Введите пароль");
+              setBusy(true);
+              const r = await api("me/delete/", "POST", { password: pass });
+              setBusy(false);
+              if (!r.ok) return setErr(r.data.error || "Не получилось удалить аккаунт");
+              await refresh();
+              router.push("/");
+            }}
+          >
             <p>
-              Удалятся профиль, сохранённые места в книгах и настройки. Это
+              Удалятся профиль, почта, подписка, сохранённые места в книгах и настройки. Комментарии останутся без имени. Это
               нельзя отменить.
             </p>
-            <button
-              className="btn btn--red"
-              onClick={() => {
-                logout();
-                router.push("/");
-              }}
-            >
-              Удалить навсегда
+            <div className={`field ${err ? "has-error" : ""}`}>
+              <label htmlFor="del-pass">Пароль от аккаунта</label>
+              <div className="field__box">
+                <input id="del-pass" type="password" value={pass} onChange={(e) => (setPass(e.target.value), setErr(undefined))} autoComplete="current-password" maxLength={64} />
+              </div>
+              {err && (
+                <div className="field__err" role="alert">
+                  {err}
+                </div>
+              )}
+            </div>
+            <button className="btn btn--red" disabled={busy}>
+              {busy ? "Удаляем…" : "Удалить навсегда"}
             </button>
-            <button
-              className="btn btn--ghost"
-              onClick={() => setDel(false)}
-              data-autofocus
-            >
+            <button type="button" className="btn btn--ghost" onClick={onClose} data-autofocus>
               Отмена
             </button>
-          </div>
+          </form>
         </Modal>
-      )}
-    </Section>
   );
 }

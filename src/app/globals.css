@@ -2626,7 +2626,7 @@ body.has-player {
 /* ===== Личный кабинет ===== */
 .cab {
   display: grid;
-  grid-template-columns: 250px minmax(0, 1fr);
+  grid-template-columns: 272px minmax(0, 1fr);
   gap: 32px;
   align-items: start;
 }
@@ -2659,6 +2659,10 @@ body.has-player {
 .cab__status {
   font-size: 13px;
   color: var(--muted);
+  /* слова не рвём посередине ("Зарегистрированный" — целиком в строке) */
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
 }
 .cab__status.is-sub {
   color: var(--red-hi);
