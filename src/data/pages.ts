@@ -284,19 +284,11 @@ export const links0: Links = {
   channels: [
     { id: "c-yt", icon: "youtube", name: "YouTube", handle: "@pal_gorodensky", href: "https://youtube.com/@pal_gorodensky", text: "Аудиофильмы в открытом доступе" },
     { id: "c-vk", icon: "vk", name: "ВКонтакте", handle: "vk.com/pal_gorodensky", href: "https://vk.com/pal_gorodensky", text: "Аудиофильмы и новости" },
-    { id: "c-boosty", icon: "boosty", name: "Boosty", handle: "pal_gorodenskij", href: "https://boosty.to/pal_gorodenskij", text: "Ранний доступ и закулисье" },
+    { id: "c-boosty", icon: "boosty", name: "Boosty", handle: "pal_gorodenskij", href: "https://boosty.to/pal_gorodenskij", text: "Ранний доступ и закулисье", off: true },
     { id: "c-tg", icon: "telegram", name: "Telegram", handle: "@gorodenskij_bot", href: "https://t.me/gorodenskij_bot", text: "Закрытая группа для слушателей" },
   ],
+  // донаты через Telegram-бота и Boosty автор убрал (19.12.2026): только карта, ЮMoney и Tribute
   donate: [
-    { id: "d-tg", icon: "telegram", name: "Telegram", handle: "", href: "https://t.me/PG_donate_bot", text: "Донат через бота автора" },
-    {
-      id: "d-boosty",
-      icon: "boosty",
-      name: "Boosty",
-      handle: "",
-      href: "https://boosty.to/pal_gorodenskij/single-payment/donation/403086/target?share=target_link",
-      text: "Разовый донат на Boosty",
-    },
   ],
 };
 

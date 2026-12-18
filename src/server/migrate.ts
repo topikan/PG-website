@@ -148,6 +148,19 @@ const FIXES: Fix[] = [
       return changed ? out : undefined;
     },
   },
+  {
+    // автор отказался от донатов через Telegram-бота и Boosty: только карта, ЮMoney и Tribute
+    name: "2026-12-19-no-tg-boosty-donate",
+    note: "Убраны донаты через Telegram-бота и Boosty, ссылка на Boosty выключена",
+    run: (key, v) => {
+      if (key !== "links" || !isObj(v)) return;
+      const bad = (x: unknown) => isObj(x) && (x.icon === "boosty" || x.icon === "telegram" || /boosty\.to|t\.me\//i.test(String(x.href || "")));
+      const donate = Array.isArray(v.donate) ? v.donate.filter((x) => !bad(x)) : v.donate;
+      const offBoosty = (l: unknown) =>
+        Array.isArray(l) ? l.map((x) => (isObj(x) && (x.icon === "boosty" || /boosty\.to/i.test(String(x.href || ""))) ? { ...x, off: true } : x)) : l;
+      return { ...v, donate, channels: offBoosty(v.channels), personal: offBoosty(v.personal) };
+    },
+  },
 ];
 
 export function migrate(d: DatabaseSync) {
