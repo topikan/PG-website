@@ -5467,9 +5467,9 @@ button.video--locked span {
 /* ===== Автор в комментариях: фото в круге и «АВТОР» под ним ===== */
 .author-ava {
   flex: none;
-  display: grid;
-  justify-items: center;
-  gap: 3px;
+  position: relative;
+  display: block;
+  align-self: flex-start;
 }
 .author-ava img {
   display: block;
@@ -5479,10 +5479,15 @@ button.video--locked span {
     0 0 0 2px #fff,
     0 0 12px rgba(255, 255, 255, 0.25);
 }
+/* метка — ровный прямоугольник поверх низа аватарки, ничего не сдвигает вниз */
 .author-ava__label {
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  transform: translateX(-50%);
   white-space: nowrap;
-  padding: 1px 4px;
-  border-radius: 3px;
+  padding: 0 4px;
+  border-radius: 0;
   background: var(--red);
   color: #fff;
   font-family: var(--font-head);
@@ -5560,13 +5565,18 @@ button.video--locked span {
   text-transform: uppercase;
   overflow-wrap: anywhere;
 }
+/* картинка в записи — как в обычном посте Telegram / VK: небольшая, целиком, без обрезки */
 .post__img {
   display: block;
-  width: 100%;
-  max-height: 560px;
-  object-fit: cover;
+  width: auto;
+  height: auto;
+  max-width: min(100%, 520px);
+  max-height: 420px;
+  object-fit: contain;
   margin-bottom: 14px;
   border: 1px solid #222;
+  border-radius: 6px;
+  background: #0d0d0d;
 }
 .post__text p {
   margin: 0 0 12px;
@@ -9118,4 +9128,65 @@ html {
   margin: 4px 0 12px;
   color: var(--muted);
   font-size: 14px;
+}
+
+/* 🤝 благодарность платным подписчикам — всегда внизу страницы */
+.patronbox {
+  margin: 28px auto 8px;
+  max-width: 980px;
+  padding: 30px 32px 28px;
+  border: 1px solid #3a1a1a;
+  border-top: 3px solid var(--red);
+  background: linear-gradient(180deg, rgba(209, 26, 26, 0.08), rgba(14, 14, 14, 0.94) 60%);
+  text-align: center;
+}
+.patronbox__ico {
+  font-size: 44px;
+  line-height: 1;
+  margin-bottom: 8px;
+}
+.patronbox__title {
+  margin: 0 0 12px;
+  font-family: var(--font-head);
+  font-size: 26px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.patronbox__text {
+  max-width: 720px;
+  margin: 0 auto 18px;
+  color: #d8d4cf;
+  font-size: 16px;
+  line-height: 1.6;
+}
+.patronbox__list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.patronbox__list li {
+  padding: 6px 12px;
+  border: 1px solid #3a3a3a;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #f1ede8;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.patronbox__empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+@media (max-width: 480px) {
+  .patronbox {
+    padding: 24px 16px;
+  }
+  .patronbox__title {
+    font-size: 21px;
+  }
 }

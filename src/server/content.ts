@@ -130,6 +130,8 @@ function shape(key: Key, v: unknown): unknown {
       for (const x of v) {
         if (!isObj(x)) throw new BadData("Неверная запись");
         imagesOwn([x.image, ...(Array.isArray(x.images) ? x.images : [])]);
+        if (key === "shop" && x.buy !== undefined && x.buy !== "" && !(typeof x.buy === "string" && /^https:\/\/[^\s"'<>]{3,800}$/.test(x.buy.trim())))
+          throw new BadData("Ссылка \"Купить\" должна начинаться с https://");
       }
       return v;
     case "banners":

@@ -57,8 +57,13 @@ function clean(p: Product): Product | null {
     images: Array.isArray(p.images) ? p.images.filter(okImg).slice(0, 10) : [],
     work: typeof p.work === "string" && SLUG.test(p.work) ? p.work : undefined,
     off: !!p.off,
+    buy: typeof p.buy === "string" && BUY_OK.test(p.buy.trim()) ? p.buy.trim() : undefined,
+    buyLabel: typeof p.buyLabel === "string" && p.buyLabel.trim() ? p.buyLabel.trim().slice(0, 40) : undefined,
   };
 }
+
+// ссылка «Купить» — только https, без пробелов и кавычек
+export const BUY_OK = /^https:\/\/[^\s"'<>]{3,800}$/;
 
 export function loadProducts(): Product[] {
   if (typeof window === "undefined" || !isHydrated()) return defaultProducts();

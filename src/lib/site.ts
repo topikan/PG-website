@@ -148,6 +148,7 @@ export function siteThanks(): Thanks {
         1000,
       ) ?? [],
     patronsTitle: typeof v.patronsTitle === "string" ? str(v.patronsTitle, 120) : thanks0.patronsTitle,
+    patronsText: typeof v.patronsText === "string" ? str(v.patronsText, 8000) : "",
     patrons: arr(v.patrons, (x) => (typeof x === "string" && x.trim() ? x.trim().slice(0, 100) : null), 10000) ?? [],
   };
 }

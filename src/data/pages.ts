@@ -302,5 +302,6 @@ export const links0: Links = {
 
 // ---- Благодарности ----
 export type Helper = { name: string; role: string; text: string; photo?: string };
-export type Thanks = { lead: string; helpers: Helper[]; patronsTitle: string; patrons: string[] };
-export const thanks0: Thanks = { lead: "", helpers: [], patronsTitle: "Платные подписчики", patrons: [] };
+// patrons — старый ручной список, больше не показывается: ники платных подписчиков сайт берёт сам из базы
+export type Thanks = { lead: string; helpers: Helper[]; patronsTitle: string; patronsText: string; patrons: string[] };
+export const thanks0: Thanks = { lead: "", helpers: [], patronsTitle: "Платным подписчикам", patronsText: "", patrons: [] };

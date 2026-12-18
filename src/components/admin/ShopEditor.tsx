@@ -18,6 +18,7 @@ import {
   useShopVersion,
   type Product,
   type ShopContacts,
+  BUY_OK,
 } from "@/lib/shop";
 import { IconChevron, IconClose, IconUpload } from "../Icons";
 
@@ -303,6 +304,26 @@ function ProductForm({
           <span className="field__label">Тираж (в красной рамке, например &quot;Тираж №2&quot;)</span>
           <input value={p.edition || ""} onChange={(e) => setP({ ...p, edition: e.target.value || undefined })} maxLength={60} />
         </label>
+        <label className="field">
+          <span className="field__label">Кнопка на товаре</span>
+          <select className="aed__select" value={p.buy !== undefined ? "buy" : "order"} onChange={(e) => setP({ ...p, buy: e.target.value === "buy" ? p.buy || "https://" : undefined })}>
+            <option value="order">&quot;Заказать&quot; — способы связаться с представителем (контакты ниже)</option>
+            <option value="buy">&quot;Купить&quot; — ссылка на товар на другом сайте</option>
+          </select>
+        </label>
+        {p.buy !== undefined && (
+          <>
+            <label className="field">
+              <span className="field__label">Ссылка на товар (https://…)</span>
+              <input value={p.buy} onChange={(e) => setP({ ...p, buy: e.target.value })} maxLength={800} placeholder="https://www.ozon.ru/product/…" />
+              {p.buy && !BUY_OK.test(p.buy.trim()) && <span className="field__err">Ссылка должна начинаться с https://</span>}
+            </label>
+            <label className="field">
+              <span className="field__label">Надпись на кнопке</span>
+              <input value={p.buyLabel || ""} onChange={(e) => setP({ ...p, buyLabel: e.target.value || undefined })} maxLength={40} placeholder="Купить" />
+            </label>
+          </>
+        )}
         <label className="field">
           <span className="field__label">Книга на сайте (кнопка &quot;Слушать и читать&quot;)</span>
           <select className="aed__select" value={p.work || ""} onChange={(e) => setP({ ...p, work: e.target.value || undefined })}>

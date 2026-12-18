@@ -590,15 +590,12 @@ function ThanksEd() {
           </>
         )}
       />
-      <h3 className="cab__sub-h">Список имён</h3>
-      <F label="Заголовок списка" value={t.patronsTitle} onChange={(patronsTitle) => dr.set({ ...t, patronsTitle })} max={120} />
-      <F
-        label="Имена — каждое с новой строки (пусто — список не показывается)"
-        value={t.patrons.join("\n")}
-        onChange={(v) => dr.set({ ...t, patrons: v.split("\n") })}
-        rows={8}
-        max={200000}
-      />
+      <h3 className="cab__sub-h">🤝 Благодарность платным подписчикам</h3>
+      <p className="cab__hint">
+        Всегда стоит под всеми остальными благодарностями. Список ников сайт ведёт сам: оформил подписку — ник появился, не продлил — пропал, продлил — снова в списке. Подписка &quot;навсегда&quot; в список не попадает.
+      </p>
+      <F label="Заголовок" value={t.patronsTitle} onChange={(patronsTitle) => dr.set({ ...t, patronsTitle })} max={120} />
+      <F label="Ваш текст" value={t.patronsText} onChange={(patronsText) => dr.set({ ...t, patronsText })} rows={6} max={8000} hint={RICH_HINT} />
       <SaveBar
         dr={{
           ...dr,

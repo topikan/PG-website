@@ -6,7 +6,7 @@ import { siteThanks, useSiteVersion } from "@/lib/site";
 import { markThanksSeen } from "@/lib/updates";
 import { useAccount } from "../RoleProvider";
 import { isMedia, mediaSrc } from "@/lib/store";
-import { IconHeart, IconStar } from "../Icons";
+import { IconHeart } from "../Icons";
 import Rich from "../Rich";
 
 // длинное письмо не влезает в узкую колонку — карточка становится шире
@@ -139,6 +139,49 @@ function Helpers({ list }: { list: Helper[] }) {
   );
 }
 
+/* 🤝 Благодарность платным подписчикам — всегда внизу.
+   Текст пишет автор, ники сайт берёт сам: только действующие подписки, обновляется раз в минуту. */
+function Patrons({ title, text }: { title: string; text: string }) {
+  const [nicks, setNicks] = useState<string[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      fetch("/api/stats/patrons/", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => alive && d && Array.isArray(d.nicks) && setNicks(d.nicks.filter((x: unknown) => typeof x === "string")))
+        .catch(() => {});
+    load();
+    const t = setInterval(load, 60_000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, []);
+  if (!text && !nicks?.length) return null;
+  return (
+    <section className="patronbox">
+      <div className="patronbox__ico" aria-hidden>
+        🤝
+      </div>
+      <h2 className="patronbox__title">{title || "Платным подписчикам"}</h2>
+      {text && (
+        <div className="patronbox__text">
+          <Rich text={text} />
+        </div>
+      )}
+      {nicks && nicks.length > 0 ? (
+        <ul className="patronbox__list">
+          {nicks.map((n, i) => (
+            <li key={i}>{n}</li>
+          ))}
+        </ul>
+      ) : nicks ? (
+        <p className="patronbox__empty">Здесь появятся ники платных подписчиков.</p>
+      ) : null}
+    </section>
+  );
+}
+
 // «Благодарности» — список ведёт автор в админке («Страницы» → «Благодарности»)
 export default function Thanks() {
   useSiteVersion();
@@ -148,7 +191,7 @@ export default function Thanks() {
   useEffect(() => {
     if (ready) markThanksSeen();
   }, [ready, t.helpers.length]);
-  const empty = !t.lead && !t.helpers.length && !t.patrons.length;
+  const empty = !t.lead && !t.helpers.length && !t.patronsText;
   return (
     <div className="container page thanks">
       <section className="thanks__hero">
@@ -165,20 +208,7 @@ export default function Thanks() {
 
       {t.helpers.length > 0 && <Helpers list={t.helpers} />}
 
-      {t.patrons.length > 0 && (
-        <section className="block">
-          <div className="block__head">
-            <h2 className="block__title">
-              <IconStar size={22} /> {t.patronsTitle || "Платные подписчики"}
-            </h2>
-          </div>
-          <ul className="patrons">
-            {t.patrons.map((p, i) => (
-              <li key={i}>{p}</li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <Patrons title={t.patronsTitle} text={t.patronsText} />
     </div>
   );
 }

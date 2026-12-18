@@ -24,3 +24,25 @@ export function siteStats() {
   cache = { t: Date.now(), v };
   return v;
 }
+
+/*
+  Ники действующих платных подписчиков — для благодарности на странице «Благодарности».
+  Список ведётся сам: оформил подписку — появился, не продлил — пропал, продлил — снова в списке.
+  Только ники (без почты и прочего). «Навсегда» — подарок, не платная подписка: в список не идёт.
+*/
+let pcache: { t: number; v: string[] } | null = null;
+
+export function sitePatrons(): string[] {
+  if (pcache && Date.now() - pcache.t < 10_000) return pcache.v;
+  const db = getDb();
+  let v: string[] = [];
+  const has = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'users'").get();
+  if (has) {
+    const rows = db
+      .prepare("SELECT nick FROM users WHERE blocked = 0 AND confirmed = 1 AND sub_until > ? AND sub_until < ? ORDER BY created ASC LIMIT 5000")
+      .all(Date.now(), LIFETIME) as { nick: string }[];
+    v = rows.map((r) => r.nick);
+  }
+  pcache = { t: Date.now(), v };
+  return v;
+}

@@ -11,6 +11,8 @@ export type Product = {
   images: string[]; // /goods/<имя> (на сайте лежат -600 и -1400.webp), /covers/<имя> или загруженные в админке
   work?: string; // связанная книга на сайте
   off?: boolean; // скрыт с витрины
+  buy?: string; // ссылка на товар на стороннем сайте: тогда вместо «Заказать» — кнопка «Купить», ведёт туда
+  buyLabel?: string; // подпись кнопки (по умолчанию «Купить»)
 };
 
 export type Section = { id: string; title: string; text: string[] };
