@@ -6291,6 +6291,73 @@ button.video--locked span {
 .thanks__grid > .thank--mid {
   flex-basis: calc((100% - 16px) / 2);
 }
+/* письма слева, короткие справа — одной высоты */
+.thanks__split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+  margin: 22px 0 16px;
+}
+.thanks__letters {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.thanks__letters > .thank:last-child {
+  flex: 1;
+}
+.thanks__letters > .thank {
+  padding: 30px 36px;
+}
+.thanks__letters .thank__text {
+  text-align: left;
+}
+.thanks__side {
+  position: relative;
+  min-width: 0;
+}
+.thanks__cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: auto;
+  align-content: stretch;
+  gap: 16px;
+  height: 100%;
+}
+.thanks__cards > .thank,
+.thanks__measure > .thank {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.thanks__cards .thank__text,
+.thanks__measure .thank__text {
+  text-align: center;
+}
+.thanks__cards > .thank--span {
+  grid-column: 1 / -1;
+}
+/* невидимая копия для расчёта, сколько карточек влезает справа */
+.thanks__measure {
+  position: absolute;
+  inset: 0 0 auto 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  visibility: hidden;
+  pointer-events: none;
+}
+.thanks__split.is-stack {
+  grid-template-columns: 1fr;
+  align-items: start;
+  max-width: 780px;
+  margin-inline: auto;
+}
+.thanks__split.is-stack .thanks__side {
+  height: 0;
+  overflow: hidden;
+}
 /* длинное письмо — всегда отдельной строкой по центру (поля добивают строку до 100%) */
 .thanks__grid > .thank--wide {
   flex: 0 0 min(780px, 100%);
@@ -8942,4 +9009,7 @@ html {
   .ccode__form .auth__submit {
     flex: 1 1 100%;
   }
+}
+.thanks__split + .thanks__grid {
+  margin-top: 0;
 }

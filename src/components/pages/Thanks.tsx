@@ -1,5 +1,7 @@
 "use client";
 
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import type { Helper } from "@/data/pages";
 import { siteThanks, useSiteVersion } from "@/lib/site";
 import { isMedia, mediaSrc } from "@/lib/store";
 import { IconHeart, IconStar } from "../Icons";
@@ -10,6 +12,130 @@ const thankSize = (text?: string) => {
   const n = (text || "").replace(/\s+/g, " ").trim().length;
   return n > 420 ? " thank--wide" : n > 180 ? " thank--mid" : "";
 };
+
+function Card({ h, extra = "" }: { h: Helper; extra?: string }) {
+  return (
+    <article className={"thank" + thankSize(h.text) + extra}>
+      {h.photo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className="thank__photo" src={isMedia(h.photo) ? mediaSrc(h.photo) : h.photo} alt="" />
+      ) : (
+        <div className="thank__mark" aria-hidden>
+          {h.name.replace(/[^A-Za-zА-Яа-яЁё0-9]/g, "").slice(0, 1).toUpperCase() || "♥"}
+        </div>
+      )}
+      <h2 className="thank__name">{h.name}</h2>
+      {h.role && <div className="thank__role">{h.role}</div>}
+      {h.text && (
+        <div className="thank__text">
+          <Rich text={h.text} />
+        </div>
+      )}
+    </article>
+  );
+}
+
+const isLetter = (h: Helper) => thankSize(h.text) === " thank--wide";
+const GAP = 16;
+
+/* Длинные письма — колонкой слева, короткие карточки — справа в два столбца,
+   ровно на высоту писем. Что не влезло по высоте — сеткой ниже.
+   На планшете и телефоне — всё друг под другом. */
+function Helpers({ list }: { list: Helper[] }) {
+  const letters = list.filter(isLetter);
+  const cards = list.filter((h) => !isLetter(h));
+  const leftRef = useRef<HTMLDivElement>(null);
+  const measureRef = useRef<HTMLDivElement>(null);
+  const [side, setSide] = useState(-1); // сколько коротких справа; -1 — ещё не посчитано / узкий экран
+
+  const extraRef = useRef(0); // на сколько колонка писем сейчас растянута сверх своей высоты
+
+  const calc = useCallback(() => {
+    const left = leftRef.current;
+    const m = measureRef.current;
+    if (!left || !m || window.innerWidth <= 1024) {
+      extraRef.current = 0;
+      return setSide(-1);
+    }
+    const H = left.offsetHeight - extraRef.current; // естественная высота писем
+    const els = Array.from(m.children) as HTMLElement[];
+    // берём столько рядов, чтобы высота справа была ближе всего к высоте писем
+    let used = 0;
+    let best = Math.min(2, els.length);
+    let bestDiff = Infinity;
+    for (let i = 0; i < els.length; i += 2) {
+      used += (i ? GAP : 0) + Math.max(els[i].offsetHeight, els[i + 1]?.offsetHeight || 0);
+      const diff = Math.abs(used - H);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        best = Math.min(i + 2, els.length);
+      }
+      if (used > H) break;
+    }
+    let total = 0;
+    for (let i = 0; i < best; i += 2) total += (i ? GAP : 0) + Math.max(els[i].offsetHeight, els[i + 1]?.offsetHeight || 0);
+    extraRef.current = Math.max(0, total - H);
+    setSide(best);
+  }, []);
+
+  useLayoutEffect(() => {
+    calc();
+    const ro = new ResizeObserver(calc);
+    if (leftRef.current) ro.observe(leftRef.current);
+    window.addEventListener("resize", calc);
+    document.fonts?.ready.then(calc);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", calc);
+    };
+  }, [calc, list]);
+
+  if (!letters.length || !cards.length) {
+    return (
+      <div className="thanks__grid">
+        {list.map((h, i) => (
+          <Card key={i} h={h} />
+        ))}
+      </div>
+    );
+  }
+
+  const split = side > 0;
+  const right = split ? cards.slice(0, side) : [];
+  const rest = split ? cards.slice(side) : cards;
+  return (
+    <>
+      <div className={"thanks__split" + (split ? "" : " is-stack")}>
+        <div className="thanks__letters" ref={leftRef}>
+          {letters.map((h, i) => (
+            <Card key={i} h={h} />
+          ))}
+        </div>
+        <div className="thanks__side">
+          {split && (
+            <div className="thanks__cards">
+              {right.map((h, i) => (
+                <Card key={i} h={h} extra={right.length % 2 && i === right.length - 1 ? " thank--span" : ""} />
+              ))}
+            </div>
+          )}
+          <div className="thanks__measure" ref={measureRef} aria-hidden>
+            {cards.map((h, i) => (
+              <Card key={i} h={h} />
+            ))}
+          </div>
+        </div>
+      </div>
+      {rest.length > 0 && (
+        <div className="thanks__grid">
+          {rest.map((h, i) => (
+            <Card key={i} h={h} />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
 
 // «Благодарности» — список ведёт автор в админке («Страницы» → «Благодарности»)
 export default function Thanks() {
@@ -30,29 +156,7 @@ export default function Thanks() {
 
       {empty && <p className="thanks__empty">Скоро здесь появятся имена людей, которые помогают автору.</p>}
 
-      {t.helpers.length > 0 && (
-        <div className="thanks__grid">
-          {t.helpers.map((h, i) => (
-            <article key={i} className={"thank" + thankSize(h.text)}>
-              {h.photo ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img className="thank__photo" src={isMedia(h.photo) ? mediaSrc(h.photo) : h.photo} alt="" />
-              ) : (
-                <div className="thank__mark" aria-hidden>
-                  {h.name.replace(/[^A-Za-zА-Яа-яЁё0-9]/g, "").slice(0, 1).toUpperCase() || "♥"}
-                </div>
-              )}
-              <h2 className="thank__name">{h.name}</h2>
-              {h.role && <div className="thank__role">{h.role}</div>}
-              {h.text && (
-                <div className="thank__text">
-                  <Rich text={h.text} />
-                </div>
-              )}
-            </article>
-          ))}
-        </div>
-      )}
+      {t.helpers.length > 0 && <Helpers list={t.helpers} />}
 
       {t.patrons.length > 0 && (
         <section className="block">
