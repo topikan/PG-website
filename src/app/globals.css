@@ -6280,7 +6280,7 @@ button.video--locked span {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 16px;
   margin: 22px 0 8px;
 }
@@ -6291,8 +6291,10 @@ button.video--locked span {
 .thanks__grid > .thank--mid {
   flex-basis: calc((100% - 16px) / 2);
 }
+/* длинное письмо — всегда отдельной строкой по центру (поля добивают строку до 100%) */
 .thanks__grid > .thank--wide {
-  flex-basis: min(780px, 100%);
+  flex: 0 0 min(780px, 100%);
+  margin-inline: max(0px, calc((100% - 780px) / 2));
   padding: 28px 36px;
 }
 .thank--wide .thank__text,
