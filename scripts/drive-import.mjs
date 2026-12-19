@@ -1,0 +1,417 @@
+#!/usr/bin/env node
+/*
+  Перенос аудио и видео (и, по желанию, текстов) с Google Диска на сайт.
+
+  1) План — ничего не меняет, только сверяет файлы Диска с главами на сайте:
+       node scripts/drive-import.mjs
+     Спросит ссылку на папку. Результат: /root/drive-plan.txt (для проверки) и /root/drive-plan.json.
+  2) Перенос по плану (после проверки):
+       node scripts/drive-import.mjs apply            — аудио, видео, саундтрек
+       node scripts/drive-import.mjs apply --texts    — плюс тексты из .docx (только в главы, где текста ещё нет)
+     Файлы качаются по одному во временную папку, уходят в хранилище и сразу прописываются в главу.
+     Если прервётся — запустите ту же команду ещё раз: уже перенесённое пропускается.
+
+  Ничего не удаляет ни на Диске, ни на сайте. Тексты, обложки и прочее, что заполнено в админке, не трогает.
+  Длительность ставится только там, где она пустая (то, что вписал Павел, остаётся; расхождения — в отчёте).
+*/
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import readline from "node:readline/promises";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { execSync } from "node:child_process";
+import { DatabaseSync } from "node:sqlite";
+
+const MODE = process.argv[2] === "apply" ? "apply" : "plan";
+const TEXTS = process.argv.includes("--texts");
+const DATA = process.env.PG_DATA_DIR || "/var/lib/pg-site";
+const PLAN_JSON = process.env.PLAN_DIR ? process.env.PLAN_DIR + "/drive-plan.json" : "/root/drive-plan.json";
+const PLAN_TXT = process.env.PLAN_DIR ? process.env.PLAN_DIR + "/drive-plan.txt" : "/root/drive-plan.txt";
+const TMP = "/var/tmp/pg-import";
+
+const AUDIO = ["mp3", "m4a", "aac", "ogg", "opus", "wav", "flac"];
+const VIDEO = ["mp4", "webm", "mov", "m4v"];
+const TYPES = { mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", ogg: "audio/ogg", opus: "audio/ogg", wav: "audio/wav", flac: "audio/flac", mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", m4v: "video/mp4" };
+const KEY_RE = /^(audio|video)\/[a-f0-9]{32}\.(mp3|m4a|aac|ogg|opus|wav|flac|mp4|webm|mov|m4v)$/;
+
+// ---------- база ----------
+const db = new DatabaseSync(path.join(DATA, "pg.db"));
+db.exec("PRAGMA busy_timeout = 10000");
+const readCatalog = () => {
+  const r = db.prepare("SELECT json FROM content WHERE key = 'catalog'").get();
+  return r ? JSON.parse(r.json) : null;
+};
+
+// ---------- сравнение названий ----------
+const norm = (s) =>
+  String(s || "")
+    .toLowerCase()
+    .replace(/ё/g, "е")
+    .replace(/\.(mp3|m4a|aac|ogg|opus|wav|flac|mp4|webm|mov|m4v|docx|doc|txt)$/i, "")
+    .replace(/#\S+/g, " ")
+    .replace(/[«»"“”„'`’.,!?…:;()\[\]{}\-–—_/\\|]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+const ROMAN = { i: 1, v: 5, x: 10, l: 50, c: 100 };
+const roman = (s) => {
+  let n = 0;
+  const a = s.toLowerCase().split("").map((c) => ROMAN[c]);
+  if (a.some((x) => !x)) return null;
+  for (let i = 0; i < a.length; i++) n += a[i] < (a[i + 1] || 0) ? -a[i] : a[i];
+  return n;
+};
+const numOf = (s) => (/^\d+$/.test(s) ? Number(s) : roman(s));
+// «Глава 12. Название», «Эпизод IV. Название», «Запись 9. …», «1. Название», «01 - Название (Автор)», «Глва 12» (опечатка)
+function parseName(name) {
+  const base = name.replace(/\.[a-z0-9]{2,4}$/i, "").trim();
+  const author = base.match(/\(([^()]+)\)\s*$/)?.[1]?.trim() || "";
+  const noAuthor = base.replace(/\s*\([^()]*\)\s*$/, "").trim();
+  let m = noAuthor.match(/^(гл\S*|эпизод|запись|рассказ|серия|часть|выпуск)\s+([0-9]+|[ivxlc]+)\b[.\s:-]*(.*)$/i);
+  if (m) return { kind: m[1].toLowerCase().startsWith("гл") ? "глава" : m[1].toLowerCase(), n: numOf(m[2]), title: m[3].trim(), author, base };
+  m = noAuthor.match(/^(\d{1,3})\s*[.\-–—)]\s*(.*)$/);
+  if (m) return { kind: "", n: Number(m[1]), title: m[2].trim(), author, base };
+  return { kind: "", n: null, title: noAuthor, author, base };
+}
+const labelNum = (label) => {
+  const m = String(label || "").match(/([0-9]+|\b[IVXLC]+\b)\s*$/i);
+  return m ? numOf(m[1]) : null;
+};
+const words = (s) => new Set(norm(s).split(" ").filter((w) => w.length > 1));
+const jaccard = (a, b) => {
+  const A = words(a), B = words(b);
+  if (!A.size || !B.size) return 0;
+  let i = 0;
+  for (const w of A) if (B.has(w)) i++;
+  return i / (A.size + B.size - i);
+};
+function titleScore(a, b) {
+  const x = norm(a), y = norm(b);
+  if (!x || !y) return 0;
+  if (x === y) return 3;
+  if ((x.length >= 4 && y.includes(x)) || (y.length >= 4 && x.includes(y))) return 2;
+  const j = jaccard(a, b);
+  return j >= 0.6 ? 1.5 : j >= 0.34 ? 0.8 : 0;
+}
+function chapterScore(f, c) {
+  const label = String(c.label || ""), title = String(c.title || "");
+  let s = 0;
+  const ln = labelNum(label);
+  if (f.n != null && ln != null && f.n === ln) {
+    s += 2;
+    if (f.kind && norm(label).startsWith(f.kind.slice(0, 4))) s += 0.5;
+  } else if (f.n != null && ln != null && f.n !== ln && f.kind) s -= 2; // явно другой номер
+  s += titleScore(f.title || f.base, title);
+  // «Пролог», «Эпилог», «Вместо пролога» — по подписи главы
+  if (!f.n && titleScore(f.base, label) >= 2) s += 3;
+  // «Спи спокойно (посвящаю …)» — название до скобки
+  if (s < 2 && f.author && titleScore(f.title, title) >= 2) s += 2;
+  return s;
+}
+function workScore(folder, w) {
+  const a = norm(folder);
+  const b = norm(`${w.title} ${w.part || ""}`);
+  if (a === b) return 3;
+  let s = jaccard(folder, `${w.title} ${w.part || ""}`) * 2;
+  // «Последние Времена (часть первая)» ~ «Последние времена» + «Часть первая»; «том первый» ~ «Том первый»
+  if (norm(w.title) && a.startsWith(norm(w.title))) s += 0.8;
+  return s;
+}
+
+// ---------- Google Диск ----------
+const decode = (s) =>
+  s.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)));
+async function list(id) {
+  const r = await fetch(`https://drive.google.com/embeddedfolderview?id=${id}`, { headers: { "User-Agent": "Mozilla/5.0", "Accept-Language": "ru" } });
+  if (!r.ok) throw new Error(`Google ответил ${r.status} — папка закрыта по ссылке или ссылка неверная`);
+  const html = await r.text();
+  const out = [];
+  const re = /<div class="flip-entry" id="entry-([A-Za-z0-9_-]+)"[\s\S]*?<a href="([^"]+)"[\s\S]*?<div class="flip-entry-title">([\s\S]*?)<\/div>/g;
+  let m;
+  while ((m = re.exec(html))) out.push({ id: m[1], folder: /\/folders\//.test(m[2]), name: decode(m[3].trim()) });
+  return out;
+}
+async function walk(id, parents, acc) {
+  for (const it of await list(id)) {
+    if (it.folder) await walk(it.id, [...parents, it.name], acc);
+    else acc.push({ ...it, parents });
+  }
+  return acc;
+}
+
+// для проверки без Google: список из /root/drive-list.txt (отступ — 2 пробела на уровень)
+function fromListFile(file) {
+  const out = [];
+  const stack = [];
+  for (const line of fs.readFileSync(file, "utf8").split("\n")) {
+    const m = line.match(/^( *)(\[папка\] )?(.+?)(?:\s+\{([A-Za-z0-9_-]+)\})?\s*$/);
+    if (!m || !m[3] || line.startsWith("Итого")) continue;
+    const depth = m[1].length / 2;
+    stack.length = depth;
+    if (m[2]) stack[depth] = m[3];
+    else if (m[4]) out.push({ id: m[4], name: m[3], parents: stack.slice(0, depth) });
+  }
+  return out;
+}
+
+// ---------- план ----------
+async function plan() {
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  const link = (process.argv[3] || (await rl.question("Ссылка на папку Google Диска: "))).trim();
+  rl.close();
+  const root = link.match(/folders\/([A-Za-z0-9_-]{10,})/)?.[1] || (/^[A-Za-z0-9_-]{10,}$/.test(link) ? link : null);
+  if (!root) throw new Error("Не понял ссылку. Нужна ссылка вида https://drive.google.com/drive/folders/…");
+  const catalog = readCatalog();
+  if (!Array.isArray(catalog)) throw new Error("В базе нет каталога произведений");
+  console.log("Читаю папку Диска…");
+  const files = process.env.DRIVE_LIST_FILE ? fromListFile(process.env.DRIVE_LIST_FILE) : await walk(root, [], []);
+  const items = [];
+  const lines = [];
+  const say = (s) => (lines.push(s), console.log(s));
+  const top = [...new Set(files.map((f) => f.parents[0]).filter(Boolean))];
+  const loose = files.filter((f) => !f.parents.length);
+  for (const f of loose) say(`? Файл вне папок книг — пропущен: ${f.name}`);
+
+  for (const folder of top) {
+    const ranked = catalog.map((w) => [workScore(folder, w), w]).sort((a, b) => b[0] - a[0]);
+    const [best, w] = ranked[0] || [0, null];
+    say("");
+    if (!w || best < 0.9 || (ranked[1] && ranked[1][0] === best)) {
+      say(`[${folder}] — НЕ НАШЁЛ КНИГУ НА САЙТЕ, папка пропущена`);
+      continue;
+    }
+    say(`[${folder}] → книга на сайте: ${w.title}${w.part ? `. ${w.part}` : ""}  (${w.slug})`);
+    const inFolder = files.filter((f) => f.parents[0] === folder);
+    const used = new Map(); // глава+формат → файл
+    for (const f of inFolder) {
+      const ext = (f.name.split(".").pop() || "").toLowerCase();
+      const format = AUDIO.includes(ext) ? "audio" : VIDEO.includes(ext) ? "video" : ext === "docx" ? "text" : null;
+      const sub = norm(f.parents.slice(1).join(" "));
+      if (!format) {
+        say(`   · ${f.name} — не аудио/видео/текст, пропуск${/jpe?g|png|webp/.test(ext) ? " (картинка)" : ""}`);
+        continue;
+      }
+      const p = parseName(f.name);
+      // официальный саундтрек
+      if (/саундтрек|soundtrack|ost/.test(sub) && format === "audio") {
+        const st = w.soundtrack || [];
+        let idx = p.n != null && st[p.n - 1] ? p.n - 1 : -1;
+        if (idx < 0 || titleScore(p.title, st[idx].title) < 1.5) idx = st.findIndex((t) => titleScore(p.title, t.title) >= 1.5);
+        if (idx < 0) {
+          say(`   ? ${f.name} — нет такого трека в саундтреке на сайте`);
+          continue;
+        }
+        items.push({ id: f.id, name: f.name, work: w.slug, ost: idx, format: "audio", ext });
+        say(`   ✓ ${f.name} → саундтрек №${idx + 1} «${st[idx].title}»`);
+        continue;
+      }
+      const chs = w.chapters || [];
+      const sc = chs.map((c) => [chapterScore(p, c), c]).sort((a, b) => b[0] - a[0]);
+      const [s1, c] = sc[0] || [0, null];
+      const s2 = sc[1]?.[0] ?? -9;
+      if (!c || s1 < 2) {
+        say(`   ? ${f.name} — НЕ НАШЁЛ ГЛАВУ`);
+        continue;
+      }
+      const name = `${c.label ? `${c.label}${c.title ? ". " : ""}` : ""}${c.title || ""}`;
+      if (s1 - s2 < 0.5) {
+        say(`   ? ${f.name} — СПОРНО: «${name}» или «${sc[1][1].label || ""} ${sc[1][1].title || ""}», пропущен`);
+        continue;
+      }
+      if (format === "text" && !(c.formats || []).includes("text")) {
+        say(`   · ${f.name} → «${name}»: у главы на сайте нет текстовой версии, пропуск`);
+        continue;
+      }
+      if (format !== "text" && !(c.formats || []).includes(format)) {
+        say(`   ! ${f.name} → «${name}»: у главы на сайте нет версии "${format === "audio" ? "аудио" : "видео"}" — включите её в админке, пока пропуск`);
+        continue;
+      }
+      const k = `${c.slug}/${format}`;
+      if (used.has(k)) {
+        say(`   ? ${f.name} — ДВА ФАЙЛА на одну главу «${name}» (второй: ${used.get(k)}), пропущен`);
+        continue;
+      }
+      used.set(k, f.name);
+      const already = format === "text" ? typeof c.text === "string" && c.text.trim() : KEY_RE.test(c.files?.[format] || "");
+      items.push({ id: f.id, name: f.name, work: w.slug, chapter: c.slug, format, ext });
+      const what = format === "audio" ? "аудио" : format === "video" ? "видео" : "текст";
+      say(`   ✓ ${f.name} → «${name}» [${what}]${already ? (format === "text" ? " — текст на сайте уже есть, НЕ тронем" : " — уже загружено, пропустим") : ""}`);
+    }
+    // главы, которым ничего не нашлось
+    const miss = (w.chapters || []).filter((c) => (c.formats || []).some((f) => f !== "text") && !(c.formats || []).filter((f) => f !== "text").some((f) => used.has(`${c.slug}/${f}`) || KEY_RE.test(c.files?.[f] || "")));
+    for (const c of miss) say(`   − на сайте без файла: «${c.label ? `${c.label}${c.title ? ". " : ""}` : ""}${c.title || ""}»`);
+  }
+  const books = new Set(catalog.map((w) => w.slug));
+  const covered = new Set(items.map((i) => i.work));
+  const noFolder = catalog.filter((w) => !covered.has(w.slug) && (w.chapters || []).length);
+  if (noFolder.length) {
+    say("");
+    say(`Книги на сайте без папки на Диске: ${noFolder.map((w) => w.title + (w.part ? ` (${w.part})` : "")).join("; ")}`);
+  }
+  const media = items.filter((i) => i.format !== "text").length;
+  const texts = items.filter((i) => i.format === "text").length;
+  say("");
+  say(`Итого к переносу: ${media} аудио/видео${texts ? `, ${texts} текстов (только с --texts и только в пустые главы)` : ""}. Книг на сайте: ${books.size}.`);
+  fs.writeFileSync(PLAN_JSON, JSON.stringify({ created: Date.now(), items }, null, 1), { mode: 0o600 });
+  fs.writeFileSync(PLAN_TXT, lines.join("\n") + "\n", { mode: 0o600 });
+  console.log(`\nПлан: ${PLAN_TXT}. Ничего не изменено.`);
+}
+
+// ---------- перенос ----------
+function s3env() {
+  const env = {};
+  for (const l of fs.readFileSync(process.env.S3_ENV_FILE || "/etc/pg-site/s3.env", "utf8").split("\n")) {
+    const m = l.match(/^\s*([A-Z0-9_]+)=(.*)$/);
+    if (m) env[m[1]] = m[2].trim();
+  }
+  for (const k of ["S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY", "S3_SECRET_KEY"]) if (!env[k]) throw new Error(`В /etc/pg-site/s3.env нет ${k}`);
+  return env;
+}
+const fmt = (sec) => {
+  const s = Math.round(sec), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+};
+async function download(id, file) {
+  if (process.env.DRIVE_FAKE_FILE) return fs.copyFileSync(process.env.DRIVE_FAKE_FILE, file), fs.statSync(file).size; // только для проверки без Google
+  const r = await fetch(`https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`, { headers: { "User-Agent": "Mozilla/5.0" }, redirect: "follow" });
+  const type = r.headers.get("content-type") || "";
+  if (!r.ok || type.includes("text/html")) throw new Error(`Google не отдал файл (${r.status}${type.includes("html") ? ", страница вместо файла — превышен лимит скачиваний или закрыт доступ" : ""})`);
+  await pipeline(Readable.fromWeb(r.body), fs.createWriteStream(file));
+  return fs.statSync(file).size;
+}
+
+async function apply() {
+  if (!fs.existsSync(PLAN_JSON)) throw new Error("Сначала составьте план: node scripts/drive-import.mjs");
+  const { items } = JSON.parse(fs.readFileSync(PLAN_JSON, "utf8"));
+  const todo = items.filter((i) => i.format !== "text" || TEXTS);
+  const env = s3env();
+  const { S3Client } = await import("@aws-sdk/client-s3");
+  const { Upload } = await import("@aws-sdk/lib-storage");
+  const { parseFile } = await import("music-metadata");
+  const mammoth = TEXTS ? (await import("mammoth")).default : null;
+  const s3 = new S3Client({
+    endpoint: env.S3_ENDPOINT,
+    region: env.S3_REGION || "ru-1",
+    forcePathStyle: true,
+    credentials: { accessKeyId: env.S3_ACCESS_KEY, secretAccessKey: env.S3_SECRET_KEY },
+    requestChecksumCalculation: "WHEN_REQUIRED",
+    responseChecksumValidation: "WHEN_REQUIRED",
+  });
+  fs.mkdirSync(TMP, { recursive: true, mode: 0o700 });
+  // каталог до переноса — на случай, если что-то нужно будет вернуть
+  const start = Date.now();
+  const before = db.prepare("SELECT json FROM content WHERE key = 'catalog'").get();
+  db.exec("CREATE TABLE IF NOT EXISTS content_prev (id INTEGER PRIMARY KEY, t INTEGER NOT NULL, key TEXT NOT NULL, json TEXT NOT NULL, reason TEXT NOT NULL)");
+  if (before) db.prepare("INSERT INTO content_prev (t, key, json, reason) VALUES (?, 'catalog', ?, 'drive-import')").run(start, before.json);
+
+  // правка одной главы в свежем каталоге (Павел может параллельно что-то менять в админке)
+  const patch = (it, fn) => {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const cat = readCatalog();
+      const w = cat.find((x) => x.slug === it.work);
+      if (!w) throw new Error("книга пропала из каталога");
+      const res = fn(w);
+      const json = JSON.stringify(cat);
+      db.prepare("UPDATE content SET json = ?, updated = ?, by = 'перенос с Диска' WHERE key = 'catalog'").run(json, Date.now());
+      db.exec("COMMIT");
+      return res;
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  };
+  const report = [];
+  let done = 0, skipped = 0, failed = 0, bytes = 0;
+  for (let n = 0; n < todo.length; n++) {
+    const it = todo[n];
+    const tag = `[${n + 1}/${todo.length}] ${it.name}`;
+    const cat = readCatalog();
+    const w = cat.find((x) => x.slug === it.work);
+    const c = it.chapter ? w?.chapters?.find((x) => x.slug === it.chapter) : null;
+    const already =
+      it.ost != null ? KEY_RE.test(w?.soundtrack?.[it.ost]?.file || "") : it.format === "text" ? !!(c?.text && String(c.text).trim()) : KEY_RE.test(c?.files?.[it.format] || "");
+    if (!w || (it.chapter && !c) || already) {
+      skipped++;
+      console.log(`${tag} — пропуск (${already ? "уже на сайте" : "главы больше нет"})`);
+      continue;
+    }
+    const tmp = path.join(TMP, `${it.id}.${it.ext}`);
+    try {
+      process.stdout.write(`${tag} — качаю с Диска… `);
+      const size = await download(it.id, tmp);
+      if (it.format === "text") {
+        const { value } = await mammoth.extractRawText({ path: tmp });
+        const text = value
+          .replace(/[«»“”„]/g, '"') // прямые кавычки, как везде на сайте
+          .replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").replace(/([^\n])\n(?!\n)/g, "$1\n\n").trim();
+        if (!text) throw new Error("пустой документ");
+        patch(it, (w2) => {
+          const c2 = w2.chapters.find((x) => x.slug === it.chapter);
+          if (c2.text && String(c2.text).trim()) return;
+          c2.text = text.slice(0, 200000);
+        });
+        console.log(`текст ${Math.round(text.length / 1000)} тыс. знаков ✓`);
+        done++;
+        continue;
+      }
+      let dur = null;
+      try {
+        dur = (await parseFile(tmp, { duration: true, skipCovers: true })).format.duration || null;
+      } catch {}
+      process.stdout.write(`${(size / 1024 / 1024).toFixed(1)} МБ, в хранилище… `);
+      const key = `${it.format}/${crypto.randomBytes(16).toString("hex")}.${it.ext}`;
+      await new Upload({
+        client: s3,
+        params: { Bucket: env.S3_BUCKET, Key: key, Body: fs.createReadStream(tmp), ContentType: TYPES[it.ext] || "application/octet-stream", CacheControl: "private, max-age=86400" },
+        partSize: 16 * 1024 * 1024,
+        queueSize: 3,
+      }).done();
+      const note = patch(it, (w2) => {
+        if (it.ost != null) {
+          w2.soundtrack[it.ost].file = key;
+          return "";
+        }
+        const c2 = w2.chapters.find((x) => x.slug === it.chapter);
+        c2.files = { ...(c2.files || {}), [it.format]: key };
+        if (dur && (it.format === "audio" || !(c2.formats || []).includes("audio"))) {
+          if (!c2.duration) c2.duration = fmt(dur);
+          else if (c2.duration !== fmt(dur)) return ` (длительность в админке ${c2.duration}, у файла ${fmt(dur)} — оставил как было)`;
+        }
+        return "";
+      });
+      if (note) report.push(`${it.name}:${note}`);
+      bytes += size;
+      done++;
+      console.log(`✓${dur ? ` ${fmt(dur)}` : ""}`);
+    } catch (e) {
+      failed++;
+      console.log(`ОШИБКА: ${e.message}`);
+      report.push(`${it.name}: не перенесён — ${e.message}`);
+    } finally {
+      fs.rmSync(tmp, { force: true });
+    }
+  }
+  db.prepare("INSERT INTO admin_log (t, who, text) VALUES (?, ?, ?)").run(
+    Date.now(),
+    "Перенос с Google Диска",
+    `Перенесено файлов: ${done}${skipped ? `, пропущено (уже были): ${skipped}` : ""}${failed ? `, ошибок: ${failed}` : ""}`,
+  );
+  db.prepare("INSERT INTO content_log (t, who, key, size) VALUES (?, ?, 'catalog', ?)").run(Date.now(), "перенос с Диска", 0);
+  try {
+    execSync(`chown -R pgsite:pgsite ${DATA}`);
+  } catch {}
+  console.log(`\nГотово: перенесено ${done}, пропущено ${skipped}, ошибок ${failed}. Объём: ${(bytes / 1024 / 1024 / 1024).toFixed(2)} ГБ.`);
+  if (report.length) {
+    console.log("\nЗаметки:");
+    for (const r of report) console.log(" - " + r);
+  }
+  if (failed) console.log("\nЕсли были ошибки — запустите ту же команду ещё раз: перенесённое пропустится, остальное попробует снова.");
+}
+
+try {
+  await (MODE === "apply" ? apply() : plan());
+} catch (e) {
+  console.error("\nОшибка:", e.message);
+  process.exit(1);
+}

@@ -6,7 +6,7 @@ import { asset, coverSrc } from "@/lib/asset";
 import { audioLimit, levelOf, type Level } from "@/lib/access";
 import { chName } from "@/data/works";
 import { useRole } from "../RoleProvider";
-import { hasMedia, mediaUrl } from "@/lib/media";
+import { hasMedia, MEDIA_KEY, mediaUrl } from "@/lib/media";
 
 /*
   Общий аудиоплеер сайта. Живёт в общем каркасе страницы, поэтому звук
@@ -184,7 +184,9 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
       setPreviewEnded(false);
       const w = getWork(t.workSlug);
       const c = w && getChapter(w, t.chapterSlug);
-      const has = !!c && hasMedia(c, "audio");
+      const ost = /^ost-(\d+)$/.exec(t.chapterSlug);
+      const tr = ost ? w?.soundtrack?.[Number(ost[1]) - 1] : undefined;
+      const has = ost ? !!tr && (!!tr.has || MEDIA_KEY.test(tr.file || "")) : !!c && hasMedia(c, "audio");
       setMissing(!has);
       if (!has) {
         req.current++;

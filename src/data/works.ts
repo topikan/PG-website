@@ -55,7 +55,7 @@ export interface Work {
   mixed?: boolean; // аудио и видео в одном списке, одна кнопка «Аудио | Видео»
   newestFirst?: boolean; // новые главы/рассказы добавляются вверх списка (у «Послесловия»)
   listNote?: string; // пояснение над списком глав (под «слушать в наушниках»)
-  soundtrack?: { title: string; author: string }[]; // официальный саундтрек (открыт всем)
+  soundtrack?: { title: string; author: string; file?: string; has?: boolean }[]; // официальный саундтрек (открыт всем); file — в хранилище, has — для посетителей
   soundtrackIntro?: string;
 }
 

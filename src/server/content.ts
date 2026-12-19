@@ -225,6 +225,33 @@ function keepTexts(next: unknown[]): unknown[] {
   }));
 }
 
+// Загруженные файлы глав не затираются устаревшей записью: если админка прислала вместо файла старое имя
+// (страница была открыта до переноса с Диска) — оставляем файл из базы. Убрать файл можно — тогда поля нет вовсе.
+function keepFiles(next: unknown[]): unknown[] {
+  const prev = readKey("catalog");
+  if (!Array.isArray(prev)) return next;
+  const files = new Map<string, Record<string, unknown>>();
+  const ost = new Map<string, unknown>();
+  for (const w of prev as { slug: string; chapters?: { slug: string; files?: Record<string, unknown> }[]; soundtrack?: { file?: unknown }[] }[]) {
+    for (const c of w.chapters || []) if (c.files) files.set(`${w.slug}/${c.slug}`, c.files);
+    (w.soundtrack || []).forEach((t, i) => isMediaKey(t.file) && ost.set(`${w.slug}/${i}`, t.file));
+  }
+  return (next as { slug: string; chapters?: Record<string, unknown>[]; soundtrack?: Record<string, unknown>[] }[]).map((w) => ({
+    ...w,
+    ...(Array.isArray(w.soundtrack)
+      ? { soundtrack: w.soundtrack.map((t, i) => (t.file === undefined && ost.has(`${w.slug}/${i}`) ? { ...t, file: ost.get(`${w.slug}/${i}`) } : t)) }
+      : {}),
+    chapters: w.chapters?.map((c) => {
+      const old = files.get(`${w.slug}/${c.slug}`);
+      const nf = c.files as Record<string, unknown> | undefined;
+      if (!old || !nf) return c;
+      const out = { ...nf };
+      for (const f of ["audio", "video"]) if (typeof nf[f] === "string" && !isMediaKey(nf[f]) && isMediaKey(old[f])) out[f] = old[f];
+      return { ...c, files: out };
+    }),
+  }));
+}
+
 // ---- Журнал действий: понятное описание изменения (сервер сравнивает было/стало сам) ----
 export function logAction(who: string, text: string) {
   getDb().prepare("INSERT INTO admin_log (t, who, text) VALUES (?, ?, ?)").run(Date.now(), who, text.slice(0, 300));
@@ -307,7 +334,7 @@ function describe(key: Key, prev: unknown, next: unknown): string[] {
 
 export function writeKey(key: Key, value: unknown, who: string): unknown {
   let v = shape(key, walk(value, 0));
-  if (key === "catalog") v = keepTexts(v as unknown[]);
+  if (key === "catalog") v = keepFiles(keepTexts(v as unknown[]));
   const before = readKey(key);
   const json = JSON.stringify(v);
   if (json.length > MAX_JSON) throw new BadData("Слишком много данных");
@@ -357,6 +384,12 @@ export function publicContent(): Record<Key, unknown> {
       .filter((w) => !w.draft)
       .map((w) => ({
         ...w,
+        // саундтрек: имя файла наружу не отдаём, только отметку
+        ...(Array.isArray((w as { soundtrack?: unknown }).soundtrack)
+          ? {
+              soundtrack: ((w as { soundtrack: { file?: unknown }[] }).soundtrack).map(({ file, ...t }) => ({ ...t, ...(isMediaKey(file) ? { has: true } : {}) })),
+            }
+          : {}),
         chapters: w.chapters?.map(({ text, files, ...c }) => {
           // имена файлов наружу не отдаём — только отметку «аудио/видео загружено» (ссылку даёт /api/media/ тем, кому открыто)
           const has = (["audio", "video"] as const).filter((f) => isMediaKey((files as Record<string, unknown> | undefined)?.[f]));

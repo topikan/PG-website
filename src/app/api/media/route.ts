@@ -24,8 +24,17 @@ export async function GET(req: NextRequest) {
   if (limited(`media:${clientIp(req)}`, 300, 10 * 60000)) return fail(429, "Слишком много запросов — подождите немного");
   if (!s3Enabled()) return fail(404, "Файла нет");
   const work = catalogServer().find((w) => w.slug === slug);
-  const c = work?.chapters?.find((x) => x.slug === ch);
   const admin = adminFromRequest(req);
+  // официальный саундтрек книги — открыт всем
+  const ost = /^ost-(\d{1,3})$/.exec(ch);
+  if (ost && f === "audio") {
+    const t = work && !(work.draft && !admin) ? work.soundtrack?.[Number(ost[1]) - 1] : undefined;
+    if (!t || !isMediaKey(t.file)) return fail(404, "Файл ещё не загружен");
+    const r = json({ url: await playUrl(t.file, TTL), ttl: TTL });
+    r.headers.set("Cache-Control", "no-store");
+    return r;
+  }
+  const c = work?.chapters?.find((x) => x.slug === ch);
   if (!work || !c || (work.draft && !admin)) return fail(404, "Нет такой главы");
   const role = admin ? "subscriber" : roleOfUser(userFromRequest(req));
   if (!canOpenServer(role, work, c, f)) return fail(403, "Эта глава вам пока закрыта");
