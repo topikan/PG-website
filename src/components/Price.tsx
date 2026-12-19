@@ -1,6 +1,6 @@
 "use client";
 
-import { prices, sitePages, usdText, useSiteVersion } from "@/lib/site";
+import { prices, sitePages, usdText, useSiteVersion, withPrices } from "@/lib/site";
 
 // Цена подписки и короткий текст про неё — из админки (Настройки и «Страницы» → «Подписка»)
 export function PriceMonth({ suffix = " в месяц" }: { suffix?: string }) {
@@ -16,5 +16,5 @@ export function PriceMonth({ suffix = " в месяц" }: { suffix?: string }) {
 export function SubHomeText() {
   useSiteVersion();
   const t = sitePages().sub.home;
-  return t ? <p>{t}</p> : null;
+  return t ? <p>{withPrices(t)}</p> : null;
 }

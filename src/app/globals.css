@@ -3110,13 +3110,13 @@ a.mini:hover {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
   }
+  /* вкладки кабинета на телефоне — переносятся на новую строку, ничего не прячется за край */
   .cab__nav {
     grid-column: 1 / -1;
     grid-row: 2;
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
-    overflow-x: auto;
-    scrollbar-width: none;
   }
   .cab__nav {
     margin: 0;

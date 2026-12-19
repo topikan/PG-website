@@ -7,6 +7,7 @@ import { useAccount } from "../RoleProvider";
 import { LoginForm, RegisterForm } from "./AuthForms";
 import { PriceMonth } from "../Price";
 import { SubscribeFlow } from "../sub/Subscribe";
+import { sitePages, useSiteVersion, withPrices } from "@/lib/site";
 
 /*
   Одно окно «Регистрация / Вход / Подписка» — открывается по нажатию на надпись доступа под эпизодом.
@@ -25,6 +26,7 @@ export default function AccessModal({
   note?: string; // пояснение сверху (например, почему нужен вход)
   subFirst?: boolean; // гостю сразу показать вкладку «Подписка» (кнопка в меню)
 }) {
+  useSiteVersion();
   const { account, role } = useAccount();
   const [tab, setTab] = useState<Tab>(
     account || subFirst ? "subscribe" : initial === "subscribe" ? "register" : initial,
@@ -84,10 +86,12 @@ export default function AccessModal({
           </div>
           {role !== "subscriber" && (
             <ul className="auth__perks">
-              <li>Все книги, аудиофильмы и видео целиком</li>
-              <li>Новые произведения — сразу по выходу</li>
-              <li>Звезда подписчика у аватара в комментариях</li>
-              <li>Без автосписаний: оплата переводом</li>
+              {/* тот же список, что Павел пишет в админке: «Страницы» → «Подписка» → «Что даёт подписка» */}
+              {sitePages()
+                .sub.perks.filter((t) => t.trim())
+                .map((t, i) => (
+                  <li key={i}>{withPrices(t)}</li>
+                ))}
             </ul>
           )}
           {account ? (

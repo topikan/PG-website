@@ -122,7 +122,7 @@ export function Placeholder({
       <h1 className="page__title">{title}</h1>
       <div className="placeholder">
         <div className="placeholder__stage">{stage}</div>
-        <p>Раздел в разработке.</p>
+        <p>Такой страницы нет — возможно, ссылка устарела.</p>
         {children}
         <Link href="/" className="btn btn--ghost">
           На главную

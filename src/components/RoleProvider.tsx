@@ -182,7 +182,7 @@ export default function RoleProvider({
   // В самой админке не перезагружаем — там могут быть несохранённые правки.
   useEffect(() => {
     if (!ready) return;
-    let rev = 0;
+    let rev: number | null = null; // null — ещё не спрашивали
     let busy = false;
     const check = async () => {
       if (busy || document.hidden || location.pathname.startsWith("/admin")) return;
@@ -190,11 +190,12 @@ export default function RoleProvider({
       try {
         const r = await fetch("/api/content/rev/", { cache: "no-store" });
         const j = r.ok ? await r.json() : null;
-        const n = typeof j?.rev === "number" ? j.rev : 0;
-        if (rev && n && n !== rev) {
+        if (typeof j?.rev !== "number") return;
+        const n: number = j.rev;
+        if (rev !== null && n !== rev) {
           if (!(staff && (await loadContent(true)))) await loadContent(false);
         }
-        if (n) rev = n;
+        rev = n;
       } catch {
       } finally {
         busy = false;

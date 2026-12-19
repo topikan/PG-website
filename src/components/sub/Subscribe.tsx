@@ -15,7 +15,7 @@ import {
 } from "@/data/payment";
 import { isLifetime } from "@/data/payment";
 import { adminRequisites } from "@/lib/adminData";
-import { priceFor, prices, sitePages, usdText, useSiteVersion } from "@/lib/site";
+import { priceFor, prices, sitePages, usdText, useSiteVersion, withPrices } from "@/lib/site";
 import Rich from "../Rich";
 import Points from "./Points";
 import { useAccount, type Payment, type PayMethod } from "../RoleProvider";
@@ -75,9 +75,11 @@ export default function Subscribe() {
             <span>{usdText(prices().month)} в месяц</span>
           </h1>
           <ul className="subhero__perks">
-            {txt.perks.map((t, i) => (
-              <li key={i}>{t}</li>
-            ))}
+            {txt.perks
+              .filter((t) => t.trim())
+              .map((t, i) => (
+                <li key={i}>{withPrices(t)}</li>
+              ))}
           </ul>
         </div>
         <Compare />
