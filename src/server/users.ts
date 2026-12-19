@@ -35,7 +35,16 @@ export type UserRow = {
   notify: string;
   failed: number;
   locked_until: number;
+  ban_until: number; // бан до (0 — нет): нельзя читать и писать комментарии, ставить лайки
+  ban_reason: string | null;
 };
+
+// ---- баны ----
+export const isBanned = (u: { ban_until?: number } | null | undefined) => !!u && (u.ban_until || 0) > Date.now();
+export const BAN_COMMENTS = "Во время бана комментарии недоступны";
+export const BAN_LIKES = "Во время бана лайки недоступны";
+export const emailHash = (email: string) => sha(`ban:${email.trim().toLowerCase()}`);
+export const emailBanned = (email: string) => !!getDb().prepare("SELECT 1 FROM banned_emails WHERE email_hash = ?").get(emailHash(email));
 
 // ---- проверки ввода ----
 export const EMAIL_RE = /^[^\s@<>"'()[\]\\,;:]+@[^\s@<>"'()[\]\\,;:]+\.[a-z\u0430-\u044f]{2,}$/i;
@@ -229,6 +238,7 @@ export function accountView(u: UserRow) {
       hue: u.hue,
       avatar: u.avatar || undefined,
       noComments: !!u.no_comments,
+      ban: isBanned(u) ? { until: u.ban_until, reason: u.ban_reason || undefined } : undefined,
     },
     notify: parseNotify(u.notify),
     follows,

@@ -3,7 +3,7 @@ import { adminFromRequest, sameOrigin } from "@/server/auth";
 import { cleanText, getComment, listComments, removeComment } from "@/server/comments";
 import { getDb } from "@/server/db";
 import { fail, json, readJson } from "@/server/http";
-import { userFromRequest } from "@/server/users";
+import { BAN_COMMENTS, isBanned, userFromRequest } from "@/server/users";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +20,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const c = getComment(id);
   if (!c || c.deleted) return fail(404, "Комментарий не найден");
   if (!owner(req, c)) return fail(403, "Это не ваш комментарий");
+  if (isBanned(userFromRequest(req))) return fail(403, BAN_COMMENTS);
   const body = await readJson(req, 16 * 1024);
   if (!body.ok) return body.res;
   const text = cleanText((body.data as Record<string, unknown>)?.text);
@@ -34,6 +35,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const c = getComment(id);
   if (!c || c.deleted) return fail(404, "Комментарий не найден");
   if (!owner(req, c)) return fail(403, "Это не ваш комментарий");
+  if (isBanned(userFromRequest(req))) return fail(403, BAN_COMMENTS);
   removeComment(id);
   return json({ ok: true, list: listComments(c.slug) });
 }

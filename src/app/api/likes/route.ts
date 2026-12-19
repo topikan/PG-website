@@ -3,6 +3,7 @@ import { slugExists } from "@/server/catalog";
 import { getDb } from "@/server/db";
 import { fail, guardUser, json, readJson } from "@/server/http";
 import { limited } from "@/server/limit";
+import { BAN_LIKES, isBanned } from "@/server/users";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,7 @@ export function GET() {
 export async function POST(req: NextRequest) {
   const g = guardUser(req, { write: true, confirmed: true });
   if (!g.ok) return g.res;
+  if (isBanned(g.user)) return fail(403, BAN_LIKES);
   if (limited(`like:${g.user.id}`, 60, 3600000)) return fail(429, "Слишком часто — попробуйте позже");
   const body = await readJson(req, 1024);
   if (!body.ok) return body.res;

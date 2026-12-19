@@ -5,13 +5,15 @@ import { addComment, cleanText, getComment, listComments, SLUG_RE } from "@/serv
 import { logAction } from "@/server/content";
 import { fail, json, readJson } from "@/server/http";
 import { limited } from "@/server/limit";
-import { userFromRequest } from "@/server/users";
+import { BAN_COMMENTS, isBanned, userFromRequest } from "@/server/users";
 
 export const dynamic = "force-dynamic";
 
 export function GET(req: NextRequest) {
   const slug = req.nextUrl.searchParams.get("slug") || "";
   if (!SLUG_RE.test(slug)) return fail(400, "Неверный адрес");
+  // забаненному комментарии закрыты и для чтения
+  if (isBanned(userFromRequest(req))) return json([]);
   return json(listComments(slug));
 }
 
@@ -28,6 +30,7 @@ export async function POST(req: NextRequest) {
     if (!user) return fail(401, "Войдите, чтобы комментировать");
     if (!user.confirmed) return fail(403, "Сначала подтвердите почту — код в письме");
     if (user.no_comments) return fail(403, "Администратор запретил вам оставлять комментарии");
+    if (isBanned(user)) return fail(403, BAN_COMMENTS);
   }
   const slug = typeof d.slug === "string" ? d.slug : "";
   if (!SLUG_RE.test(slug) || !slugExists(slug)) return fail(404, "Нет такой страницы");

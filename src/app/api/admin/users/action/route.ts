@@ -3,7 +3,8 @@ import { LIFETIME } from "@/data/payment";
 import { logAction } from "@/server/content";
 import { getDb } from "@/server/db";
 import { fail, guardAdmin, json, readJson } from "@/server/http";
-import { getUser } from "@/server/users";
+import { letterEmail, sendMail, SITE } from "@/server/mail";
+import { emailHash, getUser } from "@/server/users";
 
 export const dynamic = "force-dynamic";
 const who = (role: string, login: string) => `${role === "pavel" ? "Павел" : "Супруга"} (${login})`;
@@ -12,12 +13,25 @@ const who = (role: string, login: string) => `${role === "pavel" ? "Павел" 
   Действия с пользователем: block / unblock (не может войти, все входы завершаются),
   mute / unmute (запрет комментариев), sub (подписка до даты; 0 — отменить), delete (удалить навсегда).
 */
+const DAY = 86400000;
+const BAN_DAYS: Record<string, [number, string]> = { week: [7, "на неделю"], month: [30, "на месяц"], year: [365, "на год"] };
+const cleanReason = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\r/g, "").replace(/[«»“”„]/g, '"').trim().slice(0, max) : "");
+
 export async function POST(req: NextRequest) {
   const g = guardAdmin(req, true);
   if (!g.ok) return g.res;
-  const body = await readJson(req, 2048);
+  const body = await readJson(req, 8192);
   if (!body.ok) return body.res;
   const d = (body.data || {}) as Record<string, unknown>;
+  // разрешить регистрацию с почты, удалённой навсегда (самого пользователя уже нет)
+  if (d.action === "unban_email") {
+    const h = typeof d.hash === "string" && /^[a-f0-9]{64}$/.test(d.hash) ? d.hash : "";
+    const row = h ? (getDb().prepare("SELECT nick FROM banned_emails WHERE email_hash = ?").get(h) as { nick: string } | undefined) : undefined;
+    if (!row) return fail(404, "Запись не найдена");
+    getDb().prepare("DELETE FROM banned_emails WHERE email_hash = ?").run(h);
+    logAction(who(g.admin.role, g.admin.login), `Разрешил(а) снова регистрироваться с почты: ${row.nick}`);
+    return json({ ok: true });
+  }
   const id = typeof d.id === "string" && /^u\d{1,12}$/.test(d.id) ? Number(d.id.slice(1)) : 0;
   const u = id ? getUser(id) : undefined;
   if (!u) return fail(404, "Пользователь не найден");
@@ -65,6 +79,33 @@ export async function POST(req: NextRequest) {
       db.prepare("DELETE FROM users WHERE id = ?").run(id);
       logAction(by, `Удалил(а) пользователя: ${u.nick}`);
       break;
+    case "ban": {
+      // бан на время: комментарии (читать и писать) и лайки закрыты; книги, подписка, донаты — как обычно
+      const t = typeof d.term === "string" ? BAN_DAYS[d.term] : undefined;
+      if (!t) return fail(400, "Выберите срок: неделя, месяц или год");
+      const reason = cleanReason(d.reason, 1000);
+      const until = Date.now() + t[0] * DAY;
+      db.prepare("UPDATE users SET ban_until = ?, ban_reason = ? WHERE id = ?").run(until, reason || null, id);
+      logAction(by, `Забанил(а) ${t[1]}: ${u.nick}${reason ? ` — "${reason.slice(0, 120)}"` : ""}`);
+      break;
+    }
+    case "unban":
+      db.prepare("UPDATE users SET ban_until = 0, ban_reason = NULL WHERE id = ?").run(id);
+      logAction(by, `Снял(а) бан: ${u.nick}`);
+      break;
+    case "ban_forever": {
+      // бан навсегда: аккаунт удаляется отовсюду, с этой почты больше не зарегистрироваться, на почту — письмо с причиной
+      const reason = cleanReason(d.reason, 3000);
+      const text =
+        "Ваш аккаунт на сайте удалён администратором. Зарегистрироваться заново с этой почты нельзя." +
+        (reason ? `\n\nКомментарий администратора:\n${reason}` : "");
+      const l = letterEmail({ title: "Аккаунт удалён", nick: u.nick, text, button: "Правила сайта", url: `${SITE}/faq/` });
+      const mailed = await sendMail(u.email, "Ваш аккаунт удалён", l.html, l.text).catch(() => false);
+      db.prepare("INSERT OR REPLACE INTO banned_emails (email_hash, nick, created, reason, by) VALUES (?, ?, ?, ?, ?)").run(emailHash(u.email), u.nick, Date.now(), reason || null, by);
+      db.prepare("DELETE FROM users WHERE id = ?").run(id);
+      logAction(by, `Забанил(а) навсегда и удалил(а): ${u.nick}${mailed ? " (письмо отправлено)" : " (письмо не ушло)"}`);
+      return json({ ok: true, mailed });
+    }
     default:
       return fail(400, "Неизвестное действие");
   }

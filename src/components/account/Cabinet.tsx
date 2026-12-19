@@ -14,7 +14,7 @@ import Avatar from "./Avatar";
 import { methodName } from "../sub/Subscribe";
 import { isLifetime, money, months } from "@/data/payment";
 import { PriceMonth } from "../Price";
-import { useAccount, type Account, type LoginVia } from "../RoleProvider";
+import { banActive, useAccount, type Account, type LoginVia } from "../RoleProvider";
 import { api } from "@/lib/api";
 import { ConfirmCode } from "../auth/AuthForms";
 import {
@@ -122,6 +122,50 @@ function useTab(): Tab {
   return tab;
 }
 
+// бан: сколько осталось, причина от автора и что именно закрыто
+function BanBlock({ ban }: { ban: { until: number; reason?: string } }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const left = Math.max(0, ban.until - now);
+  const dd = Math.floor(left / 86400000);
+  const hh = Math.floor((left % 86400000) / 3600000);
+  const mm = Math.floor((left % 3600000) / 60000);
+  const ss = Math.floor((left % 60000) / 1000);
+  const end = new Date(ban.until).toLocaleString("ru-RU", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const cell = (n: number, w: [string, string, string]) => (
+    <div className="banbox__cell">
+      <b>{String(n).padStart(2, "0")}</b>
+      <span>{w[n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 1 : 2]}</span>
+    </div>
+  );
+  return (
+    <section className="banbox" aria-label="Бан">
+      <div className="banbox__t">Аккаунт временно ограничен</div>
+      <div className="banbox__timer" aria-label={`До конца бана: ${dd} д. ${hh} ч. ${mm} мин.`}>
+        {cell(dd, ["день", "дня", "дней"])}
+        {cell(hh, ["час", "часа", "часов"])}
+        {cell(mm, ["минута", "минуты", "минут"])}
+        {cell(ss, ["секунда", "секунды", "секунд"])}
+      </div>
+      <div className="banbox__end">Бан закончится {end}</div>
+      {ban.reason && (
+        <div className="banbox__reason">
+          <div className="banbox__reason-k">Причина</div>
+          <p>{ban.reason}</p>
+        </div>
+      )}
+      <ul className="banbox__list">
+        <li>Комментарии закрыты: их нельзя читать и оставлять</li>
+        <li>Реакции на книги закрыты: лайки ставить нельзя</li>
+        <li className="is-ok">Книги, аудио, видео, подписка и донаты работают как обычно</li>
+      </ul>
+    </section>
+  );
+}
+
 function CabinetView({
   account,
   sub,
@@ -190,6 +234,7 @@ function CabinetView({
         </aside>
 
         <div className="cab__main">
+          {banActive(account) && <BanBlock ban={account.ban!} />}
           {account.via === "email" && account.emailConfirmed === false && (
             <ConfirmBanner account={account} />
           )}

@@ -20,7 +20,12 @@ export type AUser = {
   blocked?: boolean;
   noComments?: boolean;
   avatar?: string;
+  banUntil?: number; // бан на время — до
+  banReason?: string;
 };
+
+// удалённые навсегда: почта закрыта для регистрации (хранится только хеш)
+export type AGone = { hash: string; name: string; created: number; reason?: string; by?: string };
 
 export type APay = Payment & {
   userId: string;

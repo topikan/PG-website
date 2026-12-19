@@ -9,7 +9,7 @@ import {
   toggleLike,
   useLikesVersion,
 } from "@/lib/likes";
-import { useAccount } from "./RoleProvider";
+import { banActive, useAccount } from "./RoleProvider";
 import { IconHeart } from "./Icons";
 
 // Метка на обложке в каталоге: сердце и число, снизу (18+ — сверху), в том же стиле
@@ -52,6 +52,18 @@ export function LikeButton({ slug }: { slug: string }) {
         </button>
         {gate && <AccessModal initial="register" onClose={() => setGate(false)} note="Ставить лайки могут только зарегистрированные пользователи. Регистрация бесплатная и займёт минуту." />}
       </>
+    );
+  // во время бана лайки закрыты: число видно, нажать нельзя
+  if (banActive(account))
+    return (
+      <button
+        className={`like like--off ${on ? "is-on" : ""}`}
+        onClick={() => alert("Во время бана лайки недоступны. Подробнее — в личном кабинете.")}
+        title="Во время бана лайки недоступны"
+        aria-label={`Лайков: ${n}. Во время бана лайки недоступны`}
+      >
+        <IconHeart size={18} /> <span className="like__n">{n}</span>
+      </button>
     );
   return (
     <button

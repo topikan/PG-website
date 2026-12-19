@@ -140,7 +140,19 @@ export function getDb(): DatabaseSync {
       PRIMARY KEY (user_id, slug)
     );
     CREATE INDEX IF NOT EXISTS attempts_ip ON attempts(ip, t);
+    -- почты, удалённые навсегда (бан навсегда): хранится только хеш адреса — заново с неё не зарегистрироваться
+    CREATE TABLE IF NOT EXISTS banned_emails (
+      email_hash TEXT PRIMARY KEY,
+      nick TEXT NOT NULL,
+      created INTEGER NOT NULL,
+      reason TEXT,
+      by TEXT
+    );
   `);
+  // бан на время: до какого момента и за что (новые колонки — к уже существующей таблице)
+  const ucols = new Set((d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).map((r) => r.name));
+  if (!ucols.has("ban_until")) d.exec("ALTER TABLE users ADD COLUMN ban_until INTEGER NOT NULL DEFAULT 0");
+  if (!ucols.has("ban_reason")) d.exec("ALTER TABLE users ADD COLUMN ban_reason TEXT");
   migrate(d);
   db = d;
   return d;

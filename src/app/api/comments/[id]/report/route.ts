@@ -3,6 +3,7 @@ import { getComment } from "@/server/comments";
 import { getDb } from "@/server/db";
 import { fail, guardUser, json } from "@/server/http";
 import { limited } from "@/server/limit";
+import { BAN_COMMENTS, isBanned } from "@/server/users";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +11,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const g = guardUser(req, { write: true, confirmed: true });
   if (!g.ok) return g.res;
+  if (isBanned(g.user)) return fail(403, BAN_COMMENTS);
   if (limited(`report:${g.user.id}`, 30, 3600000)) return fail(429, "Слишком много жалоб");
   const { id } = await params;
   const c = getComment(id);

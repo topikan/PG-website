@@ -34,7 +34,11 @@ export type Account = {
   hue: number; // цвет кружка-аватара, пока нет фото
   avatar?: string; // /media/img/… — фото профиля
   noComments?: boolean; // администратор запретил комментарии
+  ban?: { until: number; reason?: string }; // бан на время: комментарии и лайки закрыты
 };
+
+// бан ещё действует (проверяем и время — кабинет может быть открыт дольше срока бана)
+export const banActive = (a: Account | null | undefined) => !!a?.ban && a.ban.until > Date.now();
 
 export type PayMethod = "card" | "yoomoney" | "tg" | "crypto";
 export type Payment = {

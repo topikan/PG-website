@@ -3,7 +3,7 @@ import { clientIp } from "@/server/auth";
 import { fail, guardOrigin, json, readJson } from "@/server/http";
 import { hit, limited, tooMany } from "@/server/limit";
 import { sendConfirm, sendLater } from "@/server/mail";
-import { cleanupUnconfirmed, createSession, createUser, newCode, nickReserved, nickTaken, normEmail, normNick, passwordProblem, userByEmail, USER_COOKIE, userCookie } from "@/server/users";
+import { cleanupUnconfirmed, createSession, emailBanned, createUser, newCode, nickReserved, nickTaken, normEmail, normNick, passwordProblem, userByEmail, USER_COOKIE, userCookie } from "@/server/users";
 
 export const dynamic = "force-dynamic";
 const H = 3600000;
@@ -24,6 +24,7 @@ export async function POST(req: NextRequest) {
   if (!nick) err.nick = "Ник — от 2 до 32 символов: буквы, цифры, пробел, точка, дефис, подчёркивание";
   else if (nickReserved(nick)) err.nick = "Этот ник занят";
   if (!email) err.email = "Проверьте адрес почты";
+  else if (emailBanned(email)) err.email = "Регистрация с этой почты закрыта администратором";
   const pp = passwordProblem(d.password);
   if (pp) err.password = pp;
   if (d.agree !== true) err.agree = "Нужно согласие с правилами";

@@ -23,6 +23,7 @@ import {
   type AdminData,
   type AdminId,
   type APay,
+  type AGone,
   type AUser,
 } from "@/lib/adminData";
 import { loadContent } from "@/lib/store";
@@ -253,7 +254,7 @@ function AdminLogin({ onLogin }: { onLogin: (id: AdminId) => void }) {
 function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
   // настройки уведомлений админки — пока в браузере; пользователи, оплаты и комментарии — с сервера
   const [data, setData] = useState<AdminData | null>(null);
-  const [srv, setSrv] = useState<{ users: AUser[]; payments: APay[] } | null>(
+  const [srv, setSrv] = useState<{ users: AUser[]; payments: APay[]; gone?: AGone[] } | null>(
     null,
   );
   const [flatComments, setFlat] = useState<(C & { slug: string })[]>([]);
@@ -261,7 +262,7 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
 
   const reload = useCallback(async () => {
     const [u, c] = await Promise.all([
-      api<{ users: AUser[]; payments: APay[] }>("admin/users/"),
+      api<{ users: AUser[]; payments: APay[]; gone?: AGone[] }>("admin/users/"),
       api<(C & { slug: string })[]>("admin/comments/"),
     ]);
     if (u.ok) setSrv(u.data);
@@ -334,10 +335,22 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
     if (!confirm(`Подтвердить почту ${u.email || ""} у "${u.name}" вручную? Делайте так, только если уверены, что адрес настоящий и принадлежит этому человеку.`)) return;
     post("users/action/", { id: u.id, action: "confirm" });
   };
+  const banUser = (u: AUser, term: "week" | "month" | "year", reason: string) => post("users/action/", { id: u.id, action: "ban", term, reason });
+  const unbanUser = (u: AUser) => post("users/action/", { id: u.id, action: "unban" });
+  const banForever = async (u: AUser, reason: string) => {
+    const r = await api<{ mailed?: boolean }>("admin/users/action/", "POST", { id: u.id, action: "ban_forever", reason });
+    if (!r.ok) alert(r.data.error || "Не получилось");
+    else if (!r.data.mailed) alert(`Аккаунт "${u.name}" удалён, почта закрыта для регистрации. Письмо отправить не удалось — сообщите причину сами, если нужно.`);
+    await reload();
+  };
+  const unbanEmail = (g: AGone) => {
+    if (!confirm(`Разрешить снова зарегистрироваться с почты, которая была у "${g.name}"?`)) return;
+    post("users/action/", { action: "unban_email", hash: g.hash });
+  };
   const removeUser = (u: AUser) => {
     if (
       !confirm(
-        `Удалить пользователя "${u.name}" навсегда? Аккаунт и его оплаты будут удалены, комментарии останутся как "удалённый пользователь". Отменить нельзя.`,
+        `Удалить пользователя "${u.name}" без бана? Аккаунт и его оплаты будут удалены, комментарии останутся как "удалённый пользователь", письмо не отправится, а с этой почты можно будет зарегистрироваться снова. Отменить нельзя.`,
       )
     )
       return;
@@ -431,6 +444,11 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
               onBlock={toggleBlock}
               onDelete={removeUser}
               onConfirm={confirmMail}
+              onTimeBan={banUser}
+              onUnban={unbanUser}
+              onForever={banForever}
+              gone={srv.gone || []}
+              onUnbanEmail={unbanEmail}
               myRole="guest"
             />
           )}
@@ -846,6 +864,11 @@ function Users({
   onBlock,
   onDelete,
   onConfirm,
+  onTimeBan,
+  onUnban,
+  onForever,
+  gone,
+  onUnbanEmail,
   myRole,
 }: {
   users: AUser[];
@@ -857,20 +880,28 @@ function Users({
   onBlock: (u: AUser) => void;
   onDelete: (u: AUser) => void;
   onConfirm: (u: AUser) => void;
+  onTimeBan: (u: AUser, term: "week" | "month" | "year", reason: string) => void;
+  onUnban: (u: AUser) => void;
+  onForever: (u: AUser, reason: string) => Promise<void>;
+  gone: AGone[];
+  onUnbanEmail: (g: AGone) => void;
   myRole: string;
 }) {
   const [q, setQ] = useState("");
-  const [f, setF] = useState<"all" | "sub" | "free" | "blocked">("all");
+  const [f, setF] = useState<"all" | "sub" | "free" | "banned" | "gone" | "blocked">("all");
+  const [form, setForm] = useState<{ id: string; kind: "ban" | "forever"; term: "week" | "month" | "year"; reason: string } | null>(null);
+  const [busy, setBusy] = useState(false);
   const now = Date.now();
   const list = users.filter((u) => {
     const s =
       `${u.name} ${u.email || ""} ${u.tg || ""} ${u.vk || ""}`.toLowerCase();
     const isSub = (u.subUntil || 0) > now;
     const isBl = blocked.includes(u.id);
+    const isBan = (u.banUntil || 0) > now;
     return (
       s.includes(q.trim().toLowerCase()) &&
       (f === "all" ||
-        (f === "blocked" ? isBl : !isBl && (f === "sub" ? isSub : !isSub)))
+        (f === "banned" ? isBan : f === "blocked" ? isBl : !isBl && (f === "sub" ? isSub : !isSub)))
     );
   });
   return (
@@ -892,7 +923,9 @@ function Users({
               ["all", "Все"],
               ["sub", "Платные подписчики"],
               ["free", "Зарегистрированные"],
-              ["blocked", "Заблокированные"],
+              ["banned", "Забаненные"],
+              ["gone", "Удалённые навсегда"],
+              ...(blocked.length ? ([["blocked", "Заблокированные"]] as const) : []),
             ] as const
           ).map(([id, l]) => (
             <button
@@ -907,11 +940,37 @@ function Users({
           ))}
         </div>
       </div>
+      {f === "gone" ? (
+        <div className="ausers">
+          {gone.length === 0 && <p className="adm__empty">Никого не удаляли навсегда.</p>}
+          {gone.map((g) => (
+            <article key={g.hash} className="auser is-blocked">
+              <div className="auser__main">
+                <div className="auser__name">
+                  {g.name} <span className="auser__ban auser__ban--hard">удалён навсегда</span>
+                </div>
+                <div className="auser__meta">
+                  {d(g.created)}
+                  {g.by ? ` · ${g.by}` : ""} · с этой почты нельзя зарегистрироваться
+                </div>
+                {g.reason && <div className="auser__reason">{g.reason}</div>}
+              </div>
+              <div className="auser__status">
+                <div className="auser__btns">
+                  <button onClick={() => onUnbanEmail(g)}>Разрешить регистрацию</button>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
       <div className="ausers">
         {list.map((u) => {
           const isSub = (u.subUntil || 0) > now;
           const banned = bans.includes(u.id);
           const isBl = blocked.includes(u.id);
+          const isBan = (u.banUntil || 0) > now;
+          const open = form?.id === u.id ? form : null;
           const okp = pays.filter(
             (p) => p.userId === u.id && p.status === "ok",
           );
@@ -944,6 +1003,8 @@ function Users({
                     <span className="auser__ban auser__ban--hard">
                       заблокирован
                     </span>
+                  ) : isBan ? (
+                    <span className="auser__ban auser__ban--hard">бан до {d(u.banUntil!)}</span>
                   ) : (
                     banned && (
                       <span className="auser__ban">без комментариев</span>
@@ -956,6 +1017,71 @@ function Users({
                 <div className="auser__meta">
                   С нами с {d(u.created)} · оплачено {paid}
                 </div>
+                {isBan && u.banReason && <div className="auser__reason">Причина бана: {u.banReason}</div>}
+                {open && (
+                  <div className={`banform ${open.kind === "forever" ? "banform--forever" : ""}`}>
+                    {open.kind === "ban" ? (
+                      <>
+                        <div className="banform__t">Бан для "{u.name}"</div>
+                        <p className="banform__hint">Комментарии (читать и писать) и лайки закрыты. Книги, подписка и донаты работают как обычно. Платный подписчик остаётся в благодарностях и счётчиках.</p>
+                        <div className="banform__terms" role="radiogroup" aria-label="Срок бана">
+                          {(
+                            [
+                              ["week", "Неделя"],
+                              ["month", "Месяц"],
+                              ["year", "Год"],
+                            ] as const
+                          ).map(([t, l]) => (
+                            <button key={t} role="radio" aria-checked={open.term === t} className={open.term === t ? "is-on" : ""} onClick={() => setForm({ ...open, term: t })}>
+                              {l}
+                            </button>
+                          ))}
+                        </div>
+                        <label className="banform__label">
+                          Причина (увидит в кабинете в красной рамке)
+                          <textarea rows={3} maxLength={1000} value={open.reason} onChange={(e) => setForm({ ...open, reason: e.target.value })} />
+                        </label>
+                        <div className="banform__btns">
+                          <button
+                            className="is-danger"
+                            onClick={() => {
+                              onTimeBan(u, open.term, open.reason);
+                              setForm(null);
+                            }}
+                          >
+                            Забанить
+                          </button>
+                          <button onClick={() => setForm(null)}>Отмена</button>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="banform__t">Бан навсегда: "{u.name}"</div>
+                        <p className="banform__hint">Аккаунт удалится со всего сайта: из счётчиков и благодарностей. С почты {u.email || ""} больше нельзя будет зарегистрироваться. Комментарии останутся как "удалённый пользователь". Отменить нельзя.</p>
+                        <label className="banform__label">
+                          Комментарий — уйдёт письмом на его почту (можно оставить пустым)
+                          <textarea rows={4} maxLength={3000} value={open.reason} onChange={(e) => setForm({ ...open, reason: e.target.value })} />
+                        </label>
+                        <div className="banform__btns">
+                          <button
+                            className="is-danger"
+                            disabled={busy}
+                            onClick={async () => {
+                              if (!confirm(`Удалить "${u.name}" навсегда и отправить письмо? Отменить нельзя.`)) return;
+                              setBusy(true);
+                              await onForever(u, open.reason);
+                              setBusy(false);
+                              setForm(null);
+                            }}
+                          >
+                            {busy ? "Удаляю…" : "Удалить навсегда и отправить"}
+                          </button>
+                          <button onClick={() => setForm(null)}>Отмена</button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
                 {u.confirmed === false && (
                   <div className="auser__unconf">
                     Почта не подтверждена — пользователь не считается в счётчике, не может комментировать и оплачивать. Без подтверждения аккаунт удалится через 7 дней после регистрации.{" "}
@@ -1007,20 +1133,20 @@ function Users({
                       Отменить подписку
                     </button>
                   )}
-                  <button
-                    className={banned ? "" : "is-danger"}
-                    onClick={() => onBan(u)}
-                  >
-                    {banned ? "Разрешить комментарии" : "Запретить комментарии"}
+                  {isBan ? (
+                    <button onClick={() => confirm(`Снять бан с "${u.name}"?`) && onUnban(u)}>Снять бан</button>
+                  ) : (
+                    <button className="is-danger" onClick={() => setForm({ id: u.id, kind: "ban", term: "week", reason: "" })}>
+                      Бан…
+                    </button>
+                  )}
+                  <button className="is-danger" onClick={() => setForm({ id: u.id, kind: "forever", term: "week", reason: "" })}>
+                    Бан навсегда…
                   </button>
-                  <button
-                    className={isBl ? "" : "is-danger"}
-                    onClick={() => onBlock(u)}
-                  >
-                    {isBl ? "Разблокировать" : "Заблокировать"}
-                  </button>
-                  <button className="is-danger" onClick={() => onDelete(u)}>
-                    Удалить
+                  {banned && <button onClick={() => onBan(u)}>Разрешить комментарии</button>}
+                  {isBl && <button onClick={() => onBlock(u)}>Разблокировать</button>}
+                  <button className="is-danger" onClick={() => onDelete(u)} title="Удалить без бана: почта останется свободной, письмо не отправится">
+                    Удалить без бана
                   </button>
                 </div>
               </div>
@@ -1028,6 +1154,7 @@ function Users({
           );
         })}
       </div>
+      )}
     </Sec>
   );
 }

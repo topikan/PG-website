@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import AuthorText from "../AuthorText";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AUTHOR, MAX, type C } from "@/lib/comments";
 import { api } from "@/lib/api";
 import { asset } from "@/lib/asset";
-import { useAccount, type Account } from "../RoleProvider";
+import { banActive, useAccount, type Account } from "../RoleProvider";
 import Avatar from "../account/Avatar";
 import AccessModal from "../auth/AccessModal";
 import { IconStar } from "../Icons";
@@ -187,7 +188,8 @@ export default function Comments({
   const unconfirmed =
     account?.via === "email" && account.emailConfirmed === false;
   const banned = !isAuthor && !!account?.noComments;
-  const canWrite = isAuthor || (!!account && !unconfirmed && !banned);
+  const timeBan = !isAuthor && banActive(account);
+  const canWrite = isAuthor || (!!account && !unconfirmed && !banned && !timeBan);
   const composer = (
     extra: Partial<React.ComponentProps<typeof Composer>> = {},
   ) => (
@@ -210,6 +212,24 @@ export default function Comments({
       {...extra}
     />
   );
+
+  if (ready && timeBan)
+    return (
+      <section className="block cmts" id="comments">
+        <div className="block__head">
+          <h2 className="block__title">{title}</h2>
+        </div>
+        <div className="cmts__guest cmts__guest--ban">
+          <p>
+            Во время бана комментарии закрыты. Бан закончится{" "}
+            {new Date(account!.ban!.until).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" })}
+          </p>
+          <Link href="/account/" className="btn btn--ghost btn--sm">
+            Подробнее в кабинете
+          </Link>
+        </div>
+      </section>
+    );
 
   return (
     <section className="block cmts" id="comments">

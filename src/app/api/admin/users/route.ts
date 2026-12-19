@@ -10,7 +10,7 @@ export function GET(req: NextRequest) {
   if (!g.ok) return g.res;
   const db = getDb();
   const users = (
-    db.prepare("SELECT id, email, nick, created, confirmed, sub_until, blocked, no_comments, avatar, hue FROM users ORDER BY created DESC LIMIT 5000").all() as {
+    db.prepare("SELECT id, email, nick, created, confirmed, sub_until, blocked, no_comments, avatar, hue, ban_until, ban_reason FROM users ORDER BY created DESC LIMIT 5000").all() as {
       id: number;
       email: string;
       nick: string;
@@ -21,6 +21,8 @@ export function GET(req: NextRequest) {
       no_comments: number;
       avatar: string | null;
       hue: number;
+      ban_until: number;
+      ban_reason: string | null;
     }[]
   ).map((u) => ({
     id: `u${u.id}`,
@@ -33,6 +35,16 @@ export function GET(req: NextRequest) {
     noComments: !!u.no_comments,
     avatar: u.avatar || undefined,
     hue: u.hue,
+    banUntil: u.ban_until > Date.now() ? u.ban_until : undefined,
+    banReason: u.ban_until > Date.now() ? u.ban_reason || undefined : undefined,
+  }));
+  // удалённые навсегда (почта закрыта для регистрации)
+  const gone = (db.prepare("SELECT email_hash, nick, created, reason, by FROM banned_emails ORDER BY created DESC LIMIT 2000").all() as { email_hash: string; nick: string; created: number; reason: string | null; by: string | null }[]).map((r) => ({
+    hash: r.email_hash,
+    name: r.nick,
+    created: r.created,
+    reason: r.reason || undefined,
+    by: r.by || undefined,
   }));
   const payments = (
     db
@@ -57,5 +69,5 @@ export function GET(req: NextRequest) {
     decided: p.decided || undefined,
     decidedBy: p.decided_by || undefined,
   }));
-  return json({ users, payments });
+  return json({ users, payments, gone });
 }
