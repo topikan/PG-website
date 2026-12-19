@@ -4029,8 +4029,31 @@ a.acc:hover {
 .vstage {
   margin-bottom: 16px;
 }
-.vstage__title {
+.vstage__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin-bottom: 8px;
+}
+.vstage__close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  transition: border-color 0.2s;
+}
+.vstage__close:hover {
+  border-color: #fff;
+}
+.vstage__title {
+  margin-bottom: 0;
   font-family: var(--font-head);
   font-size: 18px;
   text-transform: uppercase;

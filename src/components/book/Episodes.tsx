@@ -19,6 +19,7 @@ import { useRole } from "../RoleProvider";
 import { usePlayer } from "../player/PlayerProvider";
 import { hasMedia, mediaUrl } from "@/lib/media";
 import {
+  IconClose,
   IconHeadphones,
   IconLock,
   IconPause,
@@ -122,6 +123,7 @@ export default function Episodes({ work }: { work: Work }) {
             c={current}
             open={canOpen(role, work, current, "video") === "full"}
             onGate={() => openGate(current)}
+            onClose={() => setVideo(null)}
           />
         </div>
       )}
@@ -373,11 +375,13 @@ function VideoStage({
   c,
   open,
   onGate,
+  onClose,
 }: {
   work: Work;
   c: Chapter;
   open: boolean;
   onGate: () => void;
+  onClose: () => void;
 }) {
   const v = useRef<HTMLVideoElement>(null);
   const player = usePlayer();
@@ -435,7 +439,12 @@ function VideoStage({
   };
   return (
     <div className="vstage">
-      <div className="vstage__title">{chName(c)}</div>
+      <div className="vstage__head">
+        <div className="vstage__title">{chName(c)}</div>
+        <button className="vstage__close" onClick={onClose} aria-label="Закрыть видео" title="Закрыть видео">
+          <IconClose size={20} />
+        </button>
+      </div>
       {open && !videoSrc && state === "loading" ? (
         <div className="video video--locked video--soon">
           <span className="acc acc--soon">Загружаем видео…</span>
