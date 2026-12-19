@@ -8,6 +8,7 @@ import { useAccount } from "../RoleProvider";
 import { isMedia, mediaSrc } from "@/lib/store";
 import { IconHeart } from "../Icons";
 import Rich from "../Rich";
+import Comments from "../comments/Comments";
 
 // длинное письмо не влезает в узкую колонку — карточка становится шире
 const thankSize = (text?: string) => {
@@ -33,7 +34,21 @@ function Card({ h, extra = "" }: { h: Helper; extra?: string }) {
           <Rich text={h.text} />
         </div>
       )}
+      {h.id && <ThankComments slug={`thanks-${h.id}`} />}
     </article>
+  );
+}
+
+// комментарии под благодарностью: свёрнуты, открываются по нажатию (видят и пишут зарегистрированные)
+function ThankComments({ slug }: { slug: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="thank__cmts">
+      <button className="thank__cmts-btn" onClick={() => setOpen(!open)} aria-expanded={open}>
+        {open ? "Скрыть комментарии" : "Комментарии"}
+      </button>
+      {open && <Comments slug={slug} bare membersOnly />}
+    </div>
   );
 }
 
@@ -139,8 +154,11 @@ function Helpers({ list }: { list: Helper[] }) {
   );
 }
 
-/* 🤝 Благодарность платным подписчикам — всегда внизу.
-   Текст пишет автор, ники сайт берёт сам: только действующие подписки, обновляется раз в минуту. */
+/* 🤝 Благодарность платным подписчикам — колонка сбоку, видна всегда (даже пока список пуст).
+   Текст пишет автор, ники сайт берёт сам: действующие подписки (и забаненные на время или пожизненно — тоже),
+   обновляется раз в минуту. Список прокручивается внутри колонки. */
+const PATRONS_TEXT =
+  "Автор сердечно благодарит всех за платную подписку. Это помогает полноценно заниматься творчеством, позволяет улучшать качество проектов, а также ускоряет выходы новых произведений.";
 function Patrons({ title, text }: { title: string; text: string }) {
   const [nicks, setNicks] = useState<string[] | null>(null);
   useEffect(() => {
@@ -157,28 +175,31 @@ function Patrons({ title, text }: { title: string; text: string }) {
       clearInterval(t);
     };
   }, []);
-  if (!text && !nicks?.length) return null;
   return (
-    <section className="patronbox">
-      <div className="patronbox__ico" aria-hidden>
-        🤝
+    <aside className="patronbox" aria-label="Платным подписчикам">
+      <div className="patronbox__top">
+        <span className="patronbox__ico" aria-hidden>
+          🤝
+        </span>
+        <h2 className="patronbox__title">{title || "Платным подписчикам"}</h2>
       </div>
-      <h2 className="patronbox__title">{title || "Платным подписчикам"}</h2>
-      {text && (
-        <div className="patronbox__text">
-          <Rich text={text} />
-        </div>
-      )}
-      {nicks && nicks.length > 0 ? (
-        <ul className="patronbox__list">
-          {nicks.map((n, i) => (
-            <li key={i}>{n}</li>
-          ))}
-        </ul>
-      ) : nicks ? (
-        <p className="patronbox__empty">Здесь появятся ники платных подписчиков.</p>
-      ) : null}
-    </section>
+      <div className="patronbox__text">
+        <Rich text={text || PATRONS_TEXT} />
+      </div>
+      <div className="patronbox__listwrap">
+        <div className="patronbox__count">Платные подписчики{nicks ? `: ${nicks.length}` : ""}</div>
+        {nicks && nicks.length > 0 ? (
+          <ul className="patronbox__list">
+            {nicks.map((n, i) => (
+              <li key={i}>{n}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className="patronbox__empty">{nicks ? "Здесь появятся ники платных подписчиков." : "Загрузка…"}</p>
+        )}
+      </div>
+      <ThankComments slug="thanks-patrons" />
+    </aside>
   );
 }
 
@@ -191,11 +212,11 @@ export default function Thanks() {
   useEffect(() => {
     if (ready) markThanksSeen();
   }, [ready, t.helpers.length]);
-  const empty = !t.lead && !t.helpers.length && !t.patronsText;
+  const empty = !t.helpers.length;
   return (
     <div className="container page thanks">
       <section className="thanks__hero">
-        <IconHeart size={40} />
+        <IconHeart size={24} />
         <h1 className="thanks__title">Благодарности</h1>
         {t.lead && (
           <div className="thanks__lead">
@@ -204,11 +225,13 @@ export default function Thanks() {
         )}
       </section>
 
-      {empty && <p className="thanks__empty">Скоро здесь появятся имена людей, которые помогают автору.</p>}
-
-      {t.helpers.length > 0 && <Helpers list={t.helpers} />}
-
-      <Patrons title={t.patronsTitle} text={t.patronsText} />
+      <div className="thanks__cols">
+        <div className="thanks__main">
+          {empty && <p className="thanks__empty">Скоро здесь появятся имена людей, которые помогают автору.</p>}
+          {t.helpers.length > 0 && <Helpers list={t.helpers} />}
+        </div>
+        <Patrons title={t.patronsTitle} text={t.patronsText} />
+      </div>
     </div>
   );
 }

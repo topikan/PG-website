@@ -337,7 +337,7 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
     if (!confirm(`Подтвердить почту ${u.email || ""} у "${u.name}" вручную? Делайте так, только если уверены, что адрес настоящий и принадлежит этому человеку.`)) return;
     post("users/action/", { id: u.id, action: "confirm" });
   };
-  const banUser = (u: AUser, term: "week" | "month" | "year", reason: string) => post("users/action/", { id: u.id, action: "ban", term, reason });
+  const banUser = (u: AUser, term: "week" | "month" | "year" | "life", reason: string) => post("users/action/", { id: u.id, action: "ban", term, reason });
   const unbanUser = (u: AUser) => post("users/action/", { id: u.id, action: "unban" });
   const banForever = async (u: AUser, reason: string) => {
     const r = await api<{ mailed?: boolean }>("admin/users/action/", "POST", { id: u.id, action: "ban_forever", reason });
@@ -883,7 +883,7 @@ function Users({
   onBlock: (u: AUser) => void;
   onDelete: (u: AUser) => void;
   onConfirm: (u: AUser) => void;
-  onTimeBan: (u: AUser, term: "week" | "month" | "year", reason: string) => void;
+  onTimeBan: (u: AUser, term: "week" | "month" | "year" | "life", reason: string) => void;
   onUnban: (u: AUser) => void;
   onForever: (u: AUser, reason: string) => Promise<void>;
   gone: AGone[];
@@ -892,7 +892,7 @@ function Users({
 }) {
   const [q, setQ] = useState("");
   const [f, setF] = useState<"all" | "sub" | "free" | "banned" | "gone" | "blocked">("all");
-  const [form, setForm] = useState<{ id: string; kind: "ban" | "forever"; term: "week" | "month" | "year"; reason: string } | null>(null);
+  const [form, setForm] = useState<{ id: string; kind: "ban" | "forever"; term: "week" | "month" | "year" | "life"; reason: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const now = Date.now();
   const list = users.filter((u) => {
@@ -1007,7 +1007,7 @@ function Users({
                       заблокирован
                     </span>
                   ) : isBan ? (
-                    <span className="auser__ban auser__ban--hard">бан до {d(u.banUntil!)}</span>
+                    <span className="auser__ban auser__ban--hard">{u.banUntil! > 4e15 ? "бан ПОЖИЗНЕННО" : `бан до ${d(u.banUntil!)}`}</span>
                   ) : (
                     banned && (
                       <span className="auser__ban">без комментариев</span>
@@ -1026,13 +1026,14 @@ function Users({
                     {open.kind === "ban" ? (
                       <>
                         <div className="banform__t">Бан для "{u.name}"</div>
-                        <p className="banform__hint">Комментарии (читать и писать) и лайки закрыты. Книги, подписка и донаты работают как обычно. Платный подписчик остаётся в благодарностях и счётчиках.</p>
+                        <p className="banform__hint">Комментарии (читать и писать) и лайки закрыты. Книги, подписка и донаты работают как обычно. Платный подписчик остаётся в благодарностях и счётчиках. ПОЖИЗНЕННО — без срока, пока вы сами не снимете бан; аккаунт не удаляется.</p>
                         <div className="banform__terms" role="radiogroup" aria-label="Срок бана">
                           {(
                             [
                               ["week", "Неделя"],
                               ["month", "Месяц"],
                               ["year", "Год"],
+                              ["life", "ПОЖИЗНЕННО"],
                             ] as const
                           ).map(([t, l]) => (
                             <button key={t} role="radio" aria-checked={open.term === t} className={open.term === t ? "is-on" : ""} onClick={() => setForm({ ...open, term: t })}>
@@ -1059,7 +1060,7 @@ function Users({
                       </>
                     ) : (
                       <>
-                        <div className="banform__t">Бан навсегда: "{u.name}"</div>
+                        <div className="banform__t">Удалить с сайта навсегда: "{u.name}"</div>
                         <p className="banform__hint">Аккаунт удалится со всего сайта: из счётчиков и благодарностей. С почты {u.email || ""} больше нельзя будет зарегистрироваться. Комментарии останутся как "удалённый пользователь". Отменить нельзя.</p>
                         <label className="banform__label">
                           Комментарий — уйдёт письмом на его почту (можно оставить пустым)
@@ -1144,7 +1145,7 @@ function Users({
                     </button>
                   )}
                   <button className="is-danger" onClick={() => setForm({ id: u.id, kind: "forever", term: "week", reason: "" })}>
-                    Бан навсегда…
+                    Удалить навсегда…
                   </button>
                   {banned && <button onClick={() => onBan(u)}>Разрешить комментарии</button>}
                   {isBl && <button onClick={() => onBlock(u)}>Разблокировать</button>}

@@ -38,7 +38,22 @@ export default function ActionButtons() {
     };
     check();
     window.addEventListener("hashchange", check);
-    return () => window.removeEventListener("hashchange", check);
+    // ссылка в тексте вида [слова](/#donate) или (/любая-страница/#donate) — окно открывается сразу, без перехода
+    const onClick = (e: MouseEvent) => {
+      if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as HTMLElement).closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || a.target === "_blank") return;
+      const href = a.getAttribute("href") || "";
+      if (!/^(\/[^#]*)?#donate$/.test(href)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setDonate(true);
+    };
+    document.addEventListener("click", onClick, true);
+    return () => {
+      window.removeEventListener("hashchange", check);
+      document.removeEventListener("click", onClick, true);
+    };
   }, []);
 
   const isSub = role === "subscriber";

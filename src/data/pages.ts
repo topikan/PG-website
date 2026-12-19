@@ -293,7 +293,7 @@ export const links0: Links = {
 };
 
 // ---- Благодарности ----
-export type Helper = { name: string; role: string; text: string; photo?: string };
+export type Helper = { id?: string; name: string; role: string; text: string; photo?: string }; // id — для комментариев к карточке (ставит сервер)
 // patrons — старый ручной список, больше не показывается: ники платных подписчиков сайт берёт сам из базы
 export type Thanks = { lead: string; helpers: Helper[]; patronsTitle: string; patronsText: string; patrons: string[] };
 export const thanks0: Thanks = { lead: "", helpers: [], patronsTitle: "Платным подписчикам", patronsText: "", patrons: [] };

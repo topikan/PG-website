@@ -189,6 +189,15 @@ function shape(key: Key, v: unknown): unknown {
       if (v.helpers !== undefined) {
         if (!Array.isArray(v.helpers) || v.helpers.length > 1000) throw new BadData("Неверный список благодарностей");
         for (const h of v.helpers) if (isObj(h)) imagesOwn([h.photo === "" ? undefined : h.photo]);
+        // у каждой карточки — постоянный id (к нему привязаны комментарии); новым карточкам ставим сами
+        const seen = new Set<string>();
+        v.helpers = v.helpers.map((h) => {
+          if (!isObj(h)) return h;
+          let id = typeof h.id === "string" && /^[a-z0-9]{6,16}$/.test(h.id) && !seen.has(h.id) ? h.id : "";
+          if (!id) id = crypto.randomBytes(5).toString("hex");
+          seen.add(id);
+          return { ...h, id };
+        });
       }
       if (v.patrons !== undefined && (!Array.isArray(v.patrons) || v.patrons.length > 10000 || v.patrons.some((x) => typeof x !== "string" || x.length > 100)))
         throw new BadData("Неверный список подписчиков");

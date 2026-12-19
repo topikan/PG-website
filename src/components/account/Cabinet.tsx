@@ -134,7 +134,8 @@ function BanBlock({ ban }: { ban: { until: number; reason?: string } }) {
   const hh = Math.floor((left % 86400000) / 3600000);
   const mm = Math.floor((left % 3600000) / 60000);
   const ss = Math.floor((left % 60000) / 1000);
-  const end = new Date(ban.until).toLocaleString("ru-RU", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const life = ban.until > 4e15; // пожизненно — без срока
+  const end = new Date(Math.min(ban.until, 8.64e15)).toLocaleString("ru-RU", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
   const cell = (n: number, w: [string, string, string]) => (
     <div className="banbox__cell">
       <b>{String(n).padStart(2, "0")}</b>
@@ -143,14 +144,20 @@ function BanBlock({ ban }: { ban: { until: number; reason?: string } }) {
   );
   return (
     <section className="banbox" aria-label="Бан">
-      <div className="banbox__t">Аккаунт временно ограничен</div>
-      <div className="banbox__timer" aria-label={`До конца бана: ${dd} д. ${hh} ч. ${mm} мин.`}>
-        {cell(dd, ["день", "дня", "дней"])}
-        {cell(hh, ["час", "часа", "часов"])}
-        {cell(mm, ["минута", "минуты", "минут"])}
-        {cell(ss, ["секунда", "секунды", "секунд"])}
-      </div>
-      <div className="banbox__end">Бан закончится {end}</div>
+      <div className="banbox__t">{life ? "Бан ПОЖИЗНЕННО" : "Аккаунт временно ограничен"}</div>
+      {life ? (
+        <div className="banbox__end">Без срока — пока автор не снимет бан.</div>
+      ) : (
+        <>
+          <div className="banbox__timer" aria-label={`До конца бана: ${dd} д. ${hh} ч. ${mm} мин.`}>
+            {cell(dd, ["день", "дня", "дней"])}
+            {cell(hh, ["час", "часа", "часов"])}
+            {cell(mm, ["минута", "минуты", "минут"])}
+            {cell(ss, ["секунда", "секунды", "секунд"])}
+          </div>
+          <div className="banbox__end">Бан закончится {end}</div>
+        </>
+      )}
       {ban.reason && (
         <div className="banbox__reason">
           <div className="banbox__reason-k">Причина</div>
@@ -364,7 +371,7 @@ function FollowBlock() {
   const list = follows.map((s) => getWork(s)).filter(Boolean) as Work[];
   return (
     <>
-      <h3 className="cab__sub-h">Слежу за обновлениями книг</h3>
+      <h3 className="cab__sub-h">Слежу за обновлениями проектов</h3>
       {list.length === 0 ? (
         <p className="cab__empty">
           Нажмите &quot;Следить&quot; на странице книги — пришлём уведомление, когда

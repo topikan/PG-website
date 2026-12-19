@@ -874,11 +874,12 @@ body::before {
 }
 .cover__title {
   font-family: var(--font-head);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 12cqw;
   line-height: 1;
   text-transform: uppercase;
   text-shadow: 0 2px 12px #000;
+  letter-spacing: 0.02em;
 }
 .cover__part {
   margin-top: 6px;
@@ -1123,10 +1124,11 @@ body::before {
 }
 .subscribe__title {
   font-family: var(--font-head);
-  font-weight: 700;
+  font-weight: 600;
   font-size: clamp(26px, 3.2vw, 40px);
   text-transform: uppercase;
   line-height: 1.1;
+  letter-spacing: 0.02em;
 }
 .subscribe__title span {
   color: var(--red-hi);
@@ -1144,10 +1146,11 @@ body::before {
 .page__title {
   margin: 0 0 20px;
   font-family: var(--font-head);
-  font-weight: 700;
+  font-weight: 600;
   font-size: clamp(30px, 4vw, 48px);
   text-transform: uppercase;
   line-height: 1.05;
+  letter-spacing: 0.02em;
 }
 .placeholder {
   display: flex;
@@ -1196,10 +1199,11 @@ body::before {
 .book__title {
   margin: 0 0 14px;
   font-family: var(--font-head);
-  font-weight: 700;
-  font-size: clamp(26px, 4vw, 48px);
+  font-weight: 600;
+  font-size: clamp(24px, 3.3vw, 40px);
   text-transform: uppercase;
   line-height: 1.05;
+  letter-spacing: 0.02em;
 }
 .book__part {
   display: block;
@@ -2282,6 +2286,7 @@ body.has-player {
   font-weight: 600;
   line-height: 1;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15);
+  letter-spacing: 0.02em;
 }
 .avatar--sub {
   box-shadow:
@@ -2365,9 +2370,10 @@ body.has-player {
   border-radius: 50%;
   font-family: var(--font-head);
   font-size: 28px;
-  font-weight: 700;
+  font-weight: 600;
   color: #fff;
   box-shadow: 0 0 24px var(--red-glow);
+  letter-spacing: 0.02em;
 }
 .agegate p {
   margin: 0 0 18px;
@@ -2415,10 +2421,11 @@ body.has-player {
 .auth-card__title {
   margin: 0 0 18px;
   font-family: var(--font-head);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 30px;
   text-transform: uppercase;
   text-align: center;
+  letter-spacing: 0.02em;
 }
 .auth {
   display: grid;
@@ -2445,6 +2452,7 @@ body.has-player {
   margin: 0;
   font-family: var(--font-head);
   text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 .auth--sent p {
   margin: 0;
@@ -2681,6 +2689,7 @@ body.has-player {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  letter-spacing: 0.02em;
 }
 .cab__status {
   font-size: 13px;
@@ -2889,6 +2898,7 @@ a.mini:hover {
   font-weight: 500;
   font-size: 16px;
   line-height: 1.2;
+  letter-spacing: 0.02em;
 }
 .mini__sub {
   font-size: 13px;
@@ -2936,6 +2946,7 @@ a.mini:hover {
 .subcard__state {
   font-family: var(--font-head);
   font-size: 19px;
+  letter-spacing: 0.02em;
 }
 .subcard p {
   margin: 4px 0 0;
@@ -3212,10 +3223,11 @@ a.mini:hover {
 .subhero__title {
   margin: 6px 0 16px;
   font-family: var(--font-head);
-  font-weight: 700;
+  font-weight: 600;
   font-size: clamp(30px, 4vw, 50px);
   line-height: 1.05;
   text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 .subhero__title span {
   display: block;
@@ -3347,6 +3359,7 @@ a.mini:hover {
   font-family: var(--font-head);
   font-size: 26px;
   text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 .paybox--guest p,
 .paybox--done p {
@@ -3398,6 +3411,7 @@ a.mini:hover {
   font-family: var(--font-head);
   font-size: 18px;
   color: #fff;
+  letter-spacing: 0.02em;
 }
 .step__body h3 {
   margin: 4px 0 12px;
@@ -3464,6 +3478,7 @@ a.mini:hover {
   font-family: var(--font-head);
   font-size: 18px;
   color: #fff;
+  letter-spacing: 0.02em;
 }
 .choice__sub {
   font-size: 13px;
@@ -3600,6 +3615,7 @@ a.mini:hover {
   font-weight: 600;
   font-size: 26px;
   text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 .subfaq__grid {
   display: grid;
@@ -4150,6 +4166,7 @@ button.video--locked span {
   font-family: var(--font-head);
   font-size: 34px;
   color: #fff;
+  letter-spacing: 0.02em;
 }
 .asub__price span {
   font-size: 18px;
@@ -4186,6 +4203,7 @@ button.video--locked span {
 .shopitem__price {
   font-family: var(--font-head);
   font-size: 24px;
+  letter-spacing: 0.02em;
 }
 /* FAQ: на компьютере две колонки, вопросы раскрываются независимо */
 .faq__head {
@@ -4619,6 +4637,7 @@ button.video--locked span {
   font-size: 34px;
   line-height: 1;
   color: #fff;
+  letter-spacing: 0.02em;
 }
 .tile__l {
   font-size: 13px;
@@ -4714,6 +4733,7 @@ button.video--locked span {
 .apay__sum {
   font-family: var(--font-head);
   font-size: 24px;
+  letter-spacing: 0.02em;
 }
 .apay__sum span {
   font-family: var(--font-body);
@@ -5614,6 +5634,7 @@ button.video--locked span {
   line-height: 1.15;
   text-transform: uppercase;
   overflow-wrap: anywhere;
+  letter-spacing: 0.02em;
 }
 /* картинка в записи — как в обычном посте Telegram / VK: небольшая, целиком, без обрезки */
 .post__img {
@@ -6186,6 +6207,7 @@ button.video--locked span {
   font-size: clamp(34px, 5vw, 60px);
   line-height: 1;
   text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 .about__lead {
   margin: 0 0 20px;
@@ -6210,6 +6232,7 @@ button.video--locked span {
   font-family: var(--font-head);
   font-size: 18px;
   margin-right: 4px;
+  letter-spacing: 0.02em;
 }
 .about__grid {
   display: grid;
@@ -6228,6 +6251,7 @@ button.video--locked span {
   font-family: var(--font-head);
   font-size: 22px;
   text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 .about__card p {
   margin: 0 0 12px;
@@ -6258,6 +6282,7 @@ button.video--locked span {
   font-size: 15px;
   text-transform: uppercase;
   line-height: 1.2;
+  letter-spacing: 0.02em;
 }
 .about__wname small {
   display: block;
@@ -6291,6 +6316,7 @@ button.video--locked span {
   font-family: var(--font-head);
   font-size: 20px;
   text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 .social__handle,
 .contact__handle {
@@ -6337,6 +6363,7 @@ button.video--locked span {
   font-family: var(--font-head);
   font-size: clamp(32px, 5vw, 54px);
   text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 .thanks__hero p {
   margin: 0 auto;
@@ -6453,12 +6480,14 @@ button.video--locked span {
   font-family: var(--font-head);
   font-size: 24px;
   color: var(--red-hi);
+  letter-spacing: 0.02em;
 }
 .thank__name {
   margin: 0;
   font-family: var(--font-head);
   font-size: 19px;
   text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 .thank__role {
   color: var(--red-hi);
@@ -6530,6 +6559,7 @@ button.video--locked span {
   font-family: var(--font-head);
   font-size: 22px;
   text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 .contacts__box p {
   margin: 0 0 12px;
@@ -6915,6 +6945,7 @@ svg {
   font-family: var(--font-head);
   font-size: 20px;
   text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 .legal__body p {
   margin: 0 0 10px;
@@ -7008,6 +7039,7 @@ svg {
   line-height: 1;
   color: var(--red-hi);
   text-shadow: 0 0 24px var(--red-glow);
+  letter-spacing: 0.02em;
 }
 .pp__ph-t {
   font-size: 12px;
@@ -7047,6 +7079,7 @@ svg {
   font-size: 18px;
   line-height: 1.2;
   text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 .pcard__price {
   color: var(--red-hi);
@@ -7078,6 +7111,7 @@ svg {
   border: 2px solid var(--red);
   font-family: var(--font-head);
   color: var(--red-hi);
+  letter-spacing: 0.02em;
 }
 .pitem {
   display: grid;
@@ -7123,6 +7157,7 @@ svg {
   font-family: var(--font-head);
   font-size: 30px;
   color: #fff;
+  letter-spacing: 0.02em;
 }
 .pitem__stock {
   position: static;
@@ -7400,6 +7435,7 @@ svg {
   font-family: var(--font-head);
   font-size: 22px;
   text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 .ost__intro {
   margin: 0 0 14px;
@@ -7441,6 +7477,7 @@ svg {
   font-family: var(--font-head);
   font-size: 24px;
   text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 .about__sec p {
   margin: 0 0 12px;
@@ -7477,6 +7514,7 @@ svg {
   font-family: var(--font-head);
   font-size: 22px;
   text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 
 /* ===== Магазин по ТЗ автора ===== */
@@ -7562,6 +7600,7 @@ svg {
   font-family: var(--font-head);
   font-size: clamp(24px, 3vw, 32px);
   text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 .shop__h3 {
   margin: 0 0 8px;
@@ -7569,6 +7608,7 @@ svg {
   font-size: 21px;
   text-transform: uppercase;
   color: #fff;
+  letter-spacing: 0.02em;
 }
 .shop__sub {
   margin: 18px 0 8px;
@@ -8019,9 +8059,10 @@ html {
 .choice__price {
   font-family: var(--font-head);
   font-size: 26px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--red-hi);
   line-height: 1.1;
+  letter-spacing: 0.02em;
 }
 
 /* ===== Контакты: разделы, личные страницы, донаты ===== */
@@ -8054,6 +8095,7 @@ html {
   font-family: var(--font-head);
   font-size: 24px;
   text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 .donate__lead {
   margin: 0 0 18px;
@@ -9161,6 +9203,7 @@ html {
   font-weight: 600;
   color: #fff;
   white-space: nowrap;
+  letter-spacing: 0.02em;
 }
 .payway__txt small {
   font-size: 12.5px;
@@ -9462,6 +9505,7 @@ video.fslot__play {
   line-height: 1;
   color: #fff;
   font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
 }
 .banbox__cell span {
   margin-top: 6px;
@@ -10254,4 +10298,228 @@ video.fslot__play {
 }
 .drive__stale {
   margin-top: 14px;
+}
+.aed__check {
+  display: block;
+  margin: 4px 0 10px;
+  font-size: 14px;
+  color: #d6d1cb;
+}
+.aed__check input {
+  margin-right: 6px;
+  accent-color: var(--red);
+}
+.aed__related {
+  margin: 4px 0 12px;
+  padding: 8px 12px;
+  border: 1px solid #2e2e2e;
+  border-radius: 4px;
+}
+.aed__related summary {
+  cursor: pointer;
+  font-size: 14px;
+  color: #d6d1cb;
+}
+.aed__related-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 4px 12px;
+  margin-top: 8px;
+  font-size: 14px;
+}
+.aed__related-list input {
+  accent-color: var(--red);
+}
+/* жанр под авторами — приглушённым цветом и курсивом, не сливается со списком авторов */
+.book__genre {
+  color: #b9a58a;
+  font-style: italic;
+  letter-spacing: 0.01em;
+}
+.book__meta {
+  margin-top: 2px;
+}
+.book__meta + .book__status {
+  margin: 0 0 14px;
+}
+.cmt__actions .cmt__like {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #bdb8b2;
+}
+.cmt__actions .cmt__like svg {
+  transition: transform 0.15s;
+}
+.cmt__actions .cmt__like:hover svg {
+  transform: scale(1.12);
+}
+.cmt__actions .cmt__like.is-on {
+  color: var(--red-hi);
+}
+.cmt__actions .cmt__like.is-on svg {
+  fill: currentColor;
+}
+.cmt__actions .cmt__like span {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== Благодарности: компактная шапка, колонка платников сбоку ===== */
+.thanks__hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+  padding: 14px 18px;
+}
+.thanks__hero svg {
+  margin: 0;
+}
+.thanks__title {
+  margin: 0;
+  font-size: clamp(22px, 2.6vw, 30px);
+}
+.thanks__hero .thanks__lead {
+  flex-basis: 100%;
+}
+.thanks__hero .thanks__lead p {
+  font-size: 15px;
+}
+.thanks__cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 22px;
+  align-items: start;
+  margin-top: 22px;
+}
+.thanks__main > .thanks__grid:first-child,
+.thanks__main > .thanks__split:first-child {
+  margin-top: 0;
+}
+.thanks__cols .patronbox {
+  position: sticky;
+  top: 86px;
+  margin: 0;
+  max-width: none;
+  padding: 18px 18px 14px;
+  background: rgba(14, 14, 14, 0.55);
+  text-align: left;
+}
+.thanks__cols .patronbox__top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.thanks__cols .patronbox__ico {
+  margin: 0;
+  font-size: 28px;
+}
+.thanks__cols .patronbox__title {
+  margin: 0;
+  font-size: 19px;
+}
+.thanks__cols .patronbox__text {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.patronbox__listwrap {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  background: transparent;
+}
+.patronbox__count {
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #a8a39d;
+}
+.thanks__cols .patronbox__list {
+  display: block;
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 6px 4px;
+  scrollbar-width: thin;
+}
+.thanks__cols .patronbox__list li {
+  margin: 0;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+.thanks__cols .patronbox__empty {
+  padding: 14px 12px;
+}
+.thank__cmts {
+  margin-top: 14px;
+  text-align: left;
+}
+.thank__cmts-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #bdb8b2;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.thank__cmts-btn:hover {
+  color: #fff;
+}
+.cmts--bare {
+  margin: 12px 0 0;
+  padding: 0;
+}
+.cmts--bare .cmts__guest {
+  padding: 12px 14px;
+}
+@media (max-width: 960px) {
+  .thanks__cols {
+    grid-template-columns: 1fr;
+  }
+  .thanks__cols .patronbox {
+    position: static;
+    order: -1;
+  }
+}
+.eps__item > .eps__pthumb {
+  justify-self: start;
+  align-self: flex-start;
+}
+.eps__pthumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 4px 12px 4px 4px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #eee;
+  font-size: 13px;
+  transition: border-color 0.2s;
+}
+.eps__pthumb:hover {
+  border-color: #fff;
+}
+.eps__pthumb img,
+.eps__pthumb-ph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 44px;
+  border-radius: 4px;
+  object-fit: cover;
+  background: #1d1d1d;
+  -webkit-user-drag: none;
+}
+.eps__pthumb.is-locked {
+  opacity: 0.75;
 }

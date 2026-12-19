@@ -143,7 +143,8 @@ export function siteThanks(): Thanks {
           const o = obj(x);
           const name = str(o.name, 120).trim();
           if (!name) return null;
-          return { name, role: str(o.role, 200).trim(), text: str(o.text, 4000).trim(), photo: okImg(o.photo) ? (o.photo as string) : undefined };
+          const id = typeof o.id === "string" && /^[a-z0-9]{6,16}$/.test(o.id) ? o.id : undefined;
+          return { id, name, role: str(o.role, 200).trim(), text: str(o.text, 4000).trim(), photo: okImg(o.photo) ? (o.photo as string) : undefined };
         },
         1000,
       ) ?? [],

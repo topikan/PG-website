@@ -124,6 +124,13 @@ export function getDb(): DatabaseSync {
       hidden INTEGER NOT NULL DEFAULT 0
     );
     CREATE INDEX IF NOT EXISTS comments_slug ON comments(slug, created);
+    -- лайки комментариев: who = u<id пользователя> или author (Павел из админки)
+    CREATE TABLE IF NOT EXISTS comment_likes (
+      comment_id TEXT NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
+      who TEXT NOT NULL,
+      t INTEGER NOT NULL,
+      PRIMARY KEY (comment_id, who)
+    );
     CREATE TABLE IF NOT EXISTS comment_reports (
       comment_id TEXT NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

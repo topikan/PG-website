@@ -45,6 +45,12 @@ export function roleOfUser(u: { confirmed: number; sub_until: number } | null): 
 
 // существует ли страница, к которой пишут комментарии / ставят лайк
 export function slugExists(slug: string): boolean {
+  // благодарности: общая колонка платных подписчиков и каждая карточка автора (у карточек свой id)
+  if (slug === "thanks-patrons") return true;
+  if (slug.startsWith("thanks-")) {
+    const t = readKey("thanks") as { helpers?: { id?: string }[] } | null;
+    return !!t && Array.isArray(t.helpers) && t.helpers.some((h) => h && `thanks-${h.id}` === slug);
+  }
   if (slug.startsWith("news-")) {
     const news = readKey("news");
     return Array.isArray(news) && news.some((p: { id?: string }) => `news-${p.id}` === slug);

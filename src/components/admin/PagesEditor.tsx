@@ -583,7 +583,7 @@ function ThanksEd() {
         onChange={(helpers) => dr.set({ ...t, helpers })}
         title={(x) => x.name}
         sub={(x) => x.role}
-        make={() => ({ name: "", role: "", text: "" })}
+        make={() => ({ id: Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => b.toString(16).padStart(2, "0")).join(""), name: "", role: "", text: "" })}
         addLabel="Добавить человека"
         max={1000}
         render={(x, s) => (

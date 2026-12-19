@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAccount } from "../RoleProvider";
 import { IconClose } from "../Icons";
+import { daysWord } from "@/lib/site";
 
 const DAY = 86400000;
 
@@ -33,7 +34,7 @@ export default function SubReminder() {
   let text: string | null = null;
   if (rejected) text = "Оплата не подтверждена: перевод не найден. Посмотрите подробности в кабинете.";
   else if (notify.subEnd && left !== null && left > 0 && left <= 3)
-    text = `Подписка закончится через ${left} ${left === 1 ? "день" : "дня"}. Продлите, чтобы не потерять доступ.`;
+    text = `Подписка закончится через ${daysWord(left)}. Продлите, чтобы не потерять доступ.`;
   else if (left !== null && left <= 0 && left > -14) text = "Подписка закончилась. Продлите, чтобы снова открыть всё.";
   if (!text) return null;
 

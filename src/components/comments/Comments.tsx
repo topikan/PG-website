@@ -10,7 +10,7 @@ import { asset } from "@/lib/asset";
 import { banActive, useAccount, type Account } from "../RoleProvider";
 import Avatar from "../account/Avatar";
 import AccessModal from "../auth/AccessModal";
-import { IconStar } from "../Icons";
+import { IconHeart, IconStar } from "../Icons";
 
 /*
   Комментарии к произведению (правила автора):
@@ -87,9 +87,13 @@ export function useIsAuthor() {
 export default function Comments({
   slug,
   title = "Комментарии",
+  membersOnly = false,
+  bare = false,
 }: {
   slug: string;
   title?: string;
+  membersOnly?: boolean; // читать и писать — только зарегистрированным (благодарности)
+  bare?: boolean; // внутри карточки: без большого заголовка
 }) {
   const { ready, account, role } = useAccount();
   const isAuthor = useIsAuthor();
@@ -213,16 +217,33 @@ export default function Comments({
     />
   );
 
+  if (membersOnly && ready && !account && !isAuthor)
+    return (
+      <section className={`block cmts ${bare ? "cmts--bare" : ""}`}>
+        <div className="cmts__guest">
+          <p>Комментарии здесь видят и пишут зарегистрированные пользователи.</p>
+          <button className="btn btn--red btn--sm" onClick={() => setGate(true)}>
+            Зарегистрироваться или войти
+          </button>
+        </div>
+        {gate && <AccessModal initial="register" onClose={() => setGate(false)} />}
+      </section>
+    );
+
   if (ready && timeBan)
     return (
-      <section className="block cmts" id="comments">
-        <div className="block__head">
-          <h2 className="block__title">{title}</h2>
-        </div>
+      <section className={`block cmts ${bare ? "cmts--bare" : ""}`} id={bare ? undefined : "comments"}>
+        {!bare && (
+          <div className="block__head">
+            <h2 className="block__title">{title}</h2>
+          </div>
+        )}
         <div className="cmts__guest cmts__guest--ban">
           <p>
-            Во время бана комментарии закрыты. Бан закончится{" "}
-            {new Date(account!.ban!.until).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" })}
+            Во время бана комментарии закрыты.{" "}
+            {account!.ban!.until > 4e15
+              ? "Бан пожизненный — пока автор его не снимет"
+              : `Бан закончится ${new Date(account!.ban!.until).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" })}`}
           </p>
           <Link href="/account/" className="btn btn--ghost btn--sm">
             Подробнее в кабинете
@@ -232,12 +253,14 @@ export default function Comments({
     );
 
   return (
-    <section className="block cmts" id="comments">
-      <div className="block__head">
-        <h2 className="block__title">
-          {title} {total > 0 && <span className="cmts__count">{total}</span>}
-        </h2>
-      </div>
+    <section className={`block cmts ${bare ? "cmts--bare" : ""}`} id={bare ? undefined : "comments"}>
+      {!bare && (
+        <div className="block__head">
+          <h2 className="block__title">
+            {title} {total > 0 && <span className="cmts__count">{total}</span>}
+          </h2>
+        </div>
+      )}
 
       {!ready ? null : isAuthor ? (
         <>
@@ -459,6 +482,44 @@ function Composer({
   );
 }
 
+// сердечко под комментарием: как у книг — число и нажатие (повторное снимает)
+function CLike({ c, can, onGate }: { c: C; can: boolean; onGate: () => void }) {
+  const [n, setN] = useState(c.likes || 0);
+  const [on, setOn] = useState(!!c.liked);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    setN(c.likes || 0);
+    setOn(!!c.liked);
+  }, [c.likes, c.liked]);
+  return (
+    <button
+      className={`cmt__like ${on ? "is-on" : ""}`}
+      aria-pressed={on}
+      aria-label={`${on ? "Убрать лайк" : "Нравится"}: ${n}`}
+      disabled={busy}
+      onClick={async () => {
+        if (!can) return onGate();
+        setBusy(true);
+        const next = !on;
+        setOn(next);
+        setN((x) => Math.max(0, x + (next ? 1 : -1)));
+        const r = await api<{ likes: number; liked: boolean }>(`comments/${c.id}/like/`, "POST", { on: next });
+        if (r.ok) {
+          setN(r.data.likes);
+          setOn(r.data.liked);
+        } else {
+          setOn(!next);
+          setN((x) => Math.max(0, x + (next ? -1 : 1)));
+          alert((r.data as { error?: string }).error || "Не получилось");
+        }
+        setBusy(false);
+      }}
+    >
+      <IconHeart size={15} /> <span>{n}</span>
+    </button>
+  );
+}
+
 function Item({
   c,
   me,
@@ -572,6 +633,7 @@ function Item({
         )}
         {!editing && (
           <div className="cmt__actions">
+            <CLike c={c} can={canWrite} onGate={onGate} />
             <button onClick={canWrite ? onReply : onGate}>Ответить</button>
             {mine && (
               <button onClick={() => (setDraft(c.text), setEditing(true))}>

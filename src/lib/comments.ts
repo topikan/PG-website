@@ -22,6 +22,8 @@ export type C = {
   reports?: string[]; // кто пожаловался
   demo?: boolean;
   author?: boolean; // написал сам автор (из админки)
+  likes?: number; // сердечки
+  liked?: boolean; // я уже поставил
 };
 
 // Автор на сайте: имя и фото в кружке, под фото — «АВТОР»

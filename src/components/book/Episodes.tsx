@@ -17,7 +17,7 @@ import { formatStart, useFormat, workFormats } from "@/lib/format";
 import { asset } from "@/lib/asset";
 import { useRole } from "../RoleProvider";
 import { usePlayer } from "../player/PlayerProvider";
-import { hasMedia, mediaUrl } from "@/lib/media";
+import { hasMedia, mediaUrl, photoUrls } from "@/lib/media";
 import Gallery from "./Gallery";
 import VideoPlayer from "./VideoPlayer";
 import {
@@ -302,14 +302,8 @@ export default function Episodes({ work }: { work: Work }) {
                   </p>
                 )}
                 {label}
-                {!!c.photoN && (
-                  <button
-                    className={`eps__photos ${open ? "" : "is-locked"}`}
-                    onClick={() => (open ? setPhotos(c) : openGate(c))}
-                    aria-label={`Фото к записи "${c.title}": ${c.photoN}`}
-                  >
-                    {open ? <IconImage size={16} /> : <IconLock size={14} />} Фото · {c.photoN}
-                  </button>
+                {photoCount(c) > 0 && (
+                  <PhotoThumb work={work.slug} c={c} open={open} onOpen={() => (open ? setPhotos(c) : openGate(c))} />
                 )}
                 {c.note && (
                   <span className="eps__notex">{c.note}</span>
@@ -327,6 +321,36 @@ export default function Episodes({ work }: { work: Work }) {
       {modal && <AccessModal initial={modal} onClose={() => setModal(null)} />}
       {photos && <Gallery work={work.slug} ch={photos.slug} title={chName(photos)} onClose={() => setPhotos(null)} />}
     </section>
+  );
+}
+
+// сколько фото у главы: посетителям сервер присылает число, админке — сам список
+const photoCount = (c: Chapter) => c.photoN || c.photos?.length || 0;
+
+// миниатюра первого фото в строке главы (+N, если их несколько); нажатие открывает просмотр
+function PhotoThumb({ work, c, open, onOpen }: { work: string; c: Chapter; open: boolean; onOpen: () => void }) {
+  const [src, setSrc] = useState<string | null>(null);
+  const n = photoCount(c);
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    photoUrls(work, c.slug)
+      .then((r) => live && r?.[0] && setSrc(r[0].thumb))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [work, c.slug, open, n]);
+  return (
+    <button className={`eps__pthumb ${open ? "" : "is-locked"}`} onClick={onOpen} aria-label={`Фото к "${c.title}": ${n}`}>
+      {open && src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt="" draggable={false} onContextMenu={(e) => e.preventDefault()} />
+      ) : (
+        <span className="eps__pthumb-ph">{open ? <IconImage size={18} /> : <IconLock size={16} />}</span>
+      )}
+      <span className="eps__pthumb-l">{n > 1 ? `Фото · ${n}` : "Фото"}</span>
+    </button>
   );
 }
 

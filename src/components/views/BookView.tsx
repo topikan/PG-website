@@ -15,7 +15,8 @@ import RichText from "@/components/RichText";
 import Comments from "@/components/comments/Comments";
 import { Placeholder } from "@/components/Blocks";
 
-const unitShort: Record<string, string> = { глава: "гл.", рассказ: "расск.", серия: "сер.", эпизод: "эпиз.", запись: "зап." };
+// что «выходит по мере готовности», если автор не вписал своё слово
+const UNIT_PLURAL: Record<string, string> = { глава: "главы", рассказ: "рассказы", серия: "серии", эпизод: "эпизоды", запись: "записи" };
 
 // Страница произведения. Данные — из каталога, который автор правит в админке.
 export default function BookView({ slug }: { slug: string }) {
@@ -28,9 +29,12 @@ export default function BookView({ slug }: { slug: string }) {
   }, [ready, w]);
   if (!w || (w.draft && ready && !localStorage.getItem("pg-admin")))
     return <Placeholder title="Произведение не найдено" stage="404" />;
-  const sameSeries = w.series ? catalog().filter((x) => x.series === w.series && x.slug !== w.slug) : [];
+  // другие книги серии: та же «Серия» (без учёта регистра и пробелов) или книга выбрана в «Связанные книги» (в любую сторону)
+  const key = (s?: string) => (s || "").trim().toLowerCase();
+  const sameSeries = catalog().filter(
+    (x) => x.slug !== w.slug && !x.draft && ((key(w.series) && key(x.series) === key(w.series)) || w.related?.includes(x.slug) || x.related?.includes(w.slug)),
+  );
   // «Вместо пролога» (без номера) не считаем главой; если номеров нет совсем (как в «Послесловии») — считаем всё
-  const count = w.chapters?.filter((c) => c.label).length || w.chapters?.length || 0;
   const name = `${w.title}${w.part ? ` (${w.part.toLowerCase()})` : ""}`;
 
   return (
@@ -62,21 +66,16 @@ export default function BookView({ slug }: { slug: string }) {
               <span className="book__authors-k">Авторы:</span> {w.authors}
             </div>
           )}
-          {w.status && (
-            <div className={`book__status book__status--${w.status === "done" ? "done" : "ongoing"}`}>
-              {w.status === "done" ? "Проект завершён" : "Проект в работе, главы выходят по мере готовности"}
-            </div>
-          )}
           <div className="book__meta">
-            <span>{w.short}</span>
+            <span className="book__genre">{w.short}</span>
             {w.adult && w.warning && <span className="book__warn">{w.warning}</span>}
-            {count > 0 && (
-              <span>
-                {count} {unitShort[w.unit || "глава"]}
-              </span>
-            )}
             {w.duration && <span>{w.duration}</span>}
           </div>
+          {w.status && (
+            <div className={`book__status book__status--${w.status === "done" ? "done" : "ongoing"}`}>
+              {w.status === "done" ? "Проект завершён" : `Проект в работе, ${(w.statusWhat || UNIT_PLURAL[w.unit || "глава"] || "главы").trim()} выходят по мере готовности`}
+            </div>
+          )}
         </div>
         <div className="book__body">
           {w.about ? (

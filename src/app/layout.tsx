@@ -15,10 +15,26 @@ import MiniPlayer from "@/components/player/MiniPlayer";
 import SubReminder from "@/components/sub/SubReminder";
 import ContentGuard from "@/components/ContentGuard";
 import { asset } from "@/lib/asset";
+// шрифт заголовков — свой, с сайта (раньше его не было, и браузер подставлял узкий Arial Narrow — буквы слипались)
+import "@fontsource/oswald/cyrillic-500.css";
+import "@fontsource/oswald/cyrillic-600.css";
+import "@fontsource/oswald/latin-500.css";
+import "@fontsource/oswald/latin-600.css";
 
 export const metadata: Metadata = {
-  title: { default: "Паль Городенский — официальный сайт автора", template: "%s — Паль Городенский" },
-  description: "Аудиофильмы, книги и видео Паля Городенского, писателя-декламатора.",
+  // так сайт называется в поисковиках и во вкладке браузера (по просьбе автора)
+  title: { default: "Паль Городенский (официальный сайт писателя)", template: "%s — Паль Городенский (официальный сайт писателя)" },
+  description: "Официальный сайт писателя Паля Городенского: аудиокниги, аудиофильмы, книги и видео.",
+  applicationName: "Паль Городенский",
+  metadataBase: new URL(process.env.SITE_URL || "https://gorodensky.net"),
+  openGraph: {
+    type: "website",
+    siteName: "Паль Городенский (официальный сайт писателя)",
+    title: "Паль Городенский (официальный сайт писателя)",
+    description: "Официальный сайт писателя Паля Городенского: аудиокниги, аудиофильмы, книги и видео.",
+    locale: "ru_RU",
+    images: [{ url: "/icons/icon-512.png", width: 512, height: 512, alt: "ПГ" }],
+  },
   // Прототип: закрыт от поисковиков
   robots: { index: false, follow: false },
   manifest: asset("/manifest.webmanifest"),
@@ -26,7 +42,9 @@ export const metadata: Metadata = {
     icon: [
       { url: asset("/icons/icon-32.png"), sizes: "32x32", type: "image/png" },
       { url: asset("/icons/icon-192.png"), sizes: "192x192", type: "image/png" },
+      { url: asset("/icons/icon-512.png"), sizes: "512x512", type: "image/png" },
     ],
+    shortcut: asset("/favicon.ico"),
     apple: asset("/icons/icon-180.png"),
   },
 };

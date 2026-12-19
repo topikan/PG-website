@@ -11,13 +11,13 @@ export default function FollowButton({ slug }: { slug: string }) {
   if (!account)
     return (
       <Link href={`/register/?next=${encodeURIComponent(`/book/${slug}/`)}`} className="follow" title="Нужна регистрация">
-        <IconBell size={18} /> Следить за обновлениями книги
+        <IconBell size={18} /> Следить за обновлениями проекта
       </Link>
     );
   const on = follows.includes(slug);
   return (
     <button className={`follow ${on ? "is-on" : ""}`} onClick={() => toggleFollow(slug)} aria-pressed={on}>
-      <IconBell size={18} /> {on ? "Вы следите за обновлениями книги" : "Следить за обновлениями книги"}
+      <IconBell size={18} /> {on ? "Вы следите за обновлениями проекта" : "Следить за обновлениями проекта"}
     </button>
   );
 }

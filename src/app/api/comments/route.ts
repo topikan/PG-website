@@ -12,9 +12,15 @@ export const dynamic = "force-dynamic";
 export function GET(req: NextRequest) {
   const slug = req.nextUrl.searchParams.get("slug") || "";
   if (!SLUG_RE.test(slug)) return fail(400, "Неверный адрес");
+  const user = userFromRequest(req);
+  const admin = adminFromRequest(req);
   // забаненному комментарии закрыты и для чтения
-  if (isBanned(userFromRequest(req))) return json([]);
-  return json(listComments(slug));
+  if (isBanned(user)) return json([]);
+  // комментарии к благодарностям — только для зарегистрированных
+  if (slug.startsWith("thanks-") && !user && !admin) return json([]);
+  const res = json(listComments(slug, admin?.role === "pavel" ? "author" : user ? `u${user.id}` : undefined));
+  res.headers.set("Cache-Control", "no-store");
+  return res;
 }
 
 // Новый комментарий или ответ. Пишут вошедшие с подтверждённой почтой; автор — из админки.

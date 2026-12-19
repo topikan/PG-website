@@ -82,6 +82,7 @@ export default function WorksEditor() {
         isNew={isNew}
         taken={list.filter((w) => w !== edit).map((w) => w.slug)}
         series={[...new Set(list.map((w) => w.series).filter(Boolean))] as string[]}
+        others={list.filter((w) => w !== edit).map((w) => ({ slug: w.slug, title: `${w.title}${w.part ? ` (${w.part})` : ""}` }))}
         onCancel={() => setEdit(null)}
         onSave={(w) => {
           const next = isNew ? [{ ...w, addedAt: Date.now() }, ...list] : list.map((x) => (x === edit ? w : x));
@@ -189,6 +190,7 @@ function Editor({
   isNew,
   taken,
   series,
+  others,
   onCancel,
   onSave,
 }: {
@@ -196,6 +198,7 @@ function Editor({
   isNew: boolean;
   taken: string[];
   series: string[];
+  others: { slug: string; title: string }[];
   onCancel: () => void;
   onSave: (w: Work) => void;
 }) {
@@ -262,6 +265,7 @@ function Editor({
       title,
       part: w.part?.trim() || undefined,
       series: w.series?.trim() || undefined,
+      statusWhat: w.status === "ongoing" ? w.statusWhat?.trim() || undefined : undefined,
       authors: w.authors?.trim() || undefined,
       short: w.short.trim(),
       about: paragraphs.length ? paragraphs : undefined,
@@ -324,7 +328,7 @@ function Editor({
             <F label="Часть / том" hint="&quot;Том первый&quot;, &quot;Часть вторая&quot;">
               <input value={w.part || ""} onChange={(e) => set({ part: e.target.value })} maxLength={60} />
             </F>
-            <F label="Серия" hint="Книги одной серии показываются вместе">
+            <F label="Серия" hint="Впишите одинаковое название серии у нескольких книг — они покажутся внизу страницы друг у друга">
               <input value={w.series || ""} onChange={(e) => set({ series: e.target.value })} list="aed-series" maxLength={80} />
               <datalist id="aed-series">
                 {series.map((s) => (
@@ -333,8 +337,29 @@ function Editor({
               </datalist>
             </F>
           </div>
+          <details className="aed__related">
+            <summary>Связанные книги {w.related?.length ? `(${w.related.length})` : ""} — показываются внизу страницы в «Другие книги серии»</summary>
+            <div className="aed__related-list">
+              {others.map((o) => (
+                <label key={o.slug}>
+                  <input
+                    type="checkbox"
+                    checked={!!w.related?.includes(o.slug)}
+                    onChange={(e) => {
+                      const r = new Set(w.related || []);
+                      if (e.target.checked) r.add(o.slug);
+                      else r.delete(o.slug);
+                      set({ related: r.size ? [...r] : undefined });
+                    }}
+                  />{" "}
+                  {o.title}
+                </label>
+              ))}
+            </div>
+            <p className="field__hint">Связь работает в обе стороны: отметили здесь — и эта книга появится на странице выбранной.</p>
+          </details>
           <F label="Подпись под обложкой" hint="&quot;Сборник постапокалиптических рассказов&quot;, &quot;Роман-катастрофа&quot;">
-            <input value={w.short} onChange={(e) => set({ short: e.target.value })} maxLength={120} />
+            <input value={w.short} onChange={(e) => set({ short: e.target.value })} maxLength={300} />
           </F>
           <F label="Авторы" hint="Через запятую, сколько угодно. Пусто — не показывать">
             <textarea value={w.authors || ""} onChange={(e) => set({ authors: e.target.value })} rows={2} maxLength={3000} />
@@ -353,13 +378,13 @@ function Editor({
       </div>
 
       <F label="Описание вверху страницы" hint="Абзацы — через пустую строку. Ссылка: [слова](/адрес/), например [в бумажной версии](/shop/имя-книги/)">
-        <textarea value={about} onChange={(e) => setAbout(e.target.value)} rows={7} maxLength={6000} />
+        <textarea value={about} onChange={(e) => setAbout(e.target.value)} rows={7} maxLength={30000} />
       </F>
       <F label="Пометка под описанием" hint="Например: &quot;Внимание! Первый рассказ озвучен без опыта…&quot;">
-        <input value={w.notice || ""} onChange={(e) => set({ notice: e.target.value })} maxLength={300} />
+        <textarea value={w.notice || ""} onChange={(e) => set({ notice: e.target.value })} rows={2} maxLength={3000} />
       </F>
       <F label="Пояснение над списком глав" hint="Отдельной строкой под &quot;Все мои аудиофильмы рекомендуется слушать в наушниках&quot;. Пусто — не показывать">
-        <input value={w.listNote || ""} onChange={(e) => set({ listNote: e.target.value || undefined })} maxLength={400} />
+        <textarea value={w.listNote || ""} onChange={(e) => set({ listNote: e.target.value || undefined })} rows={2} maxLength={3000} />
       </F>
 
       <div className="aed__row">
@@ -392,8 +417,13 @@ function Editor({
           <select value={w.status || ""} onChange={(e) => set({ status: (e.target.value || undefined) as Work["status"] })} className="aed__select">
             <option value="">Не показывать</option>
             <option value="done">Проект завершён (зелёная)</option>
-            <option value="ongoing">Проект в работе, главы выходят по мере готовности (красная)</option>
+            <option value="ongoing">Проект в работе, … выходят по мере готовности (красная)</option>
           </select>
+          {w.status === "ongoing" && (
+            <F label="Что выходит по мере готовности" hint="Например: главы, рассказы, эпизоды, серии. Получится: Проект в работе, главы выходят по мере готовности">
+              <input value={w.statusWhat || ""} onChange={(e) => set({ statusWhat: e.target.value })} maxLength={40} placeholder="главы" />
+            </F>
+          )}
         </fieldset>
         <fieldset className="aed__set">
           <legend>Ещё</legend>
@@ -491,15 +521,19 @@ function Editor({
                   <F label="Длительность" hint="Ставится сама при загрузке аудио. Можно поправить: 1:12:30">
                     <input value={c.duration || ""} onChange={(e) => setCh(i, { duration: e.target.value })} maxLength={12} />
                   </F>
-                  <F label="Пометка справа от названия" hint="&quot;Скоро&quot;, &quot;В работе&quot;">
-                    <input value={c.tag || ""} onChange={(e) => setCh(i, { tag: e.target.value })} maxLength={80} />
+                  <F label="Пометка справа от названия" hint="&quot;Скоро&quot;, &quot;В работе&quot; — любой текст">
+                    <input value={c.tag || ""} onChange={(e) => setCh(i, { tag: e.target.value })} maxLength={300} />
                   </F>
                 </div>
+                <label className="aed__check">
+                  <input type="checkbox" checked={!!c.soon || !!c.soonIn?.length} onChange={(e) => setCh(i, { soon: e.target.checked || undefined, soonIn: undefined })} /> Ещё не вышла — никому не открывается
+                  (вместо доступа пишется &quot;Скоро премьера&quot;)
+                </label>
                 <F label="Пояснение над надписью доступа" hint="Видно всем, в красной рамке. &quot;Спин-офф романа &quot;Дезактивация&quot;&quot;, &quot;Посвящается …&quot;. Каждая строка — отдельно">
-                  <textarea value={c.info || ""} onChange={(e) => setCh(i, { info: e.target.value })} rows={2} maxLength={600} />
+                  <textarea value={c.info || ""} onChange={(e) => setCh(i, { info: e.target.value })} rows={3} maxLength={5000} />
                 </F>
                 <F label="Пояснение под надписью доступа" hint="Видно всем. Жанры и прочее: &quot;Антиутопия, мистика, боевик&quot;">
-                  <textarea value={c.note || ""} onChange={(e) => setCh(i, { note: e.target.value })} rows={2} maxLength={600} />
+                  <textarea value={c.note || ""} onChange={(e) => setCh(i, { note: e.target.value })} rows={3} maxLength={5000} />
                 </F>
                 <div className="ach__files">
                   {(["audio", "video"] as const)

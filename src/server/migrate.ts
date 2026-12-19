@@ -1,4 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
+import crypto from "node:crypto";
 import { MOY_PUT, ZOLOTYE_NITI } from "@/data/works";
 
 /*
@@ -159,6 +160,46 @@ const FIXES: Fix[] = [
       const offBoosty = (l: unknown) =>
         Array.isArray(l) ? l.map((x) => (isObj(x) && (x.icon === "boosty" || /boosty\.to/i.test(String(x.href || ""))) ? { ...x, off: true } : x)) : l;
       return { ...v, donate, channels: offBoosty(v.channels), personal: offBoosty(v.personal) };
+    },
+  },
+  {
+    // пояснения у глав автор пишет сам: убираем вписанные в код пометки, которые нельзя было поправить в админке
+    name: "2026-12-20-chapter-notes-editable",
+    note: "Убраны встроенные пометки у глав (\"Скоро ранний доступ…\"), пояснения теперь только из админки",
+    run: (key, v) => {
+      if (key !== "catalog" || !Array.isArray(v)) return;
+      return v.map((w) => {
+        if (!isObj(w) || !Array.isArray(w.chapters)) return w;
+        return {
+          ...w,
+          chapters: w.chapters.map((c: unknown) => {
+            if (!isObj(c)) return c;
+            const x: Record<string, unknown> = { ...c };
+            delete x.tagBy;
+            // «скоро» только для части версий → вся глава «скоро» (галочка в админке)
+            if (Array.isArray(x.soonIn)) {
+              const fm = Array.isArray(x.formats) ? x.formats : [];
+              if (x.soonIn.length && fm.every((f) => (x.soonIn as unknown[]).includes(f))) x.soon = true;
+              delete x.soonIn;
+            }
+            if (w.slug === "igry-bogov" && x.slug === "rasskaz-3") delete x.tag;
+            if (w.slug === "lyudi-nelyudi-3" && x.label === "Эпизод IV") {
+              if (x.tag === "Скоро ранний доступ для платных подписчиков") delete x.tag;
+              if (x.note === "Через какое-то время этот рассказ будет доступен бесплатно — после регистрации на сайте.") delete x.note;
+            }
+            return x;
+          }),
+        };
+      });
+    },
+  },
+  {
+    // у благодарностей появились комментарии — каждой карточке нужен постоянный id
+    name: "2026-12-20-thanks-ids",
+    note: "Карточкам благодарностей выданы постоянные номера (для комментариев)",
+    run: (key, v) => {
+      if (key !== "thanks" || !isObj(v) || !Array.isArray(v.helpers)) return;
+      return { ...v, helpers: v.helpers.map((h: unknown) => (isObj(h) && !h.id ? { ...h, id: crypto.randomBytes(5).toString("hex") } : h)) };
     },
   },
 ];

@@ -25,10 +25,12 @@ type Row = {
   hue: number | null;
   sub_until: number | null;
   reports: number;
+  likes: number;
 };
 
 const SELECT = `SELECT c.*, u.nick, u.avatar, u.hue, u.sub_until,
-  (SELECT COUNT(*) FROM comment_reports r WHERE r.comment_id = c.id) AS reports
+  (SELECT COUNT(*) FROM comment_reports r WHERE r.comment_id = c.id) AS reports,
+  (SELECT COUNT(*) FROM comment_likes l WHERE l.comment_id = c.id) AS likes
   FROM comments c LEFT JOIN users u ON u.id = c.user_id`;
 
 function view(r: Row, forAdmin: boolean) {
@@ -49,14 +51,28 @@ function view(r: Row, forAdmin: boolean) {
     hidden: forAdmin ? !!r.hidden || undefined : undefined,
     author: !!r.author || undefined,
     reports: forAdmin && r.reports ? Array.from({ length: r.reports }, (_, i) => String(i)) : undefined,
+    likes: gone ? 0 : r.likes || 0,
   };
 }
 
-export function listComments(slug: string) {
+export function listComments(slug: string, me?: string) {
   const rows = getDb().prepare(`${SELECT} WHERE c.slug = ? ORDER BY c.created`).all(slug) as Row[];
   // скрытые и удалённые без ответов не показываем вовсе
   const hasReplies = new Set(rows.filter((r) => !r.deleted && !r.hidden).map((r) => r.parent).filter(Boolean));
-  return rows.filter((r) => (!r.deleted && !r.hidden) || hasReplies.has(r.id)).map((r) => view(r, false));
+  const mine = me
+    ? new Set((getDb().prepare("SELECT l.comment_id FROM comment_likes l JOIN comments c ON c.id = l.comment_id WHERE c.slug = ? AND l.who = ?").all(slug, me) as { comment_id: string }[]).map((x) => x.comment_id))
+    : null;
+  return rows
+    .filter((r) => (!r.deleted && !r.hidden) || hasReplies.has(r.id))
+    .map((r) => ({ ...view(r, false), ...(mine?.has(r.id) ? { liked: true } : {}) }));
+}
+
+// лайк комментария (повторный — снимает); возвращает новое число
+export function likeComment(id: string, who: string, on: boolean) {
+  const db = getDb();
+  if (on) db.prepare("INSERT OR IGNORE INTO comment_likes (comment_id, who, t) VALUES (?, ?, ?)").run(id, who, Date.now());
+  else db.prepare("DELETE FROM comment_likes WHERE comment_id = ? AND who = ?").run(id, who);
+  return (db.prepare("SELECT COUNT(*) n FROM comment_likes WHERE comment_id = ?").get(id) as { n: number }).n;
 }
 
 export function listAllComments(limit = 1000) {

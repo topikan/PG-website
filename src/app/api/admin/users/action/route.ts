@@ -14,7 +14,8 @@ const who = (role: string, login: string) => `${role === "pavel" ? "Павел" 
   mute / unmute (запрет комментариев), sub (подписка до даты; 0 — отменить), delete (удалить навсегда).
 */
 const DAY = 86400000;
-const BAN_DAYS: Record<string, [number, string]> = { week: [7, "на неделю"], month: [30, "на месяц"], year: [365, "на год"] };
+const BAN_DAYS: Record<string, [number, string]> = { week: [7, "на неделю"], month: [30, "на месяц"], year: [365, "на год"], life: [0, "ПОЖИЗНЕННО"] };
+const LIFE_BAN = 8.64e15; // «пожизненно»: без срока, снимает только автор
 const cleanReason = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\r/g, "").replace(/[«»“”„]/g, '"').trim().slice(0, max) : "");
 
 export async function POST(req: NextRequest) {
@@ -77,14 +78,15 @@ export async function POST(req: NextRequest) {
       break;
     case "delete":
       db.prepare("DELETE FROM users WHERE id = ?").run(id);
+      db.prepare("DELETE FROM comment_likes WHERE who = ?").run(`u${id}`);
       logAction(by, `Удалил(а) пользователя: ${u.nick}`);
       break;
     case "ban": {
       // бан на время: комментарии (читать и писать) и лайки закрыты; книги, подписка, донаты — как обычно
       const t = typeof d.term === "string" ? BAN_DAYS[d.term] : undefined;
-      if (!t) return fail(400, "Выберите срок: неделя, месяц или год");
+      if (!t) return fail(400, "Выберите срок: неделя, месяц, год или пожизненно");
       const reason = cleanReason(d.reason, 1000);
-      const until = Date.now() + t[0] * DAY;
+      const until = d.term === "life" ? LIFE_BAN : Date.now() + t[0] * DAY;
       db.prepare("UPDATE users SET ban_until = ?, ban_reason = ? WHERE id = ?").run(until, reason || null, id);
       logAction(by, `Забанил(а) ${t[1]}: ${u.nick}${reason ? ` — "${reason.slice(0, 120)}"` : ""}`);
       break;
@@ -103,6 +105,7 @@ export async function POST(req: NextRequest) {
       const mailed = await sendMail(u.email, "Ваш аккаунт удалён", l.html, l.text).catch(() => false);
       db.prepare("INSERT OR REPLACE INTO banned_emails (email_hash, nick, created, reason, by) VALUES (?, ?, ?, ?, ?)").run(emailHash(u.email), u.nick, Date.now(), reason || null, by);
       db.prepare("DELETE FROM users WHERE id = ?").run(id);
+      db.prepare("DELETE FROM comment_likes WHERE who = ?").run(`u${id}`);
       logAction(by, `Забанил(а) навсегда и удалил(а): ${u.nick}${mailed ? " (письмо отправлено)" : " (письмо не ушло)"}`);
       return json({ ok: true, mailed });
     }
