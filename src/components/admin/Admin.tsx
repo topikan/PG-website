@@ -515,7 +515,7 @@ function Overview({
     (u) =>
       u.subUntil &&
       u.subUntil > Date.now() &&
-      u.subUntil - Date.now() < 3 * DAY,
+      u.subUntil - Date.now() < 5 * DAY,
   ).length;
   // 1 подписчик, 2 подписчика, 5 подписчиков
   const pl = (n: number, one: string, few: string, many: string) => {
@@ -582,7 +582,7 @@ function Overview({
             Подтверждено оплат за 30 дней: <b>{month}</b>
           </li>
           <li>
-            Подписка заканчивается в ближайшие 3 дня: <b>{ending}</b>
+            Подписка заканчивается в ближайшие 5 дней: <b>{ending}</b>
           </li>
           <li>
             Уведомления о новых оплатах:{" "}

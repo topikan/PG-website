@@ -378,7 +378,7 @@ function SubBlock({ account, sub }: { account: Account; sub: boolean }) {
                 ? "Всё творчество открыто без ограничений по сроку."
                 : left <= 3
                   ? `Осталось ${left} дн. Продлите, чтобы не потерять доступ.`
-                  : `Осталось ${left} дн. За 3 дня до конца напомним.`}
+                  : `Осталось ${left} дн. За 5 дней до конца напомним.`}
             </p>
           </div>
           <Link
@@ -962,7 +962,7 @@ function SettingsBlock() {
         checked={notify.subEnd}
         onChange={(v) => setNotify({ ...notify, subEnd: v })}
         label="Напомнить о конце подписки"
-        hint="За 3 дня до окончания"
+        hint="За 5 дней до окончания"
       />
       <p className="cab__hint">
         Уведомления приходят на телефон или компьютер, если сайт добавлен
