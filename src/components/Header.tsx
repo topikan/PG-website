@@ -1,5 +1,6 @@
 "use client";
 
+import { remindDays, useSiteVersion } from "@/lib/site";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
@@ -29,6 +30,7 @@ const plural = (n: number, one: string, few: string, many: string) => {
 // Шапка по макету автора: сверху большой логотип и баннер новинок,
 // под ними меню по центру. Меню закрепляется при прокрутке (постоянная шапка).
 export default function Header() {
+  useSiteVersion(); // настройки из админки (срок напоминания и т. п.)
   const pathname = usePathname();
   const { ready, account, role } = useAccount();
   // точка «есть новое» на вкладках: новые книги/главы и новости
@@ -136,7 +138,7 @@ export default function Header() {
                 <span>{account.name}</span>
                 {/* сколько осталось платной подписки (просьба автора) */}
                 {role === "subscriber" && (
-                  <small className={`top__left ${!isLifetime(account.subUntil) && daysLeft(account.subUntil) <= 5 ? "is-soon" : ""}`}>
+                  <small className={`top__left ${!isLifetime(account.subUntil) && daysLeft(account.subUntil) <= remindDays() ? "is-soon" : ""}`}>
                     {isLifetime(account.subUntil) ? "Подписка навсегда" : `Подписка: осталось ${daysText(daysLeft(account.subUntil))}`}
                   </small>
                 )}
@@ -218,7 +220,7 @@ export default function Header() {
                 <span className="top__who">
                   <span>{account.name}</span>
                   {role === "subscriber" && (
-                    <small className={`top__left ${!isLifetime(account.subUntil) && daysLeft(account.subUntil) <= 5 ? "is-soon" : ""}`}>
+                    <small className={`top__left ${!isLifetime(account.subUntil) && daysLeft(account.subUntil) <= remindDays() ? "is-soon" : ""}`}>
                       {isLifetime(account.subUntil) ? "Подписка навсегда" : `Подписка: осталось ${daysText(daysLeft(account.subUntil))}`}
                     </small>
                   )}

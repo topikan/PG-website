@@ -1,5 +1,6 @@
 "use client";
 
+import { daysWord, remindDays } from "@/lib/site";
 import { keepPanelInView } from "@/lib/ui";
 import { isLifetime, LIFETIME } from "@/data/payment";
 
@@ -515,7 +516,7 @@ function Overview({
     (u) =>
       u.subUntil &&
       u.subUntil > Date.now() &&
-      u.subUntil - Date.now() < 5 * DAY,
+      u.subUntil - Date.now() < remindDays() * DAY,
   ).length;
   // 1 подписчик, 2 подписчика, 5 подписчиков
   const pl = (n: number, one: string, few: string, many: string) => {
@@ -582,7 +583,7 @@ function Overview({
             Подтверждено оплат за 30 дней: <b>{month}</b>
           </li>
           <li>
-            Подписка заканчивается в ближайшие 5 дней: <b>{ending}</b>
+            Подписка заканчивается в ближайшие {daysWord(remindDays())}: <b>{ending}</b>
           </li>
           <li>
             Уведомления о новых оплатах:{" "}
@@ -1256,6 +1257,13 @@ function Settings({
           {field("rubMonth", "Рублей за месяц", "300")}
           {field("rubYear", "Рублей за год", "3000")}
         </div>
+      </Sec>
+      <Sec title="Напоминание о продлении">
+        <p className="cab__hint">
+          За сколько дней до конца подписки начинает мягко мигать кнопка &quot;Продлить подписку&quot;, выделяется счётчик дней под ником и появляется
+          напоминание в кабинете. Пусто — 5. В текстах страниц можно написать {"{дней}"} — подставится, например, &quot;5 дней&quot;.
+        </p>
+        <div className="aset">{field("remindDays", "Дней до конца подписки (1–30)", "5")}</div>
       </Sec>
       <Sec title="Администраторы">
         <ul className="adm__facts">

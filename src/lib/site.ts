@@ -208,11 +208,25 @@ export function prices(): { month: number; year: number } {
   return { month: num(s.usdMonth) || USD0.month, year: num(s.usdYear) || USD0.year };
 }
 export const usdText = (n: number) => `${n}$`;
+// за сколько дней до конца подписки напоминать о продлении (настройка в админке, по умолчанию 5)
+export const REMIND0 = 5;
+export function remindDays(): number {
+  if (typeof window === "undefined" || !isHydrated()) return REMIND0;
+  const n = Math.round(num(obj(storeGet("settings")).remindDays));
+  return n >= 1 && n <= 30 ? n : REMIND0;
+}
+export const daysWord = (n: number) => {
+  const a = n % 10, b = n % 100;
+  return `${n} ${a === 1 && b !== 11 ? "день" : a >= 2 && a <= 4 && (b < 12 || b > 14) ? "дня" : "дней"}`;
+};
 export const priceFor = (months: number) => (months === 12 ? prices().year : prices().month);
 // {месяц} и {год} в текстах → цена
 export const withPrices = (t: string) => {
   const p = prices();
-  return t.replace(/\{месяц\}/g, usdText(p.month)).replace(/\{год\}/g, usdText(p.year));
+  return t
+    .replace(/\{месяц\}/g, usdText(p.month))
+    .replace(/\{год\}/g, usdText(p.year))
+    .replace(/\{дней\}/g, daysWord(remindDays()));
 };
 
 // ---- Сохранение из админки ----

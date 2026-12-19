@@ -95,7 +95,7 @@ export const priceNum = (s: unknown) => {
   return Number.isFinite(n) && n > 0 && n < 1_000_000 ? Math.round(n * 100) / 100 : 0;
 };
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
-const SETTINGS = ["card", "yoomoney", "donateBot", "tributeSub", "tributeDonate", "yoomoneyLink", "rubMonth", "rubYear", "usdMonth", "usdYear"] as const;
+const SETTINGS = ["card", "yoomoney", "donateBot", "tributeSub", "tributeDonate", "yoomoneyLink", "remindDays", "rubMonth", "rubYear", "usdMonth", "usdYear"] as const;
 
 // форма данных по ключу (подробная проверка полей — ещё и на клиенте при чтении)
 // картинка в данных — только своя: встроенная обложка/фото товара или загруженная в админке
@@ -156,6 +156,7 @@ function shape(key: Key, v: unknown): unknown {
         throw new BadData("Ссылка ЮMoney должна быть вида https://yoomoney.ru/…");
       for (const k of ["tributeSub", "tributeDonate"] as const)
         if (out[k] && !/^https:\/\/(web\.tribute\.tg|t\.me)\/[A-Za-z0-9_/?=&.-]{1,150}$/.test(out[k])) throw new BadData("Ссылка Tribute должна быть вида https://web.tribute.tg/…");
+      if (out.remindDays && !/^([1-9]|[12][0-9]|30)$/.test(out.remindDays.trim())) throw new BadData("За сколько дней напоминать — число от 1 до 30");
       for (const k of ["usdMonth", "usdYear", "rubMonth", "rubYear"] as const)
         if (out[k] && !(priceNum(out[k]) > 0)) throw new BadData("Цена должна быть числом больше нуля");
       return out;
@@ -271,6 +272,7 @@ function describe(key: Key, prev: unknown, next: unknown): string[] {
         usdMonth: "цену подписки за месяц ($)",
         usdYear: "цену подписки за год ($)",
         rubMonth: "цену за месяц в рублях",
+        remindDays: "за сколько дней напоминать о продлении",
         rubYear: "цену за год в рублях",
         card: "номер карты",
         yoomoney: "кошелёк ЮMoney",
@@ -354,4 +356,11 @@ export function publicContent(): Record<Key, unknown> {
       .filter((w) => !w.draft)
       .map((w) => ({ ...w, chapters: w.chapters?.map(({ text, files, ...c }) => ({ ...c, ...(typeof text === "string" && text.trim() ? { hasText: true } : {}) })) }));
   return all;
+}
+
+// Номер «ревизии» контента — время последнего изменения из админки. Открытые вкладки спрашивают его раз в минуту
+// и перезагружают данные, только если он поменялся (сам контент каждый раз не гоняется).
+export function contentRev(): number {
+  const r = getDb().prepare("SELECT MAX(updated) AS t FROM content").get() as { t: number | null } | undefined;
+  return r?.t || 0;
 }

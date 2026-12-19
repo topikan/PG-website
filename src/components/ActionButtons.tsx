@@ -1,5 +1,6 @@
 "use client";
 
+import { remindDays, useSiteVersion } from "@/lib/site";
 import { useEffect, useState } from "react";
 import { isLifetime } from "@/data/payment";
 import Donate from "./Donate";
@@ -22,6 +23,7 @@ export const daysText = (n: number) => {
 };
 
 export default function ActionButtons() {
+  useSiteVersion();
   const { ready, account, role } = useAccount();
   const [donate, setDonate] = useState(false);
   const [sub, setSub] = useState(false);
@@ -42,7 +44,7 @@ export default function ActionButtons() {
   const isSub = role === "subscriber";
   const forever = isSub && isLifetime(account?.subUntil); // подписка навсегда — продлевать нечего
   const left = isSub ? daysLeft(account?.subUntil) : 0;
-  const soon = isSub && left <= 5;
+  const soon = isSub && left <= remindDays();
   const full = isSub ? "Продлить подписку" : "Платная подписка";
   const short = isSub ? "Продлить" : "Подписка";
 

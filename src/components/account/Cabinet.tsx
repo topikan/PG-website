@@ -1,5 +1,6 @@
 "use client";
 
+import { daysWord, remindDays, useSiteVersion } from "@/lib/site";
 import { keepPanelInView } from "@/lib/ui";
 
 import Link from "next/link";
@@ -360,6 +361,7 @@ function FollowBlock() {
 }
 
 function SubBlock({ account, sub }: { account: Account; sub: boolean }) {
+  useSiteVersion();
   const { payments } = useAccount();
   const left = account.subUntil
     ? Math.ceil((account.subUntil - Date.now()) / DAY)
@@ -378,7 +380,7 @@ function SubBlock({ account, sub }: { account: Account; sub: boolean }) {
                 ? "Всё творчество открыто без ограничений по сроку."
                 : left <= 3
                   ? `Осталось ${left} дн. Продлите, чтобы не потерять доступ.`
-                  : `Осталось ${left} дн. За 5 дней до конца напомним.`}
+                  : `Осталось ${left} дн. За ${daysWord(remindDays())} до конца напомним.`}
             </p>
           </div>
           <Link
@@ -918,6 +920,7 @@ function Toggle({
 }
 
 function SettingsBlock() {
+  useSiteVersion();
   const { adult, setAdult, notify, setNotify, logout } = useAccount();
   const router = useRouter();
   const [ageAsk, setAgeAsk] = useState(false);
@@ -962,7 +965,7 @@ function SettingsBlock() {
         checked={notify.subEnd}
         onChange={(v) => setNotify({ ...notify, subEnd: v })}
         label="Напомнить о конце подписки"
-        hint="За 5 дней до окончания"
+        hint={`За ${daysWord(remindDays())} до окончания`}
       />
       <p className="cab__hint">
         Уведомления приходят на телефон или компьютер, если сайт добавлен

@@ -177,6 +177,39 @@ export default function RoleProvider({
     })();
   }, [refresh]);
 
+  // Правки из админки доходят и до уже открытых вкладок: раз в минуту и при возврате на вкладку
+  // сайт спрашивает номер ревизии и перезагружает данные, только если что-то поменялось.
+  // В самой админке не перезагружаем — там могут быть несохранённые правки.
+  useEffect(() => {
+    if (!ready) return;
+    let rev = 0;
+    let busy = false;
+    const check = async () => {
+      if (busy || document.hidden || location.pathname.startsWith("/admin")) return;
+      busy = true;
+      try {
+        const r = await fetch("/api/content/rev/", { cache: "no-store" });
+        const j = r.ok ? await r.json() : null;
+        const n = typeof j?.rev === "number" ? j.rev : 0;
+        if (rev && n && n !== rev) {
+          if (!(staff && (await loadContent(true)))) await loadContent(false);
+        }
+        if (n) rev = n;
+      } catch {
+      } finally {
+        busy = false;
+      }
+    };
+    check();
+    const t = setInterval(check, 60_000);
+    const onVis = () => !document.hidden && check();
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, [ready, staff]);
+
   const logout = useCallback(async () => {
     await api("auth/logout/", "POST", {});
     setMe(null);

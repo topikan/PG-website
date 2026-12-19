@@ -34,8 +34,9 @@ export async function POST(req: NextRequest) {
   const body = await readJson(req, 5 * 1024 * 1024);
   if (!body.ok) return body.res;
   const d = (body.data || {}) as Record<string, unknown>;
-  const months = Number(d.months);
-  const method = String(d.method);
+  // только число и строка — никаких массивов и объектов
+  const months = typeof d.months === "number" ? d.months : NaN;
+  const method = typeof d.method === "string" ? d.method : "";
   if (![1, 12].includes(months)) return fail(400, "Неверный срок");
   if (!["card", "yoomoney", "tg"].includes(method)) return fail(400, "Неверный способ оплаты");
   const sender = typeof d.sender === "string" ? d.sender.trim().slice(0, 100) : "";

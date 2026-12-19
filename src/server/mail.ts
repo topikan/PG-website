@@ -10,7 +10,7 @@ import nodemailer from "nodemailer";
 */
 export const SITE = (process.env.SITE_URL || "https://gorodensky.net").replace(/\/$/, "");
 
-let transport: nodemailer.Transporter | null = null;
+let transport: ReturnType<typeof nodemailer.createTransport> | null = null;
 function smtp() {
   if (transport) return transport;
   const host = process.env.SMTP_HOST;
