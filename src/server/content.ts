@@ -231,9 +231,13 @@ function keepFiles(next: unknown[]): unknown[] {
   const prev = readKey("catalog");
   if (!Array.isArray(prev)) return next;
   const files = new Map<string, Record<string, unknown>>();
+  const durs = new Map<string, unknown>();
   const ost = new Map<string, unknown>();
   for (const w of prev as { slug: string; chapters?: { slug: string; files?: Record<string, unknown> }[]; soundtrack?: { file?: unknown }[] }[]) {
-    for (const c of w.chapters || []) if (c.files) files.set(`${w.slug}/${c.slug}`, c.files);
+    for (const c of (w.chapters || []) as { slug: string; files?: Record<string, unknown>; duration?: unknown }[]) {
+      if (c.files) files.set(`${w.slug}/${c.slug}`, c.files);
+      if (typeof c.duration === "string" && c.duration) durs.set(`${w.slug}/${c.slug}`, c.duration);
+    }
     (w.soundtrack || []).forEach((t, i) => isMediaKey(t.file) && ost.set(`${w.slug}/${i}`, t.file));
   }
   return (next as { slug: string; chapters?: Record<string, unknown>[]; soundtrack?: Record<string, unknown>[] }[]).map((w) => ({
@@ -241,10 +245,18 @@ function keepFiles(next: unknown[]): unknown[] {
     ...(Array.isArray(w.soundtrack)
       ? { soundtrack: w.soundtrack.map((t, i) => (t.file === undefined && ost.has(`${w.slug}/${i}`) ? { ...t, file: ost.get(`${w.slug}/${i}`) } : t)) }
       : {}),
-    chapters: w.chapters?.map((c) => {
+    chapters: w.chapters?.map((c0) => {
+      // длительность (её ставит загрузка) не стирается устаревшей страницей админки
+      const c = !c0.duration && durs.has(`${w.slug}/${c0.slug}`) ? { ...c0, duration: durs.get(`${w.slug}/${c0.slug}`) } : c0;
       const old = files.get(`${w.slug}/${c.slug}`);
       const nf = c.files as Record<string, unknown> | undefined;
-      if (!old || !nf) return c;
+      if (!old) return c;
+      // поля files нет вовсе — страница админки открыта ещё до переноса: оставляем файлы из базы
+      // (если файл убрали кнопкой, приходит files: {} — тогда это осознанное удаление)
+      if (!nf) {
+        const keep = Object.fromEntries(Object.entries(old).filter(([, v]) => isMediaKey(v)));
+        return Object.keys(keep).length ? { ...c, files: keep } : c;
+      }
       const out = { ...nf };
       for (const f of ["audio", "video"]) if (typeof nf[f] === "string" && !isMediaKey(nf[f]) && isMediaKey(old[f])) out[f] = old[f];
       return { ...c, files: out };
