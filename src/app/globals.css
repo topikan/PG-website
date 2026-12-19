@@ -9347,3 +9347,26 @@ video.fslot__play {
   max-height: 300px;
   background: #000;
 }
+
+/* статус проекта на странице книги */
+.book__status {
+  display: inline-block;
+  margin: 10px 0 4px;
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.35;
+}
+.book__status--done {
+  border: 1px solid rgba(74, 190, 110, 0.7);
+  background: rgba(74, 190, 110, 0.14);
+  color: #bdf0cc;
+}
+.book__status--ongoing {
+  border: 1px solid rgba(220, 50, 50, 0.75);
+  background: rgba(220, 50, 50, 0.14);
+  color: #ffc9c9;
+}

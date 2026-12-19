@@ -62,6 +62,11 @@ export default function BookView({ slug }: { slug: string }) {
               <span className="book__authors-k">Авторы:</span> {w.authors}
             </div>
           )}
+          {w.status && (
+            <div className={`book__status book__status--${w.status === "done" ? "done" : "ongoing"}`}>
+              {w.status === "done" ? "Проект завершён" : "Проект в работе, главы выходят по мере готовности"}
+            </div>
+          )}
           <div className="book__meta">
             <span>{w.short}</span>
             {w.adult && w.warning && <span className="book__warn">{w.warning}</span>}

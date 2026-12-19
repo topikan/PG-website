@@ -102,14 +102,12 @@ export default function ShopItemView({ slug }: { slug: string }) {
           <ProductText text={p.text} />
           {p.buy ? (
             <div className="shopitem__box">
-              <p>Этот товар продаётся на другом сайте — кнопка откроет его страницу.</p>
               <a className="btn btn--red btn--lg" href={p.buy} target="_blank" rel="noopener noreferrer nofollow">
                 {p.buyLabel || "Купить"} ↗
               </a>
             </div>
           ) : (
             <div className="shopitem__box">
-              <p>Все товары магазина — только по предзаказу. Сроки изготовления, доставку и оплату вы обсуждаете напрямую с представителем автора.</p>
               <button className="btn btn--red btn--lg" onClick={() => setOrder(true)}>
                 Заказать
               </button>

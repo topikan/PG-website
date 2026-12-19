@@ -388,6 +388,14 @@ function Editor({
           </select>
         </fieldset>
         <fieldset className="aed__set">
+          <legend>Статус проекта (плашка на странице книги)</legend>
+          <select value={w.status || ""} onChange={(e) => set({ status: (e.target.value || undefined) as Work["status"] })} className="aed__select">
+            <option value="">Не показывать</option>
+            <option value="done">Проект завершён (зелёная)</option>
+            <option value="ongoing">Проект в работе, главы выходят по мере готовности (красная)</option>
+          </select>
+        </fieldset>
+        <fieldset className="aed__set">
           <legend>Ещё</legend>
           <label className="check">
             <input type="checkbox" checked={!!w.adult} onChange={(e) => set({ adult: e.target.checked })} />
