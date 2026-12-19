@@ -1934,6 +1934,26 @@ body.has-player {
   border: 1px solid var(--r-line);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
 }
+.rd__tocwrap {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+}
+.rd__toc-head {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 6px 6px 16px;
+  background: var(--r-bar);
+  border-bottom: 1px solid var(--r-line);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
 .rd__toc ol {
   list-style: none;
   margin: 0;
@@ -9591,4 +9611,11 @@ video.fslot__play {
 }
 .banform__btns button:disabled {
   opacity: 0.6;
+}
+.rd__toc .rd__toc-head button {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
 }

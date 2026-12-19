@@ -456,7 +456,15 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
       </div>
 
       {toc && (
-        <div className="rd__toc" role="dialog" aria-label="Оглавление">
+        // тап мимо оглавления закрывает его (на телефоне оно перекрывает кнопку, которой открывалось)
+        <div className="rd__tocwrap" onClick={() => setToc(false)}>
+        <div className="rd__toc" role="dialog" aria-label="Оглавление" onClick={(e) => e.stopPropagation()}>
+          <div className="rd__toc-head">
+            <span>Оглавление</span>
+            <button className="rd__iconbtn" onClick={() => setToc(false)} aria-label="Закрыть оглавление">
+              <IconClose size={18} />
+            </button>
+          </div>
           <ol>
             {textChapters.map((c) => {
               const locked = canOpen(role, work, c, "text") === "locked";
@@ -473,6 +481,7 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
               );
             })}
           </ol>
+        </div>
         </div>
       )}
 
