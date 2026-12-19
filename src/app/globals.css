@@ -8125,7 +8125,10 @@ html {
 .like {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
+  min-width: 64px;
+  line-height: 1;
   height: 38px;
   padding: 0 14px;
   border: 1px solid rgba(255, 255, 255, 0.55);
@@ -8138,6 +8141,16 @@ html {
 }
 .like:hover {
   border-color: #fff;
+}
+/* сердечко и число — ровно по центру кнопки и друг друга */
+.like svg {
+  display: block;
+  flex: none;
+}
+.like__n {
+  display: block;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 .like.is-on {
   border-color: var(--red);
