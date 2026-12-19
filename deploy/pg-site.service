@@ -10,6 +10,8 @@ Environment=NODE_ENV=production PORT=3000 HOSTNAME=127.0.0.1 NODE_OPTIONS=--no-w
 Environment=PG_DATA_DIR=/var/lib/pg-site PG_MEDIA_DIR=/srv/pg-media/img SITE_URL=https://gorodensky.net
 # пароль от почты mail@gorodensky.net для писем сайта (вписывает владелец сервера; файл может отсутствовать)
 EnvironmentFile=-/etc/pg-site/mail.env
+# доступ к хранилищу S3 для аудио и видео (вписывает владелец сервера; файл может отсутствовать)
+EnvironmentFile=-/etc/pg-site/s3.env
 ExecStart=/usr/bin/node server.js
 Restart=always
 RestartSec=3
