@@ -551,7 +551,10 @@ async function apply() {
 try {
   await (MODE === "apply" ? apply() : plan());
 } catch (e) {
-  console.error("\nОшибка:", e.message);
-  progress({ mode: MODE, finished: true, error: e.message });
+  // у сетевых ошибок суть — в cause (нет DNS, таймаут, сброс соединения)
+  const c = e.cause;
+  const msg = e.message + (c ? ` (${[c.code, c.message].filter(Boolean).join(": ")})` : "");
+  console.error("\nОшибка:", msg);
+  progress({ mode: MODE, finished: true, error: msg });
   process.exit(1);
 }
