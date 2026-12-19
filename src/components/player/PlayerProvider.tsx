@@ -72,6 +72,9 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
   const [missing, setMissing] = useState(false); // у главы ещё нет аудиофайла
   const req = useRef(0); // номер последнего запроса ссылки — старые ответы не перебивают новые
   const live = useRef(false); // сейчас в плеере настоящая ссылка (а не тишина)
+  const exp = useRef(0); // когда истекает ссылка (с запасом)
+  const want = useRef(0); // где слушатель хочет быть (последняя перемотка или текущее место)
+  const loading = useRef(false); // ссылка сейчас запрашивается — перемотки копятся в want
 
   // сколько можно слушать — по правилам доступа и ознакомительных фрагментов автора
   const limitFor = useCallback(
@@ -100,7 +103,11 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
       }
     } catch {}
     audio.current = a;
-    const onTime = () => live.current && setTime(a.currentTime);
+    const onTime = () => {
+      if (!live.current) return;
+      setTime(a.currentTime);
+      if (!a.seeking) want.current = a.currentTime;
+    };
     const onMeta = () => live.current && setDuration(a.duration || 0);
     const onPlay = () => live.current && setPlaying(true);
     const onPause = () => setPlaying(false);
@@ -149,8 +156,12 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
       const a = audio.current;
       if (!a) return;
       const my = ++req.current;
+      loading.current = true;
+      want.current = at;
       const r = await mediaUrl(t.workSlug, t.chapterSlug, "audio");
       if (my !== req.current) return; // пока ждали, включили другую главу
+      loading.current = false;
+      at = want.current; // пока ждали ссылку, могли перемотать
       if (!r) {
         live.current = false;
         a.pause();
@@ -159,6 +170,7 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
         return;
       }
       live.current = true;
+      exp.current = Date.now() + (r.ttl - 30) * 1000;
       a.src = r.url;
       a.playbackRate = rate;
       const go = () => {
@@ -220,7 +232,7 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
     const onErr = () => {
       if (!live.current || tries >= 3) return;
       tries++;
-      const at = a.currentTime || time;
+      const at = Math.max(want.current, a.currentTime || 0) || time;
       load(track, at, !a.paused || playing);
     };
     const onOk = () => (tries = 0);
@@ -237,22 +249,29 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
     if (!a || !track) return;
     if (a.paused) {
       if (previewEnded) return;
+      // ссылка истекла, пока стояли на паузе — берём новую и продолжаем с того же места
+      if (live.current && Date.now() > exp.current) return void load(track, a.currentTime, true);
       a.play().catch(() => {});
     } else a.pause();
-  }, [track, previewEnded]);
+  }, [track, previewEnded, load]);
 
   const seek = useCallback(
     (s: number) => {
       const a = audio.current;
       if (!a) return;
       const max = Math.min(limit, a.duration || limit);
-      a.currentTime = Math.max(0, Math.min(s, max));
+      const to = Math.max(0, Math.min(s, max));
       if (s < limit) setPreviewEnded(false);
+      if (loading.current) return void (want.current = to); // ссылка в пути — перемотаем, когда придёт
+      want.current = to;
+      // ссылка уже истекла — перемотка на новое место требует новой ссылки
+      if (live.current && track && Date.now() > exp.current) return void load(track, to, !a.paused);
+      a.currentTime = to;
     },
-    [limit],
+    [limit, track, load],
   );
 
-  const skip = useCallback((d: number) => seek((audio.current?.currentTime || 0) + d), [seek]);
+  const skip = useCallback((d: number) => seek((loading.current ? want.current : audio.current?.currentTime || 0) + d), [seek]);
 
   const cycleRate = useCallback(() => {
     const r = RATES[(RATES.indexOf(rate) + 1) % RATES.length];
