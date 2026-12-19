@@ -5,7 +5,7 @@ import { findChapter as getChapter, findWork as getWork } from "@/lib/catalog";
 import { asset, coverSrc } from "@/lib/asset";
 import { audioLimit, levelOf, type Level } from "@/lib/access";
 import { chName } from "@/data/works";
-import { useRole } from "../RoleProvider";
+import { useAccount, useRole } from "../RoleProvider";
 import { hasMedia, MEDIA_KEY, mediaUrl } from "@/lib/media";
 
 /*
@@ -57,9 +57,32 @@ export const usePlayer = () => useContext(Ctx)!;
 const SILENCE = "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA/+M4wAAAAAAAAAAAAEluZm8AAAAPAAAABQAAAkAAgICAgICAgICAgICAgICAgICAgKCgoKCgoKCgoKCgoKCgoKCgoKCgwMDAwMDAwMDAwMDAwMDAwMDAwMDg4ODg4ODg4ODg4ODg4ODg4ODg4P//////////////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQEUAAAAAAAAAJAvfcVLgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/+MYxAAAAANIAAAAAExBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVV/+MYxDsAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV/+MYxHYAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV/+MYxLEAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV/+MYxMQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV";
 const RATES = [1, 1.25, 1.5, 1.75, 2, 0.75];
 const posKey = (t: Track) => `pg-pos:${t.workSlug}/${t.chapterSlug}`;
+// что играло — чтобы после обновления страницы плеер остался на месте (на паузе), как в YouTube Music
+const SAVED = "pg-player";
+interface Saved {
+  track: Track;
+  at: number;
+  dur: number;
+  rate: number;
+}
+const readSaved = (): Saved | null => {
+  try {
+    const v = JSON.parse(localStorage.getItem(SAVED) || "null");
+    if (!v || typeof v !== "object" || !v.track || typeof v.track.workSlug !== "string" || typeof v.track.chapterSlug !== "string") return null;
+    return {
+      track: v.track,
+      at: Number.isFinite(v.at) && v.at > 0 ? v.at : 0,
+      dur: Number.isFinite(v.dur) && v.dur > 0 ? v.dur : 0,
+      rate: RATES.includes(v.rate) ? v.rate : 1,
+    };
+  } catch {
+    return null;
+  }
+};
 
 export default function PlayerProvider({ children }: { children: React.ReactNode }) {
   const { role } = useRole();
+  const { ready } = useAccount();
   const audio = useRef<HTMLAudioElement | null>(null);
   const [track, setTrack] = useState<Track | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -123,6 +146,47 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
       a.removeEventListener("pause", onPause);
     };
   }, []);
+
+  // после обновления страницы — тот же трек на том же месте, на паузе (браузер не даёт включить звук без нажатия)
+  const restored = useRef(false);
+  useEffect(() => {
+    if (!ready || restored.current || !audio.current) return;
+    restored.current = true;
+    if (track) return;
+    const v = readSaved();
+    if (!v) return;
+    const lim = limitFor(v.track);
+    if (lim === 0) return; // глава больше не открыта этому человеку
+    const at = Math.min(v.at, lim === Infinity ? v.at : lim);
+    live.current = false;
+    want.current = at;
+    setTrack(v.track);
+    setTime(at);
+    setDuration(v.dur);
+    setRate(v.rate);
+    setPlaying(false);
+    if (lim !== Infinity && v.at >= lim) setPreviewEnded(true);
+  }, [ready, track, limitFor]);
+
+  // запоминаем, что играет и где (раз в несколько секунд и при уходе со страницы)
+  useEffect(() => {
+    if (!restored.current) return;
+    const save = () => {
+      try {
+        if (!track) return localStorage.removeItem(SAVED);
+        const a = audio.current;
+        const at = live.current && a ? a.currentTime : want.current;
+        localStorage.setItem(SAVED, JSON.stringify({ track, at: Math.floor(at || 0), dur: Math.round(duration || 0), rate }));
+      } catch {}
+    };
+    save();
+    const id = setInterval(save, 3000);
+    window.addEventListener("pagehide", save);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener("pagehide", save);
+    };
+  }, [track, duration, rate]);
 
   // конец ознакомительного фрагмента
   useEffect(() => {
@@ -192,6 +256,13 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
         if (!previewEnded) a.play().catch(() => {});
         return;
       }
+      if (same && !loading.current && !missing && want.current > 0) {
+        // плеер восстановлен после обновления страницы — продолжаем с того же места
+        if (previewEnded) return;
+        a.src = SILENCE;
+        a.play().catch(() => {});
+        return void load(t, want.current, true);
+      }
       setTrack(t);
       setPreviewEnded(false);
       const w = getWork(t.workSlug);
@@ -221,7 +292,7 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
       if (!Number.isFinite(start) || start < 0) start = 0; // испорченное сохранение не ломает плеер
       load(t, limitFor(t) === Infinity ? start : 0, true);
     },
-    [track, previewEnded, limitFor, load],
+    [track, previewEnded, missing, limitFor, load],
   );
 
   // ссылка истекла (долгая пауза) или связь моргнула — берём новую и продолжаем с того же места
@@ -249,6 +320,13 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
     if (!a || !track) return;
     if (a.paused) {
       if (previewEnded) return;
+      if (!live.current) {
+        if (loading.current) return;
+        // после обновления страницы: разрешение на звук прямо в нажатии, потом ссылка и то же место
+        a.src = SILENCE;
+        a.play().catch(() => {});
+        return void load(track, want.current, true);
+      }
       // ссылка истекла, пока стояли на паузе — берём новую и продолжаем с того же места
       if (live.current && Date.now() > exp.current) return void load(track, a.currentTime, true);
       a.play().catch(() => {});
@@ -259,16 +337,21 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
     (s: number) => {
       const a = audio.current;
       if (!a) return;
-      const max = Math.min(limit, a.duration || limit);
+      const max = Math.min(limit, a.duration || duration || limit);
       const to = Math.max(0, Math.min(s, max));
       if (s < limit) setPreviewEnded(false);
       if (loading.current) return void (want.current = to); // ссылка в пути — перемотаем, когда придёт
+      if (!live.current) {
+        // восстановленный плеер ещё не загружен — запоминаем место, начнём с него
+        want.current = to;
+        return void setTime(to);
+      }
       want.current = to;
       // ссылка уже истекла — перемотка на новое место требует новой ссылки
       if (live.current && track && Date.now() > exp.current) return void load(track, to, !a.paused);
       a.currentTime = to;
     },
-    [limit, track, load],
+    [limit, track, load, duration],
   );
 
   const skip = useCallback((d: number) => seek((loading.current ? want.current : audio.current?.currentTime || 0) + d), [seek]);
