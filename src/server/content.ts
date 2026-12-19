@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { getDb, MEDIA_DIR } from "./db";
-import { isMediaKey } from "./s3";
+import { isMediaKey, isPhotoKey } from "./s3";
 
 /*
   Данные, которые автор правит в админке. Каждое — JSON под своим ключом.
@@ -120,6 +120,7 @@ function shape(key: Key, v: unknown): unknown {
           for (const c of w.chapters) {
             if (!isObj(c) || typeof c.slug !== "string" || !SLUG.test(c.slug)) throw new BadData("Неверная глава");
             imagesOwn([c.cover]);
+            if (c.photos !== undefined && (!Array.isArray(c.photos) || c.photos.length > 200 || !c.photos.every(isPhotoKey))) throw new BadData("Неверный список фото");
           }
         }
       }
@@ -233,10 +234,13 @@ function keepFiles(next: unknown[]): unknown[] {
   const files = new Map<string, Record<string, unknown>>();
   const durs = new Map<string, unknown>();
   const ost = new Map<string, unknown>();
+  const photos = new Map<string, unknown[]>();
   for (const w of prev as { slug: string; chapters?: { slug: string; files?: Record<string, unknown> }[]; soundtrack?: { file?: unknown }[] }[]) {
     for (const c of (w.chapters || []) as { slug: string; files?: Record<string, unknown>; duration?: unknown }[]) {
       if (c.files) files.set(`${w.slug}/${c.slug}`, c.files);
       if (typeof c.duration === "string" && c.duration) durs.set(`${w.slug}/${c.slug}`, c.duration);
+      const ph = (c as { photos?: unknown }).photos;
+      if (Array.isArray(ph) && ph.length) photos.set(`${w.slug}/${c.slug}`, ph);
     }
     (w.soundtrack || []).forEach((t, i) => isMediaKey(t.file) && ost.set(`${w.slug}/${i}`, t.file));
   }
@@ -247,7 +251,9 @@ function keepFiles(next: unknown[]): unknown[] {
       : {}),
     chapters: w.chapters?.map((c0) => {
       // длительность (её ставит загрузка) не стирается устаревшей страницей админки
-      const c = !c0.duration && durs.has(`${w.slug}/${c0.slug}`) ? { ...c0, duration: durs.get(`${w.slug}/${c0.slug}`) } : c0;
+      const c1 = !c0.duration && durs.has(`${w.slug}/${c0.slug}`) ? { ...c0, duration: durs.get(`${w.slug}/${c0.slug}`) } : c0;
+      // фото (их кладёт и перенос с Диска): нет поля вовсе — страница открыта раньше, оставляем из базы; [] — убрали все
+      const c = c1.photos === undefined && photos.has(`${w.slug}/${c1.slug}`) ? { ...c1, photos: photos.get(`${w.slug}/${c1.slug}`) } : c1;
       const old = files.get(`${w.slug}/${c.slug}`);
       const nf = c.files as Record<string, unknown> | undefined;
       if (!old) return c;
@@ -402,10 +408,11 @@ export function publicContent(): Record<Key, unknown> {
               soundtrack: ((w as { soundtrack: { file?: unknown }[] }).soundtrack).map(({ file, ...t }) => ({ ...t, ...(isMediaKey(file) ? { has: true } : {}) })),
             }
           : {}),
-        chapters: w.chapters?.map(({ text, files, ...c }) => {
+        chapters: w.chapters?.map(({ text, files, photos, ...c }) => {
           // имена файлов наружу не отдаём — только отметку «аудио/видео загружено» (ссылку даёт /api/media/ тем, кому открыто)
           const has = (["audio", "video"] as const).filter((f) => isMediaKey((files as Record<string, unknown> | undefined)?.[f]));
-          return { ...c, ...(typeof text === "string" && text.trim() ? { hasText: true } : {}), ...(has.length ? { has } : {}) };
+          const pn = Array.isArray(photos) ? photos.filter(isPhotoKey).length : 0;
+          return { ...c, ...(typeof text === "string" && text.trim() ? { hasText: true } : {}), ...(has.length ? { has } : {}), ...(pn ? { photoN: pn } : {}) };
         }),
       }));
   return all;

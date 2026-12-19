@@ -9619,3 +9619,234 @@ video.fslot__play {
   padding: 0;
   justify-content: center;
 }
+
+/* ===== фото к записям ===== */
+.eps__photos {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 5px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #eee;
+  font-size: 13px;
+  transition: border-color 0.2s;
+}
+.eps__photos:hover {
+  border-color: #fff;
+}
+.eps__photos.is-locked {
+  opacity: 0.7;
+}
+.gal {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 40px 16px;
+  overflow-y: auto;
+  background: rgba(0, 0, 0, 0.82);
+  -webkit-user-select: none;
+  user-select: none;
+}
+.gal__box {
+  width: min(1000px, 100%);
+  padding: 18px 20px 22px;
+  border: 1px solid #2c2c2c;
+  border-radius: 6px;
+  background: #0f0f0f;
+}
+.gal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.gal__title {
+  font-family: var(--font-head);
+  font-size: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #fff;
+}
+.gal__title span {
+  display: block;
+  margin-top: 2px;
+  font-family: inherit;
+  font-size: 14px;
+  color: #a9a5a0;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.gal__x {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+}
+.gal__msg {
+  margin: 20px 0;
+  color: #bbb;
+}
+.gal__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+}
+.gal__thumb {
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #262626;
+  border-radius: 4px;
+  background: #1a1a1a;
+}
+.gal__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s;
+  pointer-events: none;
+}
+.gal__thumb:hover img {
+  transform: scale(1.04);
+}
+.gal__view {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.94);
+  touch-action: pan-y;
+}
+.gal__view img {
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 110px);
+  object-fit: contain;
+  -webkit-touch-callout: none;
+}
+.gal__count {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 14px;
+  color: #ccc;
+}
+.gal__x--view {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+}
+.gal__nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 64px;
+  border: 0;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+}
+.gal__nav--prev {
+  left: 10px;
+}
+.gal__nav--next {
+  right: 10px;
+}
+@media (max-width: 640px) {
+  .gal {
+    padding: 0;
+  }
+  .gal__box {
+    min-height: 100%;
+    border: 0;
+    border-radius: 0;
+    padding: 14px;
+  }
+  .gal__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .gal__nav {
+    width: 40px;
+    height: 54px;
+  }
+}
+.pslot__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.pslot__item {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid #333;
+  border-radius: 4px;
+  background: #151515;
+}
+.pslot__item img,
+.pslot__ph {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pslot__btns {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 3px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
+}
+.pslot__btns button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 24px;
+  border: 1px solid #555;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 13px;
+}
+.pslot__btns button:disabled {
+  opacity: 0.35;
+}
+.pslot__btns .is-danger {
+  border-color: var(--red);
+}
+.pslot__add {
+  align-self: flex-start;
+}
+.pslot__add.is-busy {
+  pointer-events: none;
+  opacity: 0.75;
+}
+.eps__item > .eps__photos {
+  justify-self: start;
+  align-self: flex-start;
+  width: max-content;
+}

@@ -6,7 +6,7 @@ import { chName, type Chapter, type Format, type Work } from "@/data/works";
 import type { Level } from "@/lib/access";
 import { allWorks, isCustomCatalog, resetCatalog, saveCatalog } from "@/lib/catalog";
 import { resizeImage, slugify } from "@/lib/image";
-import { fileDuration, fmtDuration, MEDIA_KEY, previewUrl, uploadMedia, type Upload } from "@/lib/media";
+import { adminPhotoUrls, fileDuration, fmtDuration, logPhotos, MEDIA_KEY, previewUrl, uploadMedia, uploadPhoto, type PhotoItem, type Upload } from "@/lib/media";
 import { Cover } from "../WorkCard";
 import { IconChevron, IconClose, IconUpload } from "../Icons";
 
@@ -522,6 +522,11 @@ function Editor({
                       />
                     ))}
                 </div>
+                <PhotoSlot
+                  value={c.photos || []}
+                  onBusy={(d) => setUploading((n) => Math.max(0, n + d))}
+                  onChange={(fn) => patchCh(c.slug, (x) => ({ ...x, photos: fn(x.photos || []) }))}
+                />
                 {c.formats.includes("text") && (
                   <F label="Текст главы" hint="Можно вставить из Word или загрузить .txt. Абзацы — через пустую строку. Пока пусто — в читалке тестовый текст">
                     <textarea value={c.text || ""} onChange={(e) => setCh(i, { text: e.target.value })} rows={6} maxLength={200000} />
@@ -569,6 +574,102 @@ function F({ label, hint, children }: { label: string; hint?: string; children: 
       <span className="field__label">{label}</span>
       {children}
       {hint && <span className="field__hint">{hint}</span>}
+    </div>
+  );
+}
+
+/* Фото к главе / записи (бонус для просмотра): видно тем, кому глава открыта.
+   Браузер сам уменьшает фото и кладёт в хранилище; порядок — стрелками, убрать — крестиком.
+   Изменения, как и всё остальное, сохраняются кнопкой "Сохранить". */
+function PhotoSlot({ value, onChange, onBusy }: { value: string[]; onChange: (fn: (p: string[]) => string[]) => void; onBusy: (d: number) => void }) {
+  const [urls, setUrls] = useState<Record<string, PhotoItem>>({});
+  const [busy, setBusy] = useState<{ done: number; total: number } | null>(null);
+  const [err, setErr] = useState("");
+  const need = value.filter((k) => !urls[k]);
+  const needKey = need.join(",");
+  useEffect(() => {
+    if (!needKey) return;
+    let live = true;
+    adminPhotoUrls(needKey.split(","))
+      .then((m) => live && setUrls((u) => ({ ...u, ...m })))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [needKey]);
+  const add = async (files: File[]) => {
+    if (!files.length) return;
+    setErr("");
+    setBusy({ done: 0, total: files.length });
+    onBusy(1);
+    let ok = 0;
+    for (const f of files) {
+      try {
+        const key = await uploadPhoto(f);
+        onChange((p) => [...p, key]);
+        ok++;
+      } catch (e) {
+        setErr(`${f.name}: ${(e as Error).message}`);
+      }
+      setBusy((b) => (b ? { ...b, done: b.done + 1 } : b));
+    }
+    if (ok) void logPhotos(ok);
+    onBusy(-1);
+    setBusy(null);
+  };
+  const move = (i: number, d: number) =>
+    onChange((p) => {
+      const j = i + d;
+      if (j < 0 || j >= p.length) return p;
+      const n = [...p];
+      [n[i], n[j]] = [n[j], n[i]];
+      return n;
+    });
+  return (
+    <div className="field aed__f pslot" role="group" aria-label="Фото">
+      <span className="field__label">Фото {value.length ? `(${value.length})` : ""}</span>
+      {value.length > 0 && (
+        <div className="pslot__grid">
+          {value.map((k, i) => (
+            <div key={k} className="pslot__item">
+              {urls[k] ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={urls[k].thumb} alt="" />
+              ) : (
+                <span className="pslot__ph" />
+              )}
+              <div className="pslot__btns">
+                <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Раньше">
+                  ←
+                </button>
+                <button type="button" onClick={() => move(i, 1)} disabled={i === value.length - 1} aria-label="Позже">
+                  →
+                </button>
+                <button type="button" className="is-danger" onClick={() => onChange((p) => p.filter((x) => x !== k))} aria-label="Убрать фото">
+                  <IconClose size={14} />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      <label className={`btn btn--ghost btn--sm pslot__add ${busy ? "is-busy" : ""}`}>
+        <IconUpload size={16} /> {busy ? `Загружаю ${busy.done + 1} из ${busy.total}…` : "Добавить фото"}
+        <input
+          type="file"
+          accept="image/*"
+          multiple
+          hidden
+          disabled={!!busy}
+          onChange={(e) => {
+            const fs = Array.from(e.target.files || []);
+            e.target.value = "";
+            void add(fs);
+          }}
+        />
+      </label>
+      {err && <span className="field__err">{err}</span>}
+      <span className="field__hint">Фото видят те, кому открыта эта глава. Можно выбрать сразу несколько — они уменьшатся сами.</span>
     </div>
   );
 }

@@ -137,3 +137,70 @@ export async function previewUrl(key: string): Promise<string> {
   const j = await adm<{ url: string }>({ op: "preview", key });
   return j.url;
 }
+
+// ---------- фото к главам / записям ----------
+export type PhotoItem = { thumb: string; full: string };
+
+// ссылки на фото главы (только если глава открыта; ссылки живут 15 минут)
+export async function photoUrls(work: string, ch: string): Promise<PhotoItem[] | null> {
+  const r = await fetch(`${base}/api/media/photos/?work=${encodeURIComponent(work)}&ch=${encodeURIComponent(ch)}`, { credentials: "same-origin", cache: "no-store" });
+  if (!r.ok) return null;
+  const j = (await r.json().catch(() => null)) as { items?: PhotoItem[] } | null;
+  return j?.items || [];
+}
+
+// уменьшить картинку в браузере и сохранить в JPEG (без лишних данных вроде геометки из EXIF)
+async function toJpeg(file: File, max: number, quality: number): Promise<Blob> {
+  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" } as ImageBitmapOptions).catch(() => null);
+  let w: number, h: number, src: CanvasImageSource;
+  if (bmp) {
+    w = bmp.width;
+    h = bmp.height;
+    src = bmp;
+  } else {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    await new Promise((res, rej) => ((img.onload = res), (img.onerror = rej), (img.src = url)));
+    URL.revokeObjectURL(url);
+    w = img.naturalWidth;
+    h = img.naturalHeight;
+    src = img;
+  }
+  const k = Math.min(1, max / Math.max(w, h));
+  const cw = Math.max(1, Math.round(w * k));
+  const chh = Math.max(1, Math.round(h * k));
+  const cv = document.createElement("canvas");
+  cv.width = cw;
+  cv.height = chh;
+  const ctx = cv.getContext("2d")!;
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, cw, chh);
+  ctx.drawImage(src, 0, 0, cw, chh);
+  return new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error("Не удалось обработать фото"))), "image/jpeg", quality));
+}
+
+// загрузить одно фото: само (до 2400 px) и уменьшенная копия для сетки (до 640 px)
+export async function uploadPhoto(file: File): Promise<string> {
+  if (!/^image\//.test(file.type)) throw new Error("Это не картинка");
+  if (file.size > 60 * 1024 * 1024) throw new Error("Фото больше 60 МБ");
+  const [full, thumb] = await Promise.all([toJpeg(file, 2400, 0.86), toJpeg(file, 640, 0.8)]);
+  const j = await adm<{ key: string; put: string; putThumb: string }>({ op: "photo" });
+  for (const [url, body] of [
+    [j.put, full],
+    [j.putThumb, thumb],
+  ] as const) {
+    const r = await fetch(url, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body });
+    if (!r.ok) throw new Error(`Хранилище не приняло фото (${r.status})`);
+  }
+  return j.key;
+}
+
+export async function adminPhotoUrls(keys: string[]): Promise<Record<string, PhotoItem>> {
+  if (!keys.length) return {};
+  const j = await adm<{ items: (PhotoItem & { key: string })[] }>({ op: "photo_urls", keys });
+  return Object.fromEntries(j.items.map((x) => [x.key, { thumb: x.thumb, full: x.full }]));
+}
+
+export async function logPhotos(count: number) {
+  await adm({ op: "photo_log", count }).catch(() => {});
+}

@@ -49,6 +49,12 @@ for (const it of items) {
     problems.push(`${where}: книги нет на сайте`);
     continue;
   }
+  if (it.format === "photo") {
+    // фото проверяются по числу у записи (ниже ничего не качаем)
+    const c = w.chapters?.find((x) => x.slug === it.chapter);
+    if (!(c?.photos || []).length) problems.push(`${where}: у записи нет фото`);
+    continue;
+  }
   if (it.format === "text") {
     const c = w.chapters?.find((x) => x.slug === it.chapter);
     if (c && typeof c.text === "string" && c.text.trim()) texts++;

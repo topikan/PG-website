@@ -18,9 +18,11 @@ import { asset } from "@/lib/asset";
 import { useRole } from "../RoleProvider";
 import { usePlayer } from "../player/PlayerProvider";
 import { hasMedia, mediaUrl } from "@/lib/media";
+import Gallery from "./Gallery";
 import {
   IconClose,
   IconHeadphones,
+  IconImage,
   IconLock,
   IconPause,
   IconPlay,
@@ -62,6 +64,7 @@ export default function Episodes({ work }: { work: Work }) {
   const [format, setFormat] = useFormat(formats);
   const [modal, setModal] = useState<"register" | "subscribe" | null>(null);
   const [video, setVideo] = useState<string | null>(null);
+  const [photos, setPhotos] = useState<Chapter | null>(null);
   const stage = useRef<HTMLDivElement>(null);
   // «Аудио | Видео»: в одном списке и рассказы, и ролики
   const shown = work.mixed
@@ -298,6 +301,15 @@ export default function Episodes({ work }: { work: Work }) {
                   </p>
                 )}
                 {label}
+                {!!c.photoN && (
+                  <button
+                    className={`eps__photos ${open ? "" : "is-locked"}`}
+                    onClick={() => (open ? setPhotos(c) : openGate(c))}
+                    aria-label={`Фото к записи "${c.title}": ${c.photoN}`}
+                  >
+                    {open ? <IconImage size={16} /> : <IconLock size={14} />} Фото · {c.photoN}
+                  </button>
+                )}
                 {c.note && (
                   <span className="eps__notex">{c.note}</span>
                 )}
@@ -312,6 +324,7 @@ export default function Episodes({ work }: { work: Work }) {
       ) : null}
 
       {modal && <AccessModal initial={modal} onClose={() => setModal(null)} />}
+      {photos && <Gallery work={work.slug} ch={photos.slug} title={chName(photos)} onClose={() => setPhotos(null)} />}
     </section>
   );
 }

@@ -26,6 +26,11 @@ export const AUDIO_EXT = ["mp3", "m4a", "aac", "ogg", "opus", "wav", "flac"] as 
 export const VIDEO_EXT = ["mp4", "webm", "mov", "m4v"] as const;
 export const KEY_RE = /^(audio|video)\/[a-f0-9]{32}\.(mp3|m4a|aac|ogg|opus|wav|flac|mp4|webm|mov|m4v)$/;
 export const isMediaKey = (s: unknown): s is string => typeof s === "string" && KEY_RE.test(s);
+// фото к главам/записям: photo/<32 hex>.jpg, рядом уменьшенная копия photo/<32 hex>_t.jpg (для сетки)
+export const PHOTO_RE = /^photo\/[a-f0-9]{32}\.jpg$/;
+export const isPhotoKey = (s: unknown): s is string => typeof s === "string" && PHOTO_RE.test(s);
+export const thumbOf = (key: string) => key.replace(/\.jpg$/, "_t.jpg");
+export const newPhotoKey = () => `photo/${crypto.randomBytes(16).toString("hex")}.jpg`;
 
 const TYPES: Record<string, string> = {
   mp3: "audio/mpeg",
@@ -39,6 +44,7 @@ const TYPES: Record<string, string> = {
   webm: "video/webm",
   mov: "video/quicktime",
   m4v: "video/mp4",
+  jpg: "image/jpeg",
 };
 export const typeOf = (ext: string) => TYPES[ext] || "application/octet-stream";
 
@@ -143,6 +149,11 @@ export async function removeObject(key: string) {
 // небольшой файл целиком (для резервных копий базы)
 export async function putSmall(key: string, body: Buffer, type: string) {
   await s3().send(new PutObjectCommand({ Bucket: bucket(), Key: key, Body: body, ContentType: type }));
+}
+
+// ссылка, по которой браузер админки кладёт файл целиком (фото — небольшие, без частей)
+export async function putUrl(key: string, type: string, seconds = 900) {
+  return getSignedUrl(s3(), new PutObjectCommand({ Bucket: bucket(), Key: key, ContentType: type }), { expiresIn: seconds });
 }
 
 // временная ссылка на прослушивание / просмотр

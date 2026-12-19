@@ -7,7 +7,11 @@ import {
   ensureCors,
   finishUpload,
   isMediaKey,
+  isPhotoKey,
   MAX_SIZE,
+  newPhotoKey,
+  putUrl,
+  thumbOf,
   newKey,
   partSizeFor,
   partUrls,
@@ -76,6 +80,24 @@ export async function POST(req: NextRequest) {
       }
       case "abort": {
         if (isMediaKey(d.key) && typeof d.uploadId === "string" && UPLOAD_ID.test(d.uploadId)) await abortUpload(d.key, d.uploadId);
+        return json({ ok: true });
+      }
+      case "photo": {
+        // новое фото: две ссылки — на само фото и на уменьшенную копию (обе браузер готовит сам, в JPEG)
+        await ensureCors(req.headers.get("origin") || "");
+        const key = newPhotoKey();
+        return json({ key, put: await putUrl(key, "image/jpeg"), putThumb: await putUrl(thumbOf(key), "image/jpeg") });
+      }
+      case "photo_urls": {
+        // показать загруженные фото в админке
+        const keys = Array.isArray(d.keys) ? d.keys.filter(isPhotoKey).slice(0, 200) : [];
+        const out = [];
+        for (const k of keys) out.push({ key: k, thumb: await playUrl(thumbOf(k), 3600), full: await playUrl(k, 3600) });
+        return json({ items: out });
+      }
+      case "photo_log": {
+        const n = typeof d.count === "number" && d.count > 0 && d.count < 1000 ? Math.floor(d.count) : 1;
+        logAction(who(g.admin.role, g.admin.login), `Загрузил(а) фото: ${n} шт.`);
         return json({ ok: true });
       }
       case "preview": {

@@ -34,6 +34,20 @@ const AUDIO = ["mp3", "m4a", "aac", "ogg", "opus", "wav", "flac"];
 const VIDEO = ["mp4", "webm", "mov", "m4v"];
 const TYPES = { mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", ogg: "audio/ogg", opus: "audio/ogg", wav: "audio/wav", flac: "audio/flac", mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", m4v: "video/mp4" };
 const KEY_RE = /^(audio|video)\/[a-f0-9]{32}\.(mp3|m4a|aac|ogg|opus|wav|flac|mp4|webm|mov|m4v)$/;
+const IMAGE = ["jpg", "jpeg", "png", "webp"];
+const PHOTO_RE = /^photo\/[a-f0-9]{32}\.jpg$/;
+// какие фото с Диска уже на сайте (id файла Диска → ключ в хранилище): повторный запуск их не дублирует
+const PHOTO_STATE = process.env.PLAN_DIR ? process.env.PLAN_DIR + "/drive-photos.json" : "/root/drive-photos.json";
+// «Фото для Записи 9», «Фото к главе 3» → «Запись 9», «главе 3»
+const PHOTO_DIR = /^\s*(фото|фотографии|фотки|картинки|изображения)\s*(для|к|ко)?\s*/i;
+const caseFix = (s) =>
+  s
+    .replace(/^запис[иеь](?=\s|$)/i, "запись")
+    .replace(/^эпизод[ауе]?(?=\s|$)/i, "эпизод")
+    .replace(/^сери[июя](?=\s|$)/i, "серия")
+    .replace(/^рассказ[ауе]?(?=\s|$)/i, "рассказ")
+    .replace(/^выпуск[ауе]?(?=\s|$)/i, "выпуск")
+    .replace(/^глав[аеыу](?=\s|$)/i, "глава");
 
 // ---------- база ----------
 const db = new DatabaseSync(path.join(DATA, "pg.db"));
@@ -187,6 +201,25 @@ async function plan() {
       const ext = (f.name.split(".").pop() || "").toLowerCase();
       const format = AUDIO.includes(ext) ? "audio" : VIDEO.includes(ext) ? "video" : ext === "docx" ? "text" : null;
       const sub = norm(f.parents.slice(1).join(" "));
+      // фото — из подпапки «Фото для <запись/глава>»: прикрепляются к этой записи как галерея
+      if (IMAGE.includes(ext)) {
+        const own = f.parents.length > 1 ? f.parents[f.parents.length - 1] : "";
+        if (!own || !PHOTO_DIR.test(own)) {
+          say(`   · ${f.name} — картинка не в папке "Фото для …", пропуск`);
+          continue;
+        }
+        const p = parseName(caseFix(own.replace(PHOTO_DIR, "").trim()));
+        const sc = (w.chapters || []).map((c) => [chapterScore(p, c), c]).sort((a, b) => b[0] - a[0]);
+        const [s1, c] = sc[0] || [0, null];
+        if (!c || s1 < 2 || s1 - (sc[1]?.[0] ?? -9) < 0.5) {
+          say(`   ? ${f.name} — папка "${own}": не понял, к какой записи фото, пропуск`);
+          continue;
+        }
+        const name = `${c.label ? `${c.label}${c.title ? ". " : ""}` : ""}${c.title || ""}`;
+        items.push({ id: f.id, name: f.name, work: w.slug, chapter: c.slug, format: "photo", ext });
+        say(`   ✓ ${f.name} → фото к «${name}»`);
+        continue;
+      }
       if (!format) {
         say(`   · ${f.name} — не аудио/видео/текст, пропуск${/jpe?g|png|webp/.test(ext) ? " (картинка)" : ""}`);
         continue;
@@ -248,10 +281,16 @@ async function plan() {
     say("");
     say(`Книги на сайте без папки на Диске: ${noFolder.map((w) => w.title + (w.part ? ` (${w.part})` : "")).join("; ")}`);
   }
-  const media = items.filter((i) => i.format !== "text").length;
+  // фото — по порядку имён файлов (1, 2, … 10)
+  const coll = new Intl.Collator("ru", { numeric: true });
+  const at = items.map((it, i) => (it.format === "photo" ? i : -1)).filter((i) => i >= 0);
+  const ph = at.map((i) => items[i]).sort((a, b) => coll.compare(`${a.work}/${a.chapter}`, `${b.work}/${b.chapter}`) || coll.compare(a.name, b.name));
+  at.forEach((i, k) => (items[i] = ph[k]));
+  const media = items.filter((i) => i.format === "audio" || i.format === "video").length;
   const texts = items.filter((i) => i.format === "text").length;
+  const pics = items.filter((i) => i.format === "photo").length;
   say("");
-  say(`Итого к переносу: ${media} аудио/видео${texts ? `, ${texts} текстов (только с --texts и только в пустые главы)` : ""}. Книг на сайте: ${books.size}.`);
+  say(`Итого к переносу: ${media} аудио/видео${pics ? `, ${pics} фото` : ""}${texts ? `, ${texts} текстов (только с --texts и только в пустые главы)` : ""}. Книг на сайте: ${books.size}.`);
   fs.writeFileSync(PLAN_JSON, JSON.stringify({ created: Date.now(), items }, null, 1), { mode: 0o600 });
   fs.writeFileSync(PLAN_TXT, lines.join("\n") + "\n", { mode: 0o600 });
   console.log(`\nПлан: ${PLAN_TXT}. Ничего не изменено.`);
@@ -285,7 +324,7 @@ async function apply() {
   const { items } = JSON.parse(fs.readFileSync(PLAN_JSON, "utf8"));
   const todo = items.filter((i) => i.format !== "text" || TEXTS);
   const env = s3env();
-  const { S3Client } = await import("@aws-sdk/client-s3");
+  const { S3Client, PutObjectCommand } = await import("@aws-sdk/client-s3");
   const { Upload } = await import("@aws-sdk/lib-storage");
   const { parseFile } = await import("music-metadata");
   const mammoth = TEXTS ? (await import("mammoth")).default : null;
@@ -323,12 +362,65 @@ async function apply() {
   };
   const report = [];
   let done = 0, skipped = 0, failed = 0, bytes = 0;
+  let pstate = {};
+  try {
+    pstate = JSON.parse(fs.readFileSync(PHOTO_STATE, "utf8"));
+  } catch {}
+  // фото: само (до 2400 px) и уменьшенная копия для сетки (до 640 px), JPEG, поворот по EXIF, без геометок
+  let sharp = null;
+  const makePhoto = async (file, ext) => {
+    if (sharp === null) sharp = await import("sharp").then((m) => m.default).catch(() => false);
+    if (!sharp) {
+      if (ext !== "jpg" && ext !== "jpeg") throw new Error("для PNG/WEBP нужен модуль sharp — загрузите это фото через админку");
+      const b = fs.readFileSync(file);
+      return { full: b, thumb: b };
+    }
+    const full = await sharp(file).rotate().resize({ width: 2400, height: 2400, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
+    const thumb = await sharp(file).rotate().resize({ width: 640, height: 640, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 80, mozjpeg: true }).toBuffer();
+    return { full, thumb };
+  };
   for (let n = 0; n < todo.length; n++) {
     const it = todo[n];
     const tag = `[${n + 1}/${todo.length}] ${it.name}`;
     const cat = readCatalog();
     const w = cat.find((x) => x.slug === it.work);
     const c = it.chapter ? w?.chapters?.find((x) => x.slug === it.chapter) : null;
+    if (it.format === "photo") {
+      const had = pstate[it.id];
+      if (!w || !c || (had && (c.photos || []).includes(had))) {
+        skipped++;
+        console.log(`${tag} — пропуск (${w && c ? "уже на сайте" : "записи больше нет"})`);
+        continue;
+      }
+      const tmp = path.join(TMP, `${it.id}.${it.ext}`);
+      try {
+        process.stdout.write(`${tag} — качаю с Диска… `);
+        const size = await download(it.id, tmp);
+        const { full, thumb } = await makePhoto(tmp, it.ext);
+        const key = `photo/${crypto.randomBytes(16).toString("hex")}.jpg`;
+        for (const [k, body] of [
+          [key, full],
+          [key.replace(/\.jpg$/, "_t.jpg"), thumb],
+        ])
+          await s3.send(new PutObjectCommand({ Bucket: env.S3_BUCKET, Key: k, Body: body, ContentType: "image/jpeg", CacheControl: "private, max-age=86400" }));
+        patch(it, (w2) => {
+          const c2 = w2.chapters.find((x) => x.slug === it.chapter);
+          c2.photos = [...(c2.photos || []).filter((k) => PHOTO_RE.test(k)), key];
+        });
+        pstate[it.id] = key;
+        fs.writeFileSync(PHOTO_STATE, JSON.stringify(pstate), { mode: 0o600 });
+        bytes += size;
+        done++;
+        console.log(`фото ✓`);
+      } catch (e) {
+        failed++;
+        console.log(`ОШИБКА: ${e.message}`);
+        report.push(`${it.name}: не перенесено — ${e.message}`);
+      } finally {
+        fs.rmSync(tmp, { force: true });
+      }
+      continue;
+    }
     const already =
       it.ost != null ? KEY_RE.test(w?.soundtrack?.[it.ost]?.file || "") : it.format === "text" ? !!(c?.text && String(c.text).trim()) : KEY_RE.test(c?.files?.[it.format] || "");
     if (!w || (it.chapter && !c) || already) {
