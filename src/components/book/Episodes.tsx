@@ -19,6 +19,7 @@ import { useRole } from "../RoleProvider";
 import { usePlayer } from "../player/PlayerProvider";
 import { hasMedia, mediaUrl } from "@/lib/media";
 import Gallery from "./Gallery";
+import VideoPlayer from "./VideoPlayer";
 import {
   IconClose,
   IconHeadphones,
@@ -399,14 +400,6 @@ function VideoStage({
   const v = useRef<HTMLVideoElement>(null);
   const player = usePlayer();
   const { role } = useRole();
-  useEffect(() => {
-    const el = v.current;
-    if (!el) return;
-    // включили видео — аудиоплеер на паузу
-    const onPlay = () => player.playing && player.toggle();
-    el.addEventListener("play", onPlay);
-    return () => el.removeEventListener("play", onPlay);
-  }, [player]);
 
   const a = accessText(role, levelOf(work, c, "video"), "video", c.label);
   // ссылку на видео даёт сервер — только если серия открыта; ссылка временная
@@ -470,19 +463,16 @@ function VideoStage({
           <span className="acc acc--soon">Видео скоро появится на сайте</span>
         </div>
       ) : open ? (
-        <div className="video">
-          <video
-            ref={v}
-            src={videoSrc || undefined}
-            controls
-            controlsList="nodownload noplaybackrate"
-            disablePictureInPicture
-            playsInline
-            preload="metadata"
+        <div className="video video--custom">
+          <VideoPlayer
+            vref={v}
+            src={videoSrc!}
+            title={chName(c)}
             poster={c.cover ? coverSrc(c.cover, 1200) : undefined}
-            onContextMenu={(e) => e.preventDefault()}
             onError={refresh}
             onPlaying={() => (tries.current = 0)}
+            // включили видео — аудиоплеер на паузу
+            onPlay={() => player.playing && player.toggle()}
           />
         </div>
       ) : (
