@@ -9370,3 +9370,13 @@ video.fslot__play {
   background: rgba(220, 50, 50, 0.14);
   color: #ffc9c9;
 }
+
+/* читалка, режим «Прокрутка»: переход к следующей главе в конце */
+.rd__nextch {
+  display: flex;
+  margin: 8px auto 48px;
+  max-width: 680px;
+  width: calc(100% - 40px);
+  justify-content: center;
+  text-align: center;
+}

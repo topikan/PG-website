@@ -15,7 +15,8 @@ import { IconChevron, IconClose, IconLock, IconMenu } from "../Icons";
 
 /*
   Читалка всей книги (полноэкранная, поверх сайта).
-  - Вся книга подряд: главы идут одна за другой, каждая начинается с новой страницы с подзаголовком.
+  - На экране всегда одна глава (вся книга сразу вешала телефоны на длинных текстах).
+    В конце главы перелистывание ведёт в следующую, с первой страницы — назад, на конец предыдущей.
   - Два режима: «Листать» (страницы, как в книге) и «Прокрутка». Выбор запоминается.
   - Листать: стрелки на экране, клик по краю страницы, свайп, клавиши ← →, ползунок страниц внизу.
   - Размер шрифта и тема (тёмная / сепия / светлая) запоминаются; место в книге — тоже.
@@ -65,9 +66,8 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
   const [toc, setToc] = useState(false);
   const [page, setPage] = useState(0);
   const [pages, setPages] = useState(1);
-  const [chapterPages, setChapterPages] = useState<Record<string, number>>({});
+  const [cur, setCur] = useState<string | null>(null); // глава, которая сейчас на экране
   const [scrollFrac, setScrollFrac] = useState(0);
-  const [scrollCh, setScrollCh] = useState<string | null>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const flow = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 }); // 0 — ещё не измерили
@@ -75,6 +75,8 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
   // По нему место сохраняется точно, даже если поменялся шрифт, размер окна или режим.
   const keepAnchor = useRef<number | null>(null);
   const startCh = useRef<string | null>(null);
+  const toEnd = useRef(false); // перешли назад из следующей главы — открыть на последней странице
+  const firstLayout = useRef(true); // самая первая раскладка — восстанавливаем сохранённое место
   const storeKey = `pg-book:${work.slug}`;
 
   const textChapters = useMemo(() => (work.chapters || []).filter((c) => c.formats.includes("text")), [work]);
@@ -107,6 +109,36 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
     }
     return out;
   }, [textChapters, texts, role, work]);
+
+  // где в книге начинается и кончается каждая глава (номера абзацев общие для всей книги — по ним хранится место)
+  const ranges = useMemo(() => {
+    const r: { slug: string; start: number; end: number }[] = [];
+    blocks.forEach((b, i) => {
+      if (b.kind !== "chapter") return;
+      if (r.length) r[r.length - 1].end = i;
+      r.push({ slug: b.chapter.slug, start: i, end: blocks.length });
+    });
+    return r;
+  }, [blocks]);
+  const curIdx = Math.max(0, ranges.findIndex((r) => r.slug === cur));
+  const range = ranges[curIdx];
+  const visible = range ? blocks.slice(range.start, range.end) : blocks;
+  const prevCh = ranges[curIdx - 1];
+  const nextCh = ranges[curIdx + 1];
+
+  // какую главу открыть первой: из адреса (?ch=), иначе где остановились, иначе первую
+  useEffect(() => {
+    if (!ready || cur !== null || !ranges.length) return;
+    let saved: string | null = null;
+    try {
+      saved = JSON.parse(localStorage.getItem(storeKey) || "null")?.ch ?? null;
+    } catch {}
+    const has = (s: string | null) => !!s && ranges.some((r) => r.slug === s);
+    // закрытая глава в адресе — показываем место, где книга останавливается (последняя доступная + замок)
+    const want = startCh.current;
+    const inBook = want && textChapters.some((c) => c.slug === want);
+    setCur(has(want) ? want : inBook ? ranges[ranges.length - 1].slug : has(saved) ? saved : ranges[0].slug);
+  }, [ready, cur, ranges, storeKey, textChapters]);
 
   // настройки и стартовая глава из адреса (?ch=glava-2)
   useEffect(() => {
@@ -201,63 +233,53 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
   }, [mode, pageOf]);
   currentAnchorRef.current = currentAnchor;
 
-  // разбивка на страницы: считаем после отрисовки и загрузки шрифтов
+  // разбивка главы на страницы: считаем после отрисовки и загрузки шрифтов
   const paginate = useCallback(() => {
     const f = flow.current;
-    if (!f || mode !== "pages" || box.w === 0) return;
+    if (!f || mode !== "pages" || box.w === 0 || cur === null) return;
     const total = Math.max(1, Math.round((f.scrollWidth + GAP) / step));
-    const map: Record<string, number> = {};
-    f.querySelectorAll<HTMLElement>("[data-ch]").forEach((el) => {
-      map[el.dataset.ch!] = pageOf(el);
-    });
     setPages(total);
-    setChapterPages(map);
-
     const pageOfIndex = (i: number) => {
       const el = f.querySelector(`[data-i="${i}"]`);
       return el ? pageOf(el) : 0;
     };
     let target = pageRef.current;
-    let saved: { ch?: string; i?: number } | null = null;
-    try {
-      saved = JSON.parse(localStorage.getItem(storeKey) || "null");
-    } catch {}
-    if (keepAnchor.current !== null) {
+    if (toEnd.current) {
+      target = total - 1;
+      toEnd.current = false;
+    } else if (keepAnchor.current !== null) {
       target = pageOfIndex(keepAnchor.current);
       keepAnchor.current = null;
-    } else if (startCh.current !== null) {
-      // открыли конкретную главу; если в ней уже читали — продолжаем с того места
-      const ch = startCh.current;
-      startCh.current = null;
-      target = map[ch] ?? 0;
-      if (saved?.ch === ch && typeof saved.i === "number") target = Math.max(target, pageOfIndex(saved.i));
-    } else if (!f.dataset.init && typeof saved?.i === "number") {
-      target = pageOfIndex(saved.i);
+    } else if (firstLayout.current) {
+      // открыли книгу или главу, в которой уже читали, — продолжаем с того места
+      let saved: { ch?: string; i?: number } | null = null;
+      try {
+        saved = JSON.parse(localStorage.getItem(storeKey) || "null");
+      } catch {}
+      target = saved?.ch === cur && typeof saved.i === "number" ? pageOfIndex(saved.i) : 0;
     }
-    f.dataset.init = "1";
+    firstLayout.current = false;
+    startCh.current = null;
     setPage(Math.min(total - 1, Math.max(0, target)));
-  }, [mode, step, pageOf, storeKey, box.w]);
+  }, [mode, step, pageOf, storeKey, box.w, cur]);
 
-  // режим «Прокрутка»: при переходе туда — прокручиваем к нужному абзацу
+  // режим «Прокрутка»: при переходе туда и при смене главы — к нужному абзацу или в начало главы
   useLayoutEffect(() => {
-    if (!ready || mode !== "scroll") return;
-    const i = keepAnchor.current;
+    if (!ready || mode !== "scroll" || cur === null) return;
+    let target = keepAnchor.current;
     keepAnchor.current = null;
-    let target = i;
-    if (target === null) {
+    if (target === null && firstLayout.current) {
       try {
         const saved = JSON.parse(localStorage.getItem(storeKey) || "null");
-        if (startCh.current) {
-          const el = document.getElementById(`rd-${startCh.current}`);
-          startCh.current = null;
-          el?.scrollIntoView();
-          return;
-        }
-        if (typeof saved?.i === "number") target = saved.i;
+        if (saved?.ch === cur && typeof saved.i === "number") target = saved.i;
       } catch {}
     }
-    if (target !== null) flow.current?.querySelector(`[data-i="${target}"]`)?.scrollIntoView();
-  }, [ready, mode, storeKey]);
+    firstLayout.current = false;
+    startCh.current = null;
+    const el = target !== null ? flow.current?.querySelector(`[data-i="${target}"]`) : null;
+    if (el) el.scrollIntoView();
+    else if (viewport.current) viewport.current.scrollTop = 0;
+  }, [ready, mode, storeKey, cur]);
 
   useLayoutEffect(() => {
     if (!ready) return;
@@ -266,7 +288,7 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
     return () => {
       cancelled = true;
     };
-  }, [ready, paginate, size, blocks, box.h]);
+  }, [ready, paginate, size, blocks, box.h, cur]);
 
   // смена шрифта — сохраняем место в процентах
   const changeSize = (dir: number) => {
@@ -277,12 +299,7 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
     savePrefs({ size: s });
   };
 
-  const currentChapter = useMemo(() => {
-    if (mode === "scroll") return textChapters.find((c) => c.slug === scrollCh) || textChapters[0];
-    let cur: string | null = null;
-    for (const c of textChapters) if ((chapterPages[c.slug] ?? Infinity) <= page) cur = c.slug;
-    return textChapters.find((c) => c.slug === cur) || textChapters[0];
-  }, [chapterPages, page, textChapters, mode, scrollCh]);
+  const currentChapter = textChapters.find((c) => c.slug === range?.slug) || textChapters[0];
 
   // запоминаем место
   useEffect(() => {
@@ -296,6 +313,27 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
   }, [page, pages, currentChapter, storeKey, ready, mode]);
 
   const go = useCallback((p: number) => setPage(Math.min(pagesRef.current - 1, Math.max(0, p))), []);
+
+  // смена главы
+  const openChapter = useCallback((slug: string, atEnd = false) => {
+    keepAnchor.current = null;
+    toEnd.current = atEnd;
+    setUndo(null);
+    setToc(false);
+    if (!atEnd) setPage(0);
+    setCur(slug);
+  }, []);
+  // вперёд/назад на страницу; с края главы — в соседнюю главу
+  const nextRef = useRef(() => {});
+  const prevRef = useRef(() => {});
+  nextRef.current = () => {
+    if (pageRef.current < pagesRef.current - 1) go(pageRef.current + 1);
+    else if (nextCh) openChapter(nextCh.slug);
+  };
+  prevRef.current = () => {
+    if (pageRef.current > 0) go(pageRef.current - 1);
+    else if (prevCh) openChapter(prevCh.slug, true);
+  };
 
   // подсказка «Вернуться» живёт 12 секунд
   useEffect(() => {
@@ -311,16 +349,16 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
       if (mode !== "pages") return;
       if (["ArrowRight", "PageDown", " "].includes(e.key)) {
         e.preventDefault();
-        go(pageRef.current + 1);
+        nextRef.current();
       }
       if (["ArrowLeft", "PageUp"].includes(e.key)) {
         e.preventDefault();
-        go(pageRef.current - 1);
+        prevRef.current();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, mode]);
+  }, [mode]);
 
   // свайп и клик по краю страницы
   const swipe = useRef<{ x: number; y: number } | null>(null);
@@ -334,19 +372,20 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
     const dy = e.clientY - swipe.current.y;
     swipe.current = null;
     if ((e.target as HTMLElement).closest("a,button")) return;
-    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) return go(pageRef.current + (dx < 0 ? 1 : -1));
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) return dx < 0 ? nextRef.current() : prevRef.current();
     if (Math.abs(dx) < 8 && Math.abs(dy) < 8) {
       const r = viewport.current!.getBoundingClientRect();
       const x = (e.clientX - r.left) / r.width;
-      if (x > 0.66) go(pageRef.current + 1);
-      else if (x < 0.34) go(pageRef.current - 1);
+      if (x > 0.66) nextRef.current();
+      else if (x < 0.34) prevRef.current();
     }
   };
 
   const toChapter = (slug: string) => {
     setToc(false);
-    if (mode === "pages") jump(chapterPages[slug] ?? 0);
-    else document.getElementById(`rd-${slug}`)?.scrollIntoView({ behavior: "smooth" });
+    if (slug !== range?.slug) openChapter(slug);
+    else if (mode === "pages") jump(0);
+    else if (viewport.current) viewport.current.scrollTop = 0;
   };
 
   const block = (e: React.SyntheticEvent) => e.preventDefault();
@@ -421,7 +460,7 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
           <ol>
             {textChapters.map((c) => {
               const locked = canOpen(role, work, c, "text") === "locked";
-              const reachable = c.slug in chapterPages || mode === "scroll";
+              const reachable = ranges.some((r) => r.slug === c.slug);
               return (
                 <li key={c.slug} className={currentChapter?.slug === c.slug ? "is-current" : ""}>
                   <button onClick={() => reachable && !locked && toChapter(c.slug)} disabled={locked}>
@@ -446,16 +485,11 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
           if (mode !== "scroll") return;
           const el = e.currentTarget;
           setScrollFrac(el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight));
-          const top = el.getBoundingClientRect().top + 80;
-          let cur: string | null = null;
-          el.querySelectorAll<HTMLElement>("[data-ch]").forEach((h) => {
-            if (h.getBoundingClientRect().top < top) cur = h.dataset.ch!;
-          });
-          setScrollCh(cur);
+          const ch = range?.slug;
           clearTimeout(scrollSave.current);
           scrollSave.current = window.setTimeout(() => {
             try {
-              localStorage.setItem(storeKey, JSON.stringify({ ch: cur, i: currentAnchorRef.current() }));
+              if (ch) localStorage.setItem(storeKey, JSON.stringify({ ch, i: currentAnchorRef.current() }));
             } catch {}
           }, 400);
         }}
@@ -482,7 +516,8 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
             onContextMenu={block}
             onDragStart={block}
           >
-            {blocks.map((b, i) => {
+            {visible.map((b, k) => {
+              const i = (range?.start ?? 0) + k;
               if (b.kind === "chapter")
                 return (
                   <header
@@ -520,22 +555,27 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
               );
             })}
           </div>
+          {mode === "scroll" && nextCh && (
+            <button className="btn btn--ghost rd__nextch" onClick={() => openChapter(nextCh.slug)}>
+              Следующая: {chName(textChapters.find((c) => c.slug === nextCh.slug)!)} →
+            </button>
+          )}
         </div>
 
         {mode === "pages" && (
           <>
             <button
               className="rd__turn rd__turn--prev"
-              onClick={() => go(page - 1)}
-              disabled={page === 0}
+              onClick={() => prevRef.current()}
+              disabled={page === 0 && !prevCh}
               aria-label="Предыдущая страница"
             >
               <IconChevron dir="left" size={28} />
             </button>
             <button
               className="rd__turn rd__turn--next"
-              onClick={() => go(page + 1)}
-              disabled={page >= pages - 1}
+              onClick={() => nextRef.current()}
+              disabled={page >= pages - 1 && !nextCh}
               aria-label="Следующая страница"
             >
               <IconChevron size={28} />
