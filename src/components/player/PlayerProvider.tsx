@@ -6,6 +6,7 @@ import { asset, coverSrc } from "@/lib/asset";
 import { audioLimit, levelOf, type Level } from "@/lib/access";
 import { chName } from "@/data/works";
 import { useRole } from "../RoleProvider";
+import { hasMedia, mediaUrl } from "@/lib/media";
 
 /*
   Общий аудиоплеер сайта. Живёт в общем каркасе страницы, поэтому звук
@@ -13,7 +14,7 @@ import { useRole } from "../RoleProvider";
   - ознакомительные фрагменты по правилам автора (см. lib/access.ts);
   - запоминать, где человек остановился в каждой главе;
   - управление с экрана блокировки телефона и с клавиш мультимедиа (Media Session).
-  В прототипе у всех глав один тестовый звук (60 секунд).
+  Файлы — в хранилище; ссылку на главу даёт сервер (/api/media/), только если глава открыта слушателю.
 */
 
 export interface Track {
@@ -51,9 +52,9 @@ interface PlayerState {
 const Ctx = createContext<PlayerState | null>(null);
 export const usePlayer = () => useContext(Ctx)!;
 
-// Адрес аудио главы. Файлы появятся вместе с хранилищем (временные ссылки с сервера); пока — нет.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const srcFor = (_t: Track): string | null => null;
+// Тишина на долю секунды: включается прямо в момент нажатия, чтобы телефон (особенно iPhone) «разрешил» звук,
+// а настоящая ссылка на главу приходит с сервера чуть позже.
+const SILENCE = "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA/+M4wAAAAAAAAAAAAEluZm8AAAAPAAAABQAAAkAAgICAgICAgICAgICAgICAgICAgKCgoKCgoKCgoKCgoKCgoKCgoKCgwMDAwMDAwMDAwMDAwMDAwMDAwMDg4ODg4ODg4ODg4ODg4ODg4ODg4P//////////////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQEUAAAAAAAAAJAvfcVLgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/+MYxAAAAANIAAAAAExBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVV/+MYxDsAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV/+MYxHYAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV/+MYxLEAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV/+MYxMQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV";
 const RATES = [1, 1.25, 1.5, 1.75, 2, 0.75];
 const posKey = (t: Track) => `pg-pos:${t.workSlug}/${t.chapterSlug}`;
 
@@ -69,6 +70,8 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
   const [muted, setMuted] = useState(false);
   const [previewEnded, setPreviewEnded] = useState(false);
   const [missing, setMissing] = useState(false); // у главы ещё нет аудиофайла
+  const req = useRef(0); // номер последнего запроса ссылки — старые ответы не перебивают новые
+  const live = useRef(false); // сейчас в плеере настоящая ссылка (а не тишина)
 
   // сколько можно слушать — по правилам доступа и ознакомительных фрагментов автора
   const limitFor = useCallback(
@@ -97,9 +100,9 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
       }
     } catch {}
     audio.current = a;
-    const onTime = () => setTime(a.currentTime);
-    const onMeta = () => setDuration(a.duration || 0);
-    const onPlay = () => setPlaying(true);
+    const onTime = () => live.current && setTime(a.currentTime);
+    const onMeta = () => live.current && setDuration(a.duration || 0);
+    const onPlay = () => live.current && setPlaying(true);
     const onPause = () => setPlaying(false);
     a.addEventListener("timeupdate", onTime);
     a.addEventListener("loadedmetadata", onMeta);
@@ -140,20 +143,52 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
     return () => clearInterval(id);
   }, [track, full]);
 
+  // ссылку на файл даёт сервер — только если глава открыта; ссылка временная
+  const load = useCallback(
+    async (t: Track, at: number, autoplay: boolean) => {
+      const a = audio.current;
+      if (!a) return;
+      const my = ++req.current;
+      const r = await mediaUrl(t.workSlug, t.chapterSlug, "audio");
+      if (my !== req.current) return; // пока ждали, включили другую главу
+      if (!r) {
+        live.current = false;
+        a.pause();
+        a.removeAttribute("src");
+        setMissing(true);
+        return;
+      }
+      live.current = true;
+      a.src = r.url;
+      a.playbackRate = rate;
+      const go = () => {
+        if (at > 0) a.currentTime = at;
+        if (autoplay) a.play().catch(() => {});
+      };
+      if (a.readyState >= 1) go();
+      else a.addEventListener("loadedmetadata", go, { once: true });
+    },
+    [rate],
+  );
+
   const play = useCallback(
     (t: Track) => {
       const a = audio.current;
       if (!a || limitFor(t) === 0) return; // закрытая глава не играет
       const same = track && track.workSlug === t.workSlug && track.chapterSlug === t.chapterSlug;
-      if (same) {
+      if (same && live.current) {
         if (!previewEnded) a.play().catch(() => {});
         return;
       }
       setTrack(t);
       setPreviewEnded(false);
-      const src = srcFor(t);
-      setMissing(!src);
-      if (!src) {
+      const w = getWork(t.workSlug);
+      const c = w && getChapter(w, t.chapterSlug);
+      const has = !!c && hasMedia(c, "audio");
+      setMissing(!has);
+      if (!has) {
+        req.current++;
+        live.current = false;
         a.pause();
         a.removeAttribute("src");
         return;
@@ -161,18 +196,39 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
       try {
         if (!t.chapterSlug.startsWith("ost-")) localStorage.setItem(`pg-last:${t.workSlug}`, t.chapterSlug); // для кнопки «Продолжить слушать»
       } catch {}
-      a.src = src;
-      a.playbackRate = rate;
+      // разрешение на звук — прямо сейчас, пока длится нажатие
+      live.current = false;
+      a.src = SILENCE;
+      a.play().catch(() => {});
       let start = 0;
       try {
         start = Number(localStorage.getItem(posKey(t)) || 0);
       } catch {}
       if (!Number.isFinite(start) || start < 0) start = 0; // испорченное сохранение не ломает плеер
-      a.currentTime = limitFor(t) === Infinity ? start : 0;
-      a.play().catch(() => {});
+      load(t, limitFor(t) === Infinity ? start : 0, true);
     },
-    [track, previewEnded, rate, limitFor],
+    [track, previewEnded, limitFor, load],
   );
+
+  // ссылка истекла (долгая пауза) или связь моргнула — берём новую и продолжаем с того же места
+  useEffect(() => {
+    const a = audio.current;
+    if (!a || !track) return;
+    let tries = 0;
+    const onErr = () => {
+      if (!live.current || tries >= 3) return;
+      tries++;
+      const at = a.currentTime || time;
+      load(track, at, !a.paused || playing);
+    };
+    const onOk = () => (tries = 0);
+    a.addEventListener("error", onErr);
+    a.addEventListener("playing", onOk);
+    return () => {
+      a.removeEventListener("error", onErr);
+      a.removeEventListener("playing", onOk);
+    };
+  }, [track, load, time, playing]);
 
   const toggle = useCallback(() => {
     const a = audio.current;
@@ -251,7 +307,7 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
   useEffect(() => {
     const a = audio.current;
     if (!a) return;
-    const onEnd = () => full && next();
+    const onEnd = () => live.current && full && next(); // тишина-«разрешение» не переключает главу
     a.addEventListener("ended", onEnd);
     return () => a.removeEventListener("ended", onEnd);
   }, [next, full]);

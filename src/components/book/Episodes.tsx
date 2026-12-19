@@ -17,6 +17,7 @@ import { formatStart, useFormat, workFormats } from "@/lib/format";
 import { asset } from "@/lib/asset";
 import { useRole } from "../RoleProvider";
 import { usePlayer } from "../player/PlayerProvider";
+import { hasMedia, mediaUrl } from "@/lib/media";
 import {
   IconHeadphones,
   IconLock,
@@ -391,12 +392,55 @@ function VideoStage({
   }, [player]);
 
   const a = accessText(role, levelOf(work, c, "video"), "video", c.label);
-  // адрес видео появится вместе с хранилищем (временные ссылки с сервера); пока — нет
-  const videoSrc: string | null = null;
+  // ссылку на видео даёт сервер — только если серия открыта; ссылка временная
+  const has = hasMedia(c, "video");
+  const [videoSrc, setVideoSrc] = useState<string | null>(null);
+  const [state, setState] = useState<"idle" | "loading" | "none">("idle");
+  const tries = useRef(0);
+  useEffect(() => {
+    setVideoSrc(null);
+    tries.current = 0;
+    if (!open || !has) return setState("idle");
+    let alive = true;
+    setState("loading");
+    mediaUrl(work.slug, c.slug, "video").then((r) => {
+      if (!alive) return;
+      setVideoSrc(r?.url || null);
+      setState(r ? "idle" : "none");
+    });
+    return () => {
+      alive = false;
+    };
+  }, [open, has, work.slug, c.slug]);
+  // ссылка истекла (долгая пауза) — новая, с того же места
+  const refresh = async () => {
+    const el = v.current;
+    if (!el || tries.current >= 3) return;
+    tries.current++;
+    const at = el.currentTime;
+    const wasPlaying = !el.paused;
+    const r = await mediaUrl(work.slug, c.slug, "video");
+    if (!r) return;
+    setVideoSrc(r.url);
+    requestAnimationFrame(() => {
+      const e2 = v.current;
+      if (!e2) return;
+      const go = () => {
+        e2.currentTime = at;
+        if (wasPlaying) e2.play().catch(() => {});
+      };
+      if (e2.readyState >= 1) go();
+      else e2.addEventListener("loadedmetadata", go, { once: true });
+    });
+  };
   return (
     <div className="vstage">
       <div className="vstage__title">{chName(c)}</div>
-      {open && !videoSrc ? (
+      {open && !videoSrc && state === "loading" ? (
+        <div className="video video--locked video--soon">
+          <span className="acc acc--soon">Загружаем видео…</span>
+        </div>
+      ) : open && !videoSrc ? (
         <div
           className="video video--locked video--soon"
           style={c.cover ? { backgroundImage: `linear-gradient(rgba(0,0,0,.6), rgba(0,0,0,.6)), url(${coverSrc(c.cover, 1200)})` } : undefined}
@@ -415,6 +459,8 @@ function VideoStage({
             preload="metadata"
             poster={c.cover ? coverSrc(c.cover, 1200) : undefined}
             onContextMenu={(e) => e.preventDefault()}
+            onError={refresh}
+            onPlaying={() => (tries.current = 0)}
           />
         </div>
       ) : (

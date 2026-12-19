@@ -1,0 +1,37 @@
+import type { NextRequest } from "next/server";
+import { adminFromRequest, clientIp } from "@/server/auth";
+import { canOpenServer, catalogServer, roleOfUser } from "@/server/catalog";
+import { fail, json } from "@/server/http";
+import { limited } from "@/server/limit";
+import { isMediaKey, playUrl, s3Enabled } from "@/server/s3";
+import { userFromRequest } from "@/server/users";
+
+export const dynamic = "force-dynamic";
+
+// ссылка живёт 4 часа: хватает на длинную главу; если истечёт — плеер попросит новую и продолжит с того же места
+const TTL = 4 * 3600;
+
+/*
+  Временная ссылка на аудио или видео главы — только если глава открыта этому слушателю
+  (гость / зарегистрированный / подписчик — те же правила, что у текстов). Закрытым — 403, ссылки нет вовсе.
+*/
+export async function GET(req: NextRequest) {
+  const q = req.nextUrl.searchParams;
+  const slug = q.get("work") || "";
+  const ch = q.get("ch") || "";
+  const f = q.get("f");
+  if (!/^[a-z0-9-]{1,80}$/.test(slug) || !/^[a-z0-9-]{1,80}$/.test(ch) || (f !== "audio" && f !== "video")) return fail(400, "Неверный адрес");
+  if (limited(`media:${clientIp(req)}`, 300, 10 * 60000)) return fail(429, "Слишком много запросов — подождите немного");
+  if (!s3Enabled()) return fail(404, "Файла нет");
+  const work = catalogServer().find((w) => w.slug === slug);
+  const c = work?.chapters?.find((x) => x.slug === ch);
+  const admin = adminFromRequest(req);
+  if (!work || !c || (work.draft && !admin)) return fail(404, "Нет такой главы");
+  const role = admin ? "subscriber" : roleOfUser(userFromRequest(req));
+  if (!canOpenServer(role, work, c, f)) return fail(403, "Эта глава вам пока закрыта");
+  const key = c.files?.[f];
+  if (!isMediaKey(key)) return fail(404, "Файл ещё не загружен");
+  const res = json({ url: await playUrl(key, TTL), ttl: TTL });
+  res.headers.set("Cache-Control", "no-store");
+  return res;
+}

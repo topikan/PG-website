@@ -6,6 +6,7 @@ import { chName, type Chapter, type Format, type Work } from "@/data/works";
 import type { Level } from "@/lib/access";
 import { allWorks, isCustomCatalog, resetCatalog, saveCatalog } from "@/lib/catalog";
 import { resizeImage, slugify } from "@/lib/image";
+import { fileDuration, fmtDuration, MEDIA_KEY, previewUrl, uploadMedia, type Upload } from "@/lib/media";
 import { Cover } from "../WorkCard";
 import { IconChevron, IconClose, IconUpload } from "../Icons";
 
@@ -206,6 +207,9 @@ function Editor({
   const [open, setOpen] = useState<string | null>(null);
   const top = useRef<HTMLDivElement>(null);
   const set = (p: Partial<Work>) => setW((x) => ({ ...x, ...p }));
+  // правка главы по её адресу — для загрузок, которые заканчиваются позже (берём свежие данные, а не старые)
+  const patchCh = (slug: string, fn: (c: Chapter) => Chapter) => setW((x) => ({ ...x, chapters: (x.chapters || []).map((c) => (c.slug === slug ? fn(c) : c)) }));
+  const [uploading, setUploading] = useState(0);
   const chapters = w.chapters || [];
   const unit = UNITS.find((u) => u[0] === (w.unit || "глава")) || UNITS[0];
 
@@ -241,6 +245,7 @@ function Editor({
   };
 
   const save = () => {
+    if (uploading) return setErr("Дождитесь окончания загрузки файлов");
     const title = w.title.trim();
     if (!title) return setErr("Напишите название");
     const slug = slugify(w.slug);
@@ -475,7 +480,7 @@ function Editor({
             {open === c.slug && (
               <div className="ach__more">
                 <div className="aed__two">
-                  <F label="Длительность" hint="1:12:30">
+                  <F label="Длительность" hint="Ставится сама при загрузке аудио. Можно поправить: 1:12:30">
                     <input value={c.duration || ""} onChange={(e) => setCh(i, { duration: e.target.value })} maxLength={12} />
                   </F>
                   <F label="Пометка справа от названия" hint="&quot;Скоро&quot;, &quot;В работе&quot;">
@@ -489,8 +494,25 @@ function Editor({
                   <textarea value={c.note || ""} onChange={(e) => setCh(i, { note: e.target.value })} rows={2} maxLength={600} />
                 </F>
                 <div className="ach__files">
-                  {c.formats.includes("audio") && <FileSlot label="Аудио" accept="audio/*" value={c.files?.audio} onPick={(n) => setCh(i, { files: { ...(c.files || {}), audio: n } })} />}
-                  {c.formats.includes("video") && <FileSlot label="Видео" accept="video/*" value={c.files?.video} onPick={(n) => setCh(i, { files: { ...(c.files || {}), video: n } })} />}
+                  {(["audio", "video"] as const)
+                    .filter((f) => c.formats.includes(f))
+                    .map((f) => (
+                      <MediaSlot
+                        key={f}
+                        kind={f}
+                        value={c.files?.[f]}
+                        onBusy={(d) => setUploading((n) => Math.max(0, n + d))}
+                        onDone={(key, dur) =>
+                          patchCh(c.slug, (x) => ({
+                            ...x,
+                            files: { ...(x.files || {}), [f]: key },
+                            // длительность ставится сама (по аудио; у видео — если аудио нет)
+                            ...(dur && (f === "audio" || !x.formats.includes("audio")) ? { duration: fmtDuration(dur) } : {}),
+                          }))
+                        }
+                        onRemove={() => patchCh(c.slug, (x) => ({ ...x, files: { ...(x.files || {}), [f]: undefined } }))}
+                      />
+                    ))}
                 </div>
                 {c.formats.includes("text") && (
                   <F label="Текст главы" hint="Можно вставить из Word или загрузить .txt. Абзацы — через пустую строку. Пока пусто — в читалке тестовый текст">
@@ -544,31 +566,130 @@ function F({ label, hint, children }: { label: string; hint?: string; children: 
 }
 
 // Аудио и видео в прототипе не храним (тяжёлые) — запоминаем имя файла. На сервере файл загрузится по-настоящему.
-function FileSlot({ label, accept, value, onPick }: { label: string; accept: string; value?: string; onPick: (name: string | undefined) => void }) {
+/* Аудио или видео главы: загрузка прямо в хранилище с полосой прогресса.
+   Длительность браузер считает сам до загрузки. Сохранить изменения книги — как обычно, кнопкой "Сохранить". */
+function MediaSlot({
+  kind,
+  value,
+  onDone,
+  onRemove,
+  onBusy,
+}: {
+  kind: "audio" | "video";
+  value?: string;
+  onDone: (key: string, duration: number | null) => void;
+  onRemove: () => void;
+  onBusy: (d: number) => void;
+}) {
+  const [prog, setProg] = useState<{ sent: number; total: number; name: string } | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [just, setJust] = useState(false);
+  const [listen, setListen] = useState<string | null>(null);
+  const up = useRef<Upload | null>(null);
+  const label = kind === "audio" ? "Аудио" : "Видео";
+  const uploaded = !!value && MEDIA_KEY.test(value);
+  const legacy = !!value && !uploaded; // раньше выбирали файл, но он не загружался
+  const mb = (n: number) => (n / 1024 / 1024).toFixed(n < 100 * 1024 * 1024 ? 1 : 0);
+
+  // не уйти со страницы посреди загрузки
+  useEffect(() => {
+    if (!prog) return;
+    const h = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", h);
+    return () => window.removeEventListener("beforeunload", h);
+  }, [prog]);
+  // закрыли редактор — загрузку отменяем
+  useEffect(() => () => up.current?.cancel(), []);
+
+  const pick = async (f: File) => {
+    setErr(null);
+    setJust(false);
+    setListen(null);
+    const dur = await fileDuration(f);
+    if (dur === null && !confirm(`Браузер не смог прочитать файл "${f.name}" как ${kind === "audio" ? "аудио" : "видео"}. Всё равно загрузить?`)) return;
+    setProg({ sent: 0, total: f.size, name: f.name });
+    onBusy(1);
+    const u = uploadMedia(f, kind, (sent, total) => setProg({ sent, total, name: f.name }));
+    up.current = u;
+    try {
+      const r = await u.done;
+      onDone(r.key, dur);
+      setJust(true);
+    } catch (e) {
+      const m = (e as Error).message;
+      if (m !== "отменено") setErr(`Не загрузилось: ${m}`);
+    } finally {
+      up.current = null;
+      setProg(null);
+      onBusy(-1);
+    }
+  };
+
   return (
     <div className="fslot">
       <span className="field__label">{label}</span>
-      <div className="fslot__row">
-        <span className={`fslot__name ${value ? "" : "is-empty"}`}>{value || "файл не выбран"}</span>
-        <label className="btn btn--ghost btn--sm">
-          <IconUpload size={16} /> {value ? "Заменить" : "Выбрать файл"}
-          <input
-            type="file"
-            accept={accept}
-            hidden
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              e.target.value = "";
-              if (f) onPick(f.name.slice(0, 120));
-            }}
-          />
-        </label>
-        {value && (
-          <button type="button" className="fslot__x" onClick={() => onPick(undefined)} aria-label="Убрать файл">
-            <IconClose size={16} />
-          </button>
-        )}
-      </div>
+      {prog ? (
+        <div className="fslot__up">
+          <div className="fslot__bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((prog.sent / prog.total) * 100)}>
+            <span style={{ width: `${(prog.sent / prog.total) * 100}%` }} />
+          </div>
+          <div className="fslot__row">
+            <span className="fslot__name">
+              {prog.name}: {Math.floor((prog.sent / prog.total) * 100)}% ({mb(prog.sent)} из {mb(prog.total)} МБ)
+            </span>
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => up.current?.cancel()}>
+              Отменить
+            </button>
+          </div>
+          <span className="field__hint">Не закрывайте страницу, пока идёт загрузка.</span>
+        </div>
+      ) : (
+        <div className="fslot__row">
+          <span className={`fslot__name ${uploaded ? "is-ok" : "is-empty"}`}>
+            {uploaded ? (just ? "Загружено ✓ — нажмите \"Сохранить\" внизу" : "Загружено ✓") : legacy ? `"${value}" — файл не загружен, выберите его ещё раз` : "файл не загружен"}
+          </span>
+          {uploaded && (
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm"
+              onClick={async () => {
+                try {
+                  setListen(await previewUrl(value!));
+                } catch (e) {
+                  setErr((e as Error).message);
+                }
+              }}
+            >
+              {kind === "audio" ? "Прослушать" : "Посмотреть"}
+            </button>
+          )}
+          <label className="btn btn--ghost btn--sm">
+            <IconUpload size={16} /> {uploaded ? "Заменить" : "Загрузить файл"}
+            <input
+              type="file"
+              accept={kind === "audio" ? "audio/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac" : "video/*,.mp4,.webm,.mov,.m4v"}
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (f) pick(f);
+              }}
+            />
+          </label>
+          {value && (
+            <button type="button" className="fslot__x" onClick={() => (setListen(null), onRemove())} aria-label="Убрать файл">
+              <IconClose size={16} />
+            </button>
+          )}
+        </div>
+      )}
+      {listen &&
+        (kind === "audio" ? (
+          <audio className="fslot__play" src={listen} controls autoPlay preload="metadata" />
+        ) : (
+          <video className="fslot__play" src={listen} controls autoPlay playsInline preload="metadata" />
+        ))}
+      {err && <span className="field__err">{err}</span>}
     </div>
   );
 }

@@ -9301,3 +9301,36 @@ html {
 .yoohint__btn {
   display: inline-flex;
 }
+
+/* загрузка аудио/видео главы в админке */
+.fslot__name.is-ok {
+  color: #7fd18b;
+}
+.fslot__row {
+  flex-wrap: wrap;
+}
+.fslot__up {
+  display: grid;
+  gap: 6px;
+}
+.fslot__bar {
+  height: 8px;
+  border-radius: 4px;
+  background: #222;
+  overflow: hidden;
+}
+.fslot__bar span {
+  display: block;
+  height: 100%;
+  background: var(--red);
+  transition: width 0.3s;
+}
+.fslot__play {
+  width: 100%;
+  max-width: 520px;
+  margin-top: 4px;
+}
+video.fslot__play {
+  max-height: 300px;
+  background: #000;
+}

@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { getDb, MEDIA_DIR } from "./db";
+import { isMediaKey } from "./s3";
 
 /*
   Данные, которые автор правит в админке. Каждое — JSON под своим ключом.
@@ -354,7 +355,14 @@ export function publicContent(): Record<Key, unknown> {
   if (Array.isArray(all.catalog))
     all.catalog = (all.catalog as { draft?: boolean; chapters?: Record<string, unknown>[] }[])
       .filter((w) => !w.draft)
-      .map((w) => ({ ...w, chapters: w.chapters?.map(({ text, files, ...c }) => ({ ...c, ...(typeof text === "string" && text.trim() ? { hasText: true } : {}) })) }));
+      .map((w) => ({
+        ...w,
+        chapters: w.chapters?.map(({ text, files, ...c }) => {
+          // имена файлов наружу не отдаём — только отметку «аудио/видео загружено» (ссылку даёт /api/media/ тем, кому открыто)
+          const has = (["audio", "video"] as const).filter((f) => isMediaKey((files as Record<string, unknown> | undefined)?.[f]));
+          return { ...c, ...(typeof text === "string" && text.trim() ? { hasText: true } : {}), ...(has.length ? { has } : {}) };
+        }),
+      }));
   return all;
 }
 

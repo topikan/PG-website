@@ -52,7 +52,23 @@ export default function Modal({
 
   return createPortal(
     <div className={`modal ${className}`} onMouseDown={(e) => closable && e.target === e.currentTarget && onClose()}>
-      <div className="modal__box" role="dialog" aria-modal="true" aria-label={title} ref={box}>
+      <div
+        className="modal__box"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        ref={box}
+        onClick={(e) => {
+          // ссылка на страницу сайта внутри окна — переходим и закрываем окно (внешние открываются в новой вкладке, окно остаётся)
+          const a = (e.target as HTMLElement).closest?.("a[href]") as HTMLAnchorElement | null;
+          if (!a || !closableRef.current) return;
+          if (a.target === "_blank" || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+          const href = a.getAttribute("href") || "";
+          if (href.startsWith("mailto:") || href.startsWith("tel:")) return;
+          if (a.origin !== location.origin) return;
+          closeRef.current();
+        }}
+      >
         <div className="modal__head">
           <h2>{title}</h2>
           {closable && (
