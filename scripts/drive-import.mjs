@@ -11,6 +11,9 @@
      Файлы качаются по одному во временную папку, уходят в хранилище и сразу прописываются в главу.
      Если прервётся — запустите ту же команду ещё раз: уже перенесённое пропускается.
 
+  То же самое умеет админка (вкладка «Google Диск»): там сайт запускает этот скрипт сам и показывает ход переноса.
+  Флаг --exact-durations — длительность ставится по файлу всегда, даже если в админке вписана другая.
+
   Ничего не удаляет ни на Диске, ни на сайте. Тексты, обложки и прочее, что заполнено в админке, не трогает.
   Длительность ставится только там, где она пустая (то, что вписал Павел, остаётся; расхождения — в отчёте).
 */
@@ -25,10 +28,20 @@ import { DatabaseSync } from "node:sqlite";
 
 const MODE = process.argv[2] === "apply" ? "apply" : "plan";
 const TEXTS = process.argv.includes("--texts");
+const EXACT = process.argv.includes("--exact-durations");
+// ход переноса для админки (файл с цифрами, его читает сайт)
+const PROGRESS = process.env.DRIVE_PROGRESS || "";
+const progress = (o) => {
+  if (!PROGRESS) return;
+  try {
+    fs.writeFileSync(PROGRESS + ".tmp", JSON.stringify({ t: Date.now(), ...o }));
+    fs.renameSync(PROGRESS + ".tmp", PROGRESS);
+  } catch {}
+};
 const DATA = process.env.PG_DATA_DIR || "/var/lib/pg-site";
 const PLAN_JSON = process.env.PLAN_DIR ? process.env.PLAN_DIR + "/drive-plan.json" : "/root/drive-plan.json";
 const PLAN_TXT = process.env.PLAN_DIR ? process.env.PLAN_DIR + "/drive-plan.txt" : "/root/drive-plan.txt";
-const TMP = "/var/tmp/pg-import";
+const TMP = process.env.DRIVE_TMP || "/var/tmp/pg-import";
 
 const AUDIO = ["mp3", "m4a", "aac", "ogg", "opus", "wav", "flac"];
 const VIDEO = ["mp4", "webm", "mov", "m4v"];
@@ -37,7 +50,7 @@ const KEY_RE = /^(audio|video)\/[a-f0-9]{32}\.(mp3|m4a|aac|ogg|opus|wav|flac|mp4
 const IMAGE = ["jpg", "jpeg", "png", "webp"];
 const PHOTO_RE = /^photo\/[a-f0-9]{32}\.jpg$/;
 // какие фото с Диска уже на сайте (id файла Диска → ключ в хранилище): повторный запуск их не дублирует
-const PHOTO_STATE = process.env.PLAN_DIR ? process.env.PLAN_DIR + "/drive-photos.json" : "/root/drive-photos.json";
+// (учёт — в базе, таблица drive_photos: общий для запуска с сервера и из админки)
 // «Фото для Записи 9», «Фото к главе 3» → «Запись 9», «главе 3»
 const PHOTO_DIR = /^\s*(фото|фотографии|фотки|картинки|изображения)\s*(для|к|ко)?\s*/i;
 const caseFix = (s) =>
@@ -51,6 +64,8 @@ const caseFix = (s) =>
 
 // ---------- база ----------
 const db = new DatabaseSync(path.join(DATA, "pg.db"));
+db.exec("PRAGMA busy_timeout = 10000");
+db.exec("CREATE TABLE IF NOT EXISTS drive_photos (id TEXT PRIMARY KEY, key TEXT NOT NULL, t INTEGER NOT NULL)");
 db.exec("PRAGMA busy_timeout = 10000");
 const readCatalog = () => {
   const r = db.prepare("SELECT json FROM content WHERE key = 'catalog'").get();
@@ -146,6 +161,7 @@ async function list(id) {
   return out;
 }
 async function walk(id, parents, acc) {
+  progress({ mode: "plan", phase: "list", folder: parents.join(" / "), found: acc.length });
   for (const it of await list(id)) {
     if (it.folder) await walk(it.id, [...parents, it.name], acc);
     else acc.push({ ...it, parents });
@@ -178,6 +194,7 @@ async function plan() {
   const catalog = readCatalog();
   if (!Array.isArray(catalog)) throw new Error("В базе нет каталога произведений");
   console.log("Читаю папку Диска…");
+  progress({ mode: "plan", phase: "list" });
   const files = process.env.DRIVE_LIST_FILE ? fromListFile(process.env.DRIVE_LIST_FILE) : await walk(root, [], []);
   const items = [];
   const lines = [];
@@ -216,8 +233,10 @@ async function plan() {
           continue;
         }
         const name = `${c.label ? `${c.label}${c.title ? ". " : ""}` : ""}${c.title || ""}`;
-        items.push({ id: f.id, name: f.name, work: w.slug, chapter: c.slug, format: "photo", ext });
-        say(`   ✓ ${f.name} → фото к «${name}»`);
+        const had = db.prepare("SELECT key FROM drive_photos WHERE id = ?").get(f.id)?.key;
+        const on = !!had && (c.photos || []).includes(had);
+        items.push({ id: f.id, name: f.name, work: w.slug, chapter: c.slug, format: "photo", ext, ...(on ? { on: true } : {}) });
+        say(`   ✓ ${f.name} → фото к «${name}»${on ? " — уже на сайте, пропустим" : ""}`);
         continue;
       }
       if (!format) {
@@ -234,8 +253,9 @@ async function plan() {
           say(`   ? ${f.name} — нет такого трека в саундтреке на сайте`);
           continue;
         }
-        items.push({ id: f.id, name: f.name, work: w.slug, ost: idx, format: "audio", ext });
-        say(`   ✓ ${f.name} → саундтрек №${idx + 1} «${st[idx].title}»`);
+        const on = KEY_RE.test(st[idx].file || "");
+        items.push({ id: f.id, name: f.name, work: w.slug, ost: idx, format: "audio", ext, ...(on ? { on: true } : {}) });
+        say(`   ✓ ${f.name} → саундтрек №${idx + 1} «${st[idx].title}»${on ? " — уже загружено, пропустим" : ""}`);
         continue;
       }
       const chs = w.chapters || [];
@@ -266,7 +286,7 @@ async function plan() {
       }
       used.set(k, f.name);
       const already = format === "text" ? typeof c.text === "string" && c.text.trim() : KEY_RE.test(c.files?.[format] || "");
-      items.push({ id: f.id, name: f.name, work: w.slug, chapter: c.slug, format, ext });
+      items.push({ id: f.id, name: f.name, work: w.slug, chapter: c.slug, format, ext, ...(already ? { on: true } : {}) });
       const what = format === "audio" ? "аудио" : format === "video" ? "видео" : "текст";
       say(`   ✓ ${f.name} → «${name}» [${what}]${already ? (format === "text" ? " — текст на сайте уже есть, НЕ тронем" : " — уже загружено, пропустим") : ""}`);
     }
@@ -291,13 +311,18 @@ async function plan() {
   const pics = items.filter((i) => i.format === "photo").length;
   say("");
   say(`Итого к переносу: ${media} аудио/видео${pics ? `, ${pics} фото` : ""}${texts ? `, ${texts} текстов (только с --texts и только в пустые главы)` : ""}. Книг на сайте: ${books.size}.`);
-  fs.writeFileSync(PLAN_JSON, JSON.stringify({ created: Date.now(), items }, null, 1), { mode: 0o600 });
+  const fresh = items.filter((i) => !i.on);
+  say(`Из них новых (ещё нет на сайте): ${fresh.filter((i) => i.format !== "text").length} файлов${fresh.some((i) => i.format === "text") ? ` и ${fresh.filter((i) => i.format === "text").length} текстов` : ""}.`);
+  fs.writeFileSync(PLAN_JSON, JSON.stringify({ created: Date.now(), items, lines }, null, 1), { mode: 0o600 });
   fs.writeFileSync(PLAN_TXT, lines.join("\n") + "\n", { mode: 0o600 });
+  progress({ mode: "plan", finished: true, total: items.length, fresh: fresh.length });
   console.log(`\nПлан: ${PLAN_TXT}. Ничего не изменено.`);
 }
 
 // ---------- перенос ----------
 function s3env() {
+  // сайт запускает перенос сам — ключи у него в окружении (файл /etc/pg-site/s3.env читает только root)
+  if (["S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY", "S3_SECRET_KEY"].every((k) => process.env[k]) && !process.env.S3_ENV_FILE) return { ...process.env };
   const env = {};
   for (const l of fs.readFileSync(process.env.S3_ENV_FILE || "/etc/pg-site/s3.env", "utf8").split("\n")) {
     const m = l.match(/^\s*([A-Z0-9_]+)=(.*)$/);
@@ -310,12 +335,27 @@ const fmt = (sec) => {
   const s = Math.round(sec), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = String(s % 60).padStart(2, "0");
   return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 };
+let cur = {}; // что сейчас переносится — для файла хода переноса
 async function download(id, file) {
   if (process.env.DRIVE_FAKE_FILE) return fs.copyFileSync(process.env.DRIVE_FAKE_FILE, file), fs.statSync(file).size; // только для проверки без Google
   const r = await fetch(`https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`, { headers: { "User-Agent": "Mozilla/5.0" }, redirect: "follow" });
   const type = r.headers.get("content-type") || "";
   if (!r.ok || type.includes("text/html")) throw new Error(`Google не отдал файл (${r.status}${type.includes("html") ? ", страница вместо файла — превышен лимит скачиваний или закрыт доступ" : ""})`);
-  await pipeline(Readable.fromWeb(r.body), fs.createWriteStream(file));
+  const total = Number(r.headers.get("content-length")) || 0;
+  let got = 0;
+  let last = 0;
+  const { Transform } = await import("node:stream");
+  const count = new Transform({
+    transform(chunk, _e, cb) {
+      got += chunk.length;
+      if (Date.now() - last > 1500) {
+        last = Date.now();
+        progress({ ...cur, phase: "download", got, size: total });
+      }
+      cb(null, chunk);
+    },
+  });
+  await pipeline(Readable.fromWeb(r.body), count, fs.createWriteStream(file));
   return fs.statSync(file).size;
 }
 
@@ -362,10 +402,6 @@ async function apply() {
   };
   const report = [];
   let done = 0, skipped = 0, failed = 0, bytes = 0;
-  let pstate = {};
-  try {
-    pstate = JSON.parse(fs.readFileSync(PHOTO_STATE, "utf8"));
-  } catch {}
   // фото: само (до 2400 px) и уменьшенная копия для сетки (до 640 px), JPEG, поворот по EXIF, без геометок
   let sharp = null;
   const makePhoto = async (file, ext) => {
@@ -382,11 +418,13 @@ async function apply() {
   for (let n = 0; n < todo.length; n++) {
     const it = todo[n];
     const tag = `[${n + 1}/${todo.length}] ${it.name}`;
+    cur = { mode: "apply", n: n + 1, total: todo.length, name: it.name, done, skipped, failed, bytes };
+    progress({ ...cur, phase: "start" });
     const cat = readCatalog();
     const w = cat.find((x) => x.slug === it.work);
     const c = it.chapter ? w?.chapters?.find((x) => x.slug === it.chapter) : null;
     if (it.format === "photo") {
-      const had = pstate[it.id];
+      const had = db.prepare("SELECT key FROM drive_photos WHERE id = ?").get(it.id)?.key;
       if (!w || !c || (had && (c.photos || []).includes(had))) {
         skipped++;
         console.log(`${tag} — пропуск (${w && c ? "уже на сайте" : "записи больше нет"})`);
@@ -396,7 +434,9 @@ async function apply() {
       try {
         process.stdout.write(`${tag} — качаю с Диска… `);
         const size = await download(it.id, tmp);
-        const { full, thumb } = await makePhoto(tmp, it.ext);
+        const { full, thumb } = await makePhoto(tmp, it.ext).catch((e) => {
+          throw new Error(/unsupported|corrupt|Input/i.test(e.message) ? "картинка не читается (повреждена или неподдерживаемый формат) — загрузите её через админку" : e.message);
+        });
         const key = `photo/${crypto.randomBytes(16).toString("hex")}.jpg`;
         for (const [k, body] of [
           [key, full],
@@ -407,8 +447,7 @@ async function apply() {
           const c2 = w2.chapters.find((x) => x.slug === it.chapter);
           c2.photos = [...(c2.photos || []).filter((k) => PHOTO_RE.test(k)), key];
         });
-        pstate[it.id] = key;
-        fs.writeFileSync(PHOTO_STATE, JSON.stringify(pstate), { mode: 0o600 });
+        db.prepare("INSERT OR REPLACE INTO drive_photos (id, key, t) VALUES (?, ?, ?)").run(it.id, key, Date.now());
         bytes += size;
         done++;
         console.log(`фото ✓`);
@@ -468,7 +507,14 @@ async function apply() {
         c2.files = { ...(c2.files || {}), [it.format]: key };
         if (dur && (it.format === "audio" || !(c2.formats || []).includes("audio"))) {
           if (!c2.duration) c2.duration = fmt(dur);
-          else if (c2.duration !== fmt(dur)) return ` (длительность в админке ${c2.duration}, у файла ${fmt(dur)} — оставил как было)`;
+          else if (c2.duration !== fmt(dur)) {
+            if (EXACT) {
+              const was = c2.duration;
+              c2.duration = fmt(dur);
+              return ` (длительность ${was} → ${fmt(dur)}, по файлу)`;
+            }
+            return ` (длительность в админке ${c2.duration}, у файла ${fmt(dur)} — оставил как было)`;
+          }
         }
         return "";
       });
@@ -493,6 +539,7 @@ async function apply() {
   try {
     execSync(`chown -R pgsite:pgsite ${DATA}`);
   } catch {}
+  progress({ mode: "apply", finished: true, n: todo.length, total: todo.length, done, skipped, failed, bytes, notes: report });
   console.log(`\nГотово: перенесено ${done}, пропущено ${skipped}, ошибок ${failed}. Объём: ${(bytes / 1024 / 1024 / 1024).toFixed(2)} ГБ.`);
   if (report.length) {
     console.log("\nЗаметки:");
@@ -505,5 +552,6 @@ try {
   await (MODE === "apply" ? apply() : plan());
 } catch (e) {
   console.error("\nОшибка:", e.message);
+  progress({ mode: MODE, finished: true, error: e.message });
   process.exit(1);
 }

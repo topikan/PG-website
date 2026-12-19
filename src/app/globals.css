@@ -10098,3 +10098,160 @@ video.fslot__play {
     display: none;
   }
 }
+
+/* ===== админка: перенос с Google Диска ===== */
+.drive__steps {
+  margin: 0 0 16px;
+  padding-left: 20px;
+  color: #cfcac4;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.drive__steps li + li {
+  margin-top: 4px;
+}
+.drive__box,
+.drive__plan,
+.drive__run,
+.drive__result {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid #2e2e2e;
+  border-radius: 6px;
+  background: #121212;
+}
+.drive__label {
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: #a8a39d;
+}
+.drive__link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.drive__link input {
+  flex: 1 1 320px;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid #3a3a3a;
+  border-radius: 4px;
+  background: #0b0b0b;
+  color: #eee;
+  font: inherit;
+}
+.drive__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.drive__opts {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 14px;
+  color: #d0cbc5;
+}
+.drive__opts input {
+  margin-right: 6px;
+  accent-color: var(--red);
+}
+.drive__bar {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #262626;
+}
+.drive__bar span {
+  display: block;
+  height: 100%;
+  background: var(--red);
+  transition: width 0.6s;
+}
+.drive__run p {
+  margin: 10px 0 0;
+  overflow-wrap: anywhere;
+}
+.drive__muted {
+  color: #9a958f;
+  font-size: 13px;
+}
+.drive__result--done {
+  border-color: rgba(74, 190, 110, 0.6);
+  background: rgba(74, 190, 110, 0.08);
+}
+.drive__result--failed,
+.drive__result--interrupted,
+.drive__result--stopped {
+  border-color: rgba(220, 50, 50, 0.6);
+  background: rgba(220, 50, 50, 0.08);
+}
+.drive__notes,
+.drive__skip ul {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: #c9c4be;
+}
+.drive__list {
+  max-height: 340px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  font-size: 14px;
+}
+.drive__list li {
+  padding: 4px 0;
+  border-bottom: 1px solid #1f1f1f;
+  overflow-wrap: anywhere;
+}
+.drive__kind {
+  display: inline-block;
+  min-width: 52px;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: #2a2a2a;
+  font-size: 12px;
+  text-align: center;
+  color: #ddd;
+}
+.drive__kind--audio {
+  background: rgba(209, 26, 26, 0.35);
+}
+.drive__kind--video {
+  background: rgba(70, 120, 220, 0.4);
+}
+.drive__kind--photo {
+  background: rgba(74, 190, 110, 0.35);
+}
+.drive__skip {
+  margin-top: 12px;
+  font-size: 14px;
+  color: #bbb;
+}
+.drive__skip summary {
+  cursor: pointer;
+}
+.drive__logwrap {
+  margin-top: 14px;
+}
+.drive__log {
+  max-height: 360px;
+  margin-top: 8px;
+  padding: 10px;
+  overflow: auto;
+  border: 1px solid #262626;
+  border-radius: 4px;
+  background: #080808;
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  color: #bdb8b2;
+}
+.drive__stale {
+  margin-top: 14px;
+}
