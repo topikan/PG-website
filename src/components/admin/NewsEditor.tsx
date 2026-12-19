@@ -18,10 +18,17 @@ export default function NewsEditor() {
   useEffect(() => setList(loadNews()), []);
   const commit = (next: Post[]) => {
     saveNews(next);
-    setList([...next].sort((a, b) => b.created - a.created));
+    setList(next);
   };
 
   const isNew = !!edit && !list.some((x) => x.id === edit.id);
+  const move = (i: number, d: number) => {
+    const j = i + d;
+    if (j < 0 || j >= list.length) return;
+    const n = [...list];
+    [n[i], n[j]] = [n[j], n[i]];
+    commit(n);
+  };
   // форма открывается прямо под новостью, которую меняем
   const postForm = () => edit && (
         <PostForm
@@ -51,9 +58,12 @@ export default function NewsEditor() {
       {edit && isNew && postForm()}
       {(
         <>
-          <p className="cab__hint">Новые записи сверху. Подписчики новостей получат уведомление. <Link href="/news/">Открыть ленту на сайте</Link></p>
+          <p className="cab__hint">
+            Порядок как в ленте на сайте: новые встают наверх, стрелками можно поднять или опустить любую. У каждой новости своя ссылка — её можно поставить на слайд в шапке. Подписчики новостей
+            получат уведомление. <Link href="/news/">Открыть ленту на сайте</Link>
+          </p>
           <ol className="alist">
-            {list.map((p) => (
+            {list.map((p, i) => (
               <Fragment key={p.id}>
               <li className={edit?.id === p.id ? "is-editing" : ""}>
                 <span className="alist__img">
@@ -68,10 +78,16 @@ export default function NewsEditor() {
                   <b>{p.title}</b>
                   <small>
                     {date(p.created)}
-                    {p.demo ? " · пример" : ""}
+                    {p.demo ? " · пример" : ""} · ссылка: <code>/news/{p.id}/</code>
                   </small>
                 </span>
                 <span className="alist__btns">
+                  <button onClick={() => move(i, -1)} disabled={i === 0} aria-label="Выше">
+                    ↑
+                  </button>
+                  <button onClick={() => move(i, 1)} disabled={i === list.length - 1} aria-label="Ниже">
+                    ↓
+                  </button>
                   <button onClick={() => setEdit(edit?.id === p.id ? null : p)} aria-expanded={edit?.id === p.id}>
                     {edit?.id === p.id ? "Свернуть" : "Изменить"}
                   </button>

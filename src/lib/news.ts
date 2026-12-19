@@ -61,8 +61,8 @@ export function loadNews(): Post[] {
           ...p,
           created: Number(p.created) || 0,
           image: isUploaded(p.image) ? p.image : undefined,
-        }))
-        .sort((a, b) => b.created - a.created);
+        }));
+    // порядок — как в админке (автор двигает новости вверх/вниз; новые встают наверх)
   } catch {}
   return [];
 }

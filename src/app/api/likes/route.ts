@@ -22,7 +22,8 @@ export async function POST(req: NextRequest) {
   const body = await readJson(req, 1024);
   if (!body.ok) return body.res;
   const { slug, on } = (body.data || {}) as { slug?: unknown; on?: unknown };
-  if (typeof slug !== "string" || !/^[a-z0-9-]{1,80}$/.test(slug) || slug.startsWith("news-") || !slugExists(slug)) return fail(404, "Нет такой книги");
+  // лайкать можно книги и новости (news-<id>)
+  if (typeof slug !== "string" || !/^[a-z0-9-]{1,80}$/.test(slug) || slug.startsWith("thanks-") || !slugExists(slug)) return fail(404, "Нет такой страницы");
   const db = getDb();
   if (on) db.prepare("INSERT OR IGNORE INTO likes (user_id, slug) VALUES (?, ?)").run(g.user.id, slug);
   else db.prepare("DELETE FROM likes WHERE user_id = ? AND slug = ?").run(g.user.id, slug);

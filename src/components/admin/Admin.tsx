@@ -1233,7 +1233,7 @@ function Comments({
                   <Link
                     href={
                       c.slug.startsWith("news-")
-                        ? `/news/#${c.slug.slice(5)}`
+                        ? `/news/${c.slug.slice(5)}/`
                         : `/book/${c.slug}/#comments`
                     }
                   >

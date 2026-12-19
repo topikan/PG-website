@@ -63,7 +63,7 @@ function SearchModal({ onClose }: { onClose: () => void }) {
           out.push({ href: `/book/${w.slug}/read/?ch=${c.slug}`, title: chName(c), sub: name, kind: "Глава", cover: w.cover, score: 1.5 });
     }
     for (const p of loadNews())
-      if (has(norm(`${p.title} ${p.text}`))) out.push({ href: `/news/#${p.id}`, title: p.title, sub: new Date(p.created).toLocaleDateString("ru-RU"), kind: "Новость", score: 1 });
+      if (has(norm(`${p.title} ${p.text}`))) out.push({ href: `/news/${p.id}/`, title: p.title, sub: new Date(p.created).toLocaleDateString("ru-RU"), kind: "Новость", score: 1 });
     for (const p of pages) if (has(norm(`${p.title} ${p.words}`))) out.push({ href: p.href, title: p.title, kind: "Раздел", score: 0.5 });
     return out.sort((a, b) => b.score - a.score).slice(0, 30);
   }, [q, adult]);
