@@ -150,8 +150,21 @@ function workScore(folder, w) {
 // ---------- Google Диск ----------
 const decode = (s) =>
   s.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)));
+// запрос к Google с повторами: сеть иногда рвёт соединение, а Google при частых запросах просит подождать (429/5xx)
+async function gfetch(url, opts = {}, tries = 5) {
+  for (let k = 1; ; k++) {
+    try {
+      const r = await fetch(url, { ...opts, signal: AbortSignal.timeout(opts.timeout || 60000) });
+      if ((r.status === 429 || r.status >= 500) && k < tries) throw new Error(`Google ответил ${r.status}`);
+      return r;
+    } catch (e) {
+      if (k >= tries) throw e;
+      await new Promise((res) => setTimeout(res, 1500 * 2 ** (k - 1))); // 1,5 · 3 · 6 · 12 с
+    }
+  }
+}
 async function list(id) {
-  const r = await fetch(`https://drive.google.com/embeddedfolderview?id=${id}`, { headers: { "User-Agent": "Mozilla/5.0", "Accept-Language": "ru" } });
+  const r = await gfetch(`https://drive.google.com/embeddedfolderview?id=${id}`, { headers: { "User-Agent": "Mozilla/5.0", "Accept-Language": "ru" } });
   if (!r.ok) throw new Error(`Google ответил ${r.status} — папка закрыта по ссылке или ссылка неверная`);
   const html = await r.text();
   const out = [];
@@ -338,7 +351,8 @@ const fmt = (sec) => {
 let cur = {}; // что сейчас переносится — для файла хода переноса
 async function download(id, file) {
   if (process.env.DRIVE_FAKE_FILE) return fs.copyFileSync(process.env.DRIVE_FAKE_FILE, file), fs.statSync(file).size; // только для проверки без Google
-  const r = await fetch(`https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`, { headers: { "User-Agent": "Mozilla/5.0" }, redirect: "follow" });
+  // timeout — только на начало ответа: сам файл может качаться долго
+  const r = await gfetch(`https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`, { headers: { "User-Agent": "Mozilla/5.0" }, redirect: "follow", timeout: 24 * 3600 * 1000 }, 4);
   const type = r.headers.get("content-type") || "";
   if (!r.ok || type.includes("text/html")) throw new Error(`Google не отдал файл (${r.status}${type.includes("html") ? ", страница вместо файла — превышен лимит скачиваний или закрыт доступ" : ""})`);
   const total = Number(r.headers.get("content-length")) || 0;
