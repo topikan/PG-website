@@ -11,6 +11,7 @@ import Slider from "./Hero";
 import { IconClose, IconMenu } from "./Icons";
 import { PriceMonth } from "./Price";
 import ActionButtons, { daysLeft, daysText } from "./ActionButtons";
+import WorksScroll from "./WorksScroll";
 import { isLifetime } from "@/data/payment";
 import SearchButton from "./Search";
 import InstallButton from "./InstallButton";
@@ -96,6 +97,7 @@ export default function Header() {
 
   return (
     <>
+      <WorksScroll />
       <header className="top top--home container">
         <div className="top__brand">
           <Link href="/" aria-label="На главную">
