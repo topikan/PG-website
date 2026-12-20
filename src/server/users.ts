@@ -203,8 +203,8 @@ export function useLink(token: unknown, kind: CodeKind): { userId: number; extra
 }
 
 // ---- что видит сам пользователь ----
-export type Notify = { newBooks: boolean; followed: boolean; subEnd: boolean; news: boolean };
-export const notifyDefault: Notify = { newBooks: true, followed: true, subEnd: true, news: false };
+export type Notify = { newBooks: boolean; followed: boolean; subEnd: boolean; news: boolean; shop: boolean };
+export const notifyDefault: Notify = { newBooks: true, followed: true, subEnd: true, news: false, shop: false };
 export function parseNotify(s: string): Notify {
   try {
     const v = JSON.parse(s);
@@ -213,6 +213,7 @@ export function parseNotify(s: string): Notify {
       followed: v.followed !== false,
       subEnd: v.subEnd !== false,
       news: v.news === true,
+      shop: v.shop === true,
     };
   } catch {
     return notifyDefault;

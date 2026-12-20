@@ -17,6 +17,7 @@ import { isSoon } from "./access";
 import { isHydrated } from "./overrides";
 import type { Work } from "@/data/works";
 import { siteThanks } from "./site";
+import { loadProducts } from "./shop";
 
 const KEY = "pg-seen";
 const EVT = "pg-seen";
@@ -56,11 +57,15 @@ function current() {
     works: works.map((w) => ({ slug: w.slug, keys: workKeys(w) })),
     news: loadNews().map((p) => `n:${p.id}`),
     thanks: siteThanks().helpers.map((h) => `t:${h.name.trim().toLowerCase()}`),
+    // магазин: каждый товар на витрине (точка пропадает, когда товар открыли)
+    shop: loadProducts()
+      .filter((p) => !p.off)
+      .map((p) => `s:${p.slug}`),
   };
 }
 
-export type Updates = { works: string[]; news: number; thanks: number; total: number };
-const none: Updates = { works: [], news: 0, thanks: 0, total: 0 };
+export type Updates = { works: string[]; news: number; thanks: number; shop: string[]; total: number };
+const none: Updates = { works: [], news: 0, thanks: 0, shop: [], total: 0 };
 
 export function getUpdates(): Updates {
   if (typeof window === "undefined" || !isHydrated()) return none;
@@ -68,7 +73,7 @@ export function getUpdates(): Updates {
   let seen = read();
   if (!seen) {
     // первый визит: всё, что уже есть, — не новое
-    seen = { keys: [...now.works.flatMap((w) => w.keys), ...now.news, ...now.thanks, "t-init"] };
+    seen = { keys: [...now.works.flatMap((w) => w.keys), ...now.news, ...now.thanks, "t-init", ...now.shop, "s-init"] };
     write(seen);
     return none;
   }
@@ -77,13 +82,19 @@ export function getUpdates(): Updates {
     seen = { keys: [...seen.keys, ...now.thanks, "t-init"] };
     write(seen);
   }
+  if (!seen.keys.includes("s-init")) {
+    // товары стали отмечаться позже — у тех, кто уже был на сайте, нынешние не считаются новыми
+    seen = { keys: [...seen.keys, ...now.shop, "s-init"] };
+    write(seen);
+  }
   const s = new Set(seen.keys);
   const works = now.works
     .filter((w) => w.keys.some((k) => !s.has(k)))
     .map((w) => w.slug);
   const news = now.news.filter((k) => !s.has(k)).length;
   const thanks = now.thanks.filter((k) => !s.has(k)).length;
-  return { works, news, thanks, total: works.length + news + thanks };
+  const shop = now.shop.filter((k) => !s.has(k)).map((k) => k.slice(2));
+  return { works, news, thanks, shop, total: works.length + news + thanks + shop.length };
 }
 
 export function markWorkSeen(slug: string) {
@@ -101,6 +112,12 @@ export function markNewsSeen() {
   if (add.length) write({ keys: [...seen.keys, ...add] });
 }
 
+export function markProductSeen(slug: string) {
+  const seen = read();
+  if (!seen || seen.keys.includes(`s:${slug}`)) return;
+  write({ keys: [...seen.keys, `s:${slug}`] });
+}
+
 export function markThanksSeen() {
   const seen = read();
   if (!seen) return;
@@ -115,7 +132,7 @@ export function useUpdates(ready: boolean): Updates {
     if (!ready) return;
     const on = () => setU(getUpdates());
     on();
-    const evts = [EVT, "pg-catalog", "pg-news", "pg-site", "storage"];
+    const evts = [EVT, "pg-catalog", "pg-news", "pg-site", "pg-shop", "storage"];
     evts.forEach((e) => window.addEventListener(e, on));
     return () => evts.forEach((e) => window.removeEventListener(e, on));
   }, [ready]);

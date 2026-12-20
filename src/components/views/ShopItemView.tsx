@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useAccount } from "@/components/RoleProvider";
 import { findWork, useCatalogVersion } from "@/lib/catalog";
-import { contactLinks, findProduct, goodsSrc, loadContacts, PRICE_NOTE, priceText, useShopVersion, type Product } from "@/lib/shop";
+import { contactLinks, findProduct, goodsSrc, hasNumPrice, loadContacts, PRICE_NOTE, productPrice, useShopVersion, type Product } from "@/lib/shop";
+import { markProductSeen } from "@/lib/updates";
+import AuthorText from "@/components/AuthorText";
 import { siteShop } from "@/lib/site";
 import { ProductPic } from "@/components/shop/Shop";
 import { Placeholder } from "@/components/Blocks";
@@ -21,6 +23,10 @@ export default function ShopItemView({ slug }: { slug: string }) {
   const [order, setOrder] = useState(false);
   const [view, setView] = useState<number | null>(null);
   const close = useCallback(() => setOrder(false), []);
+  // открыл товар — красная точка «новое» на нём (и выше по разделам) пропадает
+  useEffect(() => {
+    if (ready) markProductSeen(slug);
+  }, [ready, slug]);
   if (!ready)
     return (
       <div className="container page">
@@ -95,8 +101,8 @@ export default function ShopItemView({ slug }: { slug: string }) {
           {sub && <div className="shopitem__kicker">{sub.title}</div>}
           <h1 className="book__title">{p.title}</h1>
           <div className="pitem__row">
-            <span className="pitem__price">{priceText(p.price)}</span>
-            {p.price > 0 && <span className="pitem__note">{PRICE_NOTE}</span>}
+            <span className="pitem__price pprice">{productPrice(p)}</span>
+            {hasNumPrice(p) && <span className="pitem__note">{PRICE_NOTE}</span>}
           </div>
           {p.edition && <div className="pitem__edition">{p.edition}</div>}
           <ProductText text={p.text} />
@@ -109,7 +115,7 @@ export default function ShopItemView({ slug }: { slug: string }) {
           ) : (
             <div className="shopitem__box">
               <button className="btn btn--red btn--lg" onClick={() => setOrder(true)}>
-                Заказать
+                {p.orderLabel || "Заказать"}
               </button>
             </div>
           )}
@@ -148,7 +154,9 @@ function ProductText({ text }: { text: string }) {
       out.push(
         <ul key={`l${out.length}`} className="pitem__list">
           {list.map((t, i) => (
-            <li key={i}>{t}</li>
+            <li key={i}>
+              <AuthorText text={t} />
+            </li>
           ))}
         </ul>,
       );
@@ -158,7 +166,11 @@ function ProductText({ text }: { text: string }) {
     if (/^[-–—•]\s+/.test(l)) list.push(l.replace(/^[-–—•]\s+/, ""));
     else {
       flush();
-      out.push(<p key={`p${out.length}`}>{l}</p>);
+      out.push(
+        <p key={`p${out.length}`}>
+          <AuthorText text={l} />
+        </p>,
+      );
     }
   }
   flush();
@@ -178,8 +190,7 @@ function OrderModal({ p, onClose }: { p: Product; onClose: () => void }) {
   return (
     <Modal title="Заказ" onClose={onClose}>
       <p className="oway__lead">
-        Напишите официальному представителю магазина — <b>{c.name}</b>. Сроки изготовления, способы доставки и оплаты обсуждаются в личной
-        переписке.
+        Напишите официальному представителю Паля Городенского – <b>{who(c.name)}</b>. Сроки изготовления, способы оплаты и доставки обсуждаются в личной переписке.
       </p>
       <div className="oway__list">
         {ways.map((w) =>

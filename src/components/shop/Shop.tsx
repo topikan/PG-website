@@ -5,8 +5,11 @@ import { useEffect, useState } from "react";
 import type { Product } from "@/data/shop";
 import { siteShop } from "@/lib/site";
 import Rich from "../Rich";
-import { goodsSrc, loadProducts, PRICE_NOTE, priceText, useShopVersion } from "@/lib/shop";
+import { goodsSrc, hasNumPrice, loadProducts, PRICE_NOTE, productPrice, useShopVersion } from "@/lib/shop";
 import { useAccount } from "../RoleProvider";
+import { useUpdates } from "@/lib/updates";
+import AccessModal from "../auth/AccessModal";
+import { IconBell } from "../Icons";
 
 // Фото товара или фирменная заглушка (если фото ещё нет)
 export function ProductPic({ p, i = 0, big = false }: { p: Product; i?: number; big?: boolean }) {
@@ -22,17 +25,18 @@ export function ProductPic({ p, i = 0, big = false }: { p: Product; i?: number; 
   );
 }
 
-export function ProductCard({ p }: { p: Product }) {
+export function ProductCard({ p, isNew = false }: { p: Product; isNew?: boolean }) {
   return (
     <Link href={`/shop/${p.slug}/`} className="pcard">
+      {isNew && <span className="newdot pcard__dot" aria-label="Новый товар" />}
       <span className="pcard__pic">
         <ProductPic p={p} />
       </span>
       {/* дефис не переносим: «Люди-Нелюди» не разрывается на две строки */}
       <span className="pcard__title">{p.title.replace(/-/g, "\u2011")}</span>
       <span className="pcard__price">
-        {priceText(p.price)}
-        {p.price > 0 && <small className="pcard__note"> {PRICE_NOTE}</small>}
+        <span className="pprice">{productPrice(p)}</span>
+        {hasNumPrice(p) && <small className="pcard__note"> {PRICE_NOTE}</small>}
       </span>
     </Link>
   );
@@ -51,9 +55,27 @@ const Texts = ({ list, cls }: { list: string[]; cls: string }) =>
   Витрина: «Всё» и разделы (печатные издания, сувениры, одежда), внутри — подразделы с описаниями.
   Выбор раздела запоминается в адресе (#print, #magnets…) — ссылкой можно поделиться.
 */
+// «Следить за обновлениями магазина» — как у проектов: колокольчик, только для зарегистрированных
+function FollowShop() {
+  const { ready, account, notify, setNotify } = useAccount();
+  const [gate, setGate] = useState(false);
+  if (!ready) return null;
+  const on = !!account && !!notify.shop;
+  return (
+    <>
+      <button className={`follow ${on ? "is-on" : ""}`} aria-pressed={on} onClick={() => (account ? setNotify({ ...notify, shop: !notify.shop }) : setGate(true))}>
+        <IconBell size={18} /> {on ? "Вы следите за обновлениями магазина" : "Следить за обновлениями магазина"}
+      </button>
+      {gate && <AccessModal initial="register" onClose={() => setGate(false)} />}
+    </>
+  );
+}
+
 export default function Shop() {
   const { ready } = useAccount();
   useShopVersion();
+  const upd = useUpdates(ready);
+  const fresh = new Set(upd.shop);
   const { intro, allText, sections, subs } = siteShop();
   const ids = [...sections, ...subs].map((s) => s.id).join(",");
   const [sel, setSel] = useState("all");
@@ -78,7 +100,10 @@ export default function Shop() {
 
   return (
     <div className="container page shop">
-      <h1 className="page__title">Магазин</h1>
+      <div className="news__head">
+        <h1 className="page__title">Магазин</h1>
+        <FollowShop />
+      </div>
       <div className="shop__intro">
         <Rich text={intro} keyClass="shop__intro-key" />
       </div>
@@ -87,6 +112,7 @@ export default function Shop() {
         {[{ id: "all", title: "Всё" }, ...sections].map((s) => (
           <button key={s.id} className={curSection === s.id ? "is-on" : ""} aria-pressed={curSection === s.id} onClick={() => go(s.id)}>
             {s.title}
+            {products.some((p) => fresh.has(p.slug) && (s.id === "all" || subs.some((x) => x.id === p.cat && x.section === s.id))) && <span className="newdot" aria-label="Есть новое" />}
           </button>
         ))}
       </nav>
@@ -100,6 +126,7 @@ export default function Shop() {
               <button key={s.id} className={sel === s.id ? "is-on" : ""} aria-pressed={sel === s.id} onClick={() => go(sel === s.id ? s.section : s.id)}>
                 {s.title}
                 {!products.some((p) => p.cat === s.id) && <small> · скоро</small>}
+                {products.some((p) => p.cat === s.id && fresh.has(p.slug)) && <span className="newdot" aria-label="Есть новое" />}
               </button>
             ))}
         </div>
@@ -126,12 +153,17 @@ export default function Shop() {
                 const list = products.filter((p) => p.cat === sub.id);
                 return (
                   <div key={sub.id} className="shop__sub" id={`sub-${sub.id}`}>
-                    {sub.title !== sec.title && <h3 className="shop__h3">{sub.title}</h3>}
+                    {sub.title !== sec.title && (
+                      <h3 className="shop__h3">
+                        {sub.title}
+                        {list.some((p) => fresh.has(p.slug)) && <span className="newdot" aria-label="Есть новое" />}
+                      </h3>
+                    )}
                     <Texts list={sub.text} cls="shop__desc" />
                     {list.length > 0 ? (
                       <div className="shop__grid">
                         {list.map((p) => (
-                          <ProductCard key={p.slug} p={p} />
+                          <ProductCard key={p.slug} p={p} isNew={fresh.has(p.slug)} />
                         ))}
                       </div>
                     ) : (

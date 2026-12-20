@@ -13,6 +13,9 @@ export type Product = {
   off?: boolean; // скрыт с витрины
   buy?: string; // ссылка на товар на стороннем сайте: тогда вместо «Заказать» — кнопка «Купить», ведёт туда
   buyLabel?: string; // подпись кнопки (по умолчанию «Купить»)
+  orderLabel?: string; // подпись кнопки «Заказать» (своя)
+  priceLabel?: string; // вместо цены — любые слова («Цену уточняйте у производителя»)
+  addedAt?: number; // когда товар появился — для красных точек «новое»
 };
 
 export type Section = { id: string; title: string; text: string[] };

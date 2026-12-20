@@ -13,6 +13,7 @@ import {
   loadContacts,
   loadProducts,
   priceText,
+  productPrice,
   saveContacts,
   saveProducts,
   useShopVersion,
@@ -131,7 +132,7 @@ export default function ShopEditor({ onLog }: { onLog: (text: string) => void })
                 <span className="alist__text">
                   <b>{p.title}</b>
                   <small>
-                    {subs.find((x) => x.id === p.cat)?.title || "⚠ подраздел удалён — выберите другой"} · {priceText(p.price)} · фото: {p.images.length}
+                    {subs.find((x) => x.id === p.cat)?.title || "⚠ подраздел удалён — выберите другой"} · {productPrice(p)} · фото: {p.images.length}
                   </small>
                 </span>
                 <span className="alist__btns">
@@ -268,7 +269,7 @@ function ProductForm({
           let k = 2;
           while (taken.includes(slug)) slug = `${base}-${k++}`;
         }
-        onSave({ ...p, slug, title, text: p.text.trim(), price: Math.max(0, Math.round(p.price * 100) / 100) });
+        onSave({ ...p, slug, title, text: p.text.trim(), price: Math.max(0, Math.round(p.price * 100) / 100), priceLabel: p.priceLabel?.trim() || undefined, addedAt: p.addedAt || Date.now() });
       }}
     >
       <h3 className="cab__sub-h">{isNew ? "Новый товар" : "Изменить товар"}</h3>
@@ -297,8 +298,19 @@ function ProductForm({
       </div>
       <div className="aed__two">
         <label className="field">
-          <span className="field__label">Цена, $ (0 — &quot;цена уточняется&quot;)</span>
-          <input type="number" min={0} max={100000} step={0.01} value={p.price || ""} onChange={(e) => setP({ ...p, price: Number(e.target.value) || 0 })} />
+          <span className="field__label">Цена или надпись (в зелёной рамке)</span>
+          <input
+            value={p.priceLabel ?? (p.price ? String(p.price) : "")}
+            maxLength={120}
+            placeholder="25 или: Цену уточняйте у производителя"
+            onChange={(e) => {
+              const v = e.target.value;
+              // число — цена в долларах (как раньше, с пометкой о курсе); слова — показываются как есть
+              if (/^\s*\d+([.,]\d{1,2})?\s*$/.test(v)) setP({ ...p, price: Number(v.replace(",", ".")), priceLabel: undefined });
+              else setP({ ...p, price: 0, priceLabel: v || undefined });
+            }}
+          />
+          <span className="field__hint">Число — цена в $; любые слова — покажутся вместо цены. Пусто — &quot;Цена уточняется&quot;</span>
         </label>
         <label className="field">
           <span className="field__label">Тираж (в красной рамке, например &quot;Тираж №2&quot;)</span>
@@ -307,10 +319,16 @@ function ProductForm({
         <label className="field">
           <span className="field__label">Кнопка на товаре</span>
           <select className="aed__select" value={p.buy !== undefined ? "buy" : "order"} onChange={(e) => setP({ ...p, buy: e.target.value === "buy" ? p.buy || "https://" : undefined })}>
-            <option value="order">&quot;Заказать&quot; — способы связаться с представителем (контакты ниже)</option>
-            <option value="buy">&quot;Купить&quot; — ссылка на товар на другом сайте</option>
+            <option value="order">Связь с Алисой — способы связаться с представителем (контакты ниже)</option>
+            <option value="buy">Сторонняя ссылка — товар на другом сайте</option>
           </select>
         </label>
+        {p.buy === undefined && (
+          <label className="field">
+            <span className="field__label">Надпись на кнопке</span>
+            <input value={p.orderLabel || ""} onChange={(e) => setP({ ...p, orderLabel: e.target.value || undefined })} maxLength={40} placeholder="Заказать" />
+          </label>
+        )}
         {p.buy !== undefined && (
           <>
             <label className="field">
@@ -338,7 +356,7 @@ function ProductForm({
         </label>
       </div>
       <label className="field">
-        <span className="field__label">Описание (строки, начинающиеся с &quot;- &quot;, станут списком)</span>
+        <span className="field__label">Описание (строки, начинающиеся с &quot;- &quot;, станут списком; ссылки: [слова](https://сайт) или [слова](/book/gorod/))</span>
         <textarea className="aform__ta" rows={5} value={p.text} onChange={(e) => setP({ ...p, text: e.target.value })} maxLength={4000} />
       </label>
       <div className="field">

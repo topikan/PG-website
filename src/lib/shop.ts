@@ -57,6 +57,9 @@ function clean(p: Product): Product | null {
     images: Array.isArray(p.images) ? p.images.filter(okImg).slice(0, 10) : [],
     work: typeof p.work === "string" && SLUG.test(p.work) ? p.work : undefined,
     off: !!p.off,
+    orderLabel: typeof p.orderLabel === "string" && p.orderLabel.trim() ? p.orderLabel.trim().slice(0, 40) : undefined,
+    priceLabel: typeof p.priceLabel === "string" && p.priceLabel.trim() ? p.priceLabel.trim().slice(0, 120) : undefined,
+    addedAt: Number(p.addedAt) > 0 ? Number(p.addedAt) : undefined,
     buy: typeof p.buy === "string" && BUY_OK.test(p.buy.trim()) ? p.buy.trim() : undefined,
     buyLabel: typeof p.buyLabel === "string" && p.buyLabel.trim() ? p.buyLabel.trim().slice(0, 40) : undefined,
   };
@@ -146,6 +149,9 @@ export function goodsSrc(src: string, big = false): string {
 // как у автора: «45 $ (по курсу на момент предоплаты)», дробные — через точку: «3.5 $»
 export const usdText = (n: number) => `${Math.round(n * 100) / 100} $`;
 export const priceText = (n: number) => (n ? usdText(n) : "Цена уточняется");
+// цена товара: свои слова из админки или сумма
+export const productPrice = (p: { price: number; priceLabel?: string }) => p.priceLabel || priceText(p.price);
+export const hasNumPrice = (p: { price: number; priceLabel?: string }) => !p.priceLabel && p.price > 0;
 export const PRICE_NOTE = "(по курсу на момент предоплаты)";
 
 export function useShopVersion() {
