@@ -65,7 +65,7 @@ export default function NotifyAdmin() {
     setMsg(r.ok ? ok || "" : (r.data as { error?: string }).error || "Не получилось");
     setBad(!r.ok);
     setAt(b.op === "relay" ? "relay" : "bot");
-    if (r.ok) setS(r.data);
+    if (r.ok) setS((prev) => ({ ...prev!, ...r.data, push: r.data.push || prev!.push }));
     return r;
   };
   if (!s) return <p className="adm__empty">Загрузка…</p>;
@@ -223,7 +223,7 @@ export default function NotifyAdmin() {
           галочкам, что у человека включены. Бесплатно и без лимита.
         </p>
         <p>
-          Включено у {s.push.people} чел. на {s.push.devices} устр.
+          Включено у {s.push?.people ?? 0} чел. на {s.push?.devices ?? 0} устр.
         </p>
       </div>
     </section>

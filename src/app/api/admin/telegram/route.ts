@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
     case "link": {
       const r = await tgLinkCode(g.admin);
       if (!r.ok) return fail(400, r.error || "Не получилось");
-      return json({ ok: true, url: r.url, ...tgInfo() });
+      return json({ ok: true, url: r.url, ...tgInfo(), push: pushStats() });
     }
     case "unlink":
       tgUnlink(d.id);
@@ -58,5 +58,5 @@ export async function POST(req: NextRequest) {
     default:
       return fail(400, "Неизвестное действие");
   }
-  return json({ ok: true, ...tgInfo() });
+  return json({ ok: true, ...tgInfo(), push: pushStats() });
 }
