@@ -8,6 +8,7 @@ import { allWorks, isCustomCatalog, resetCatalog, saveCatalog } from "@/lib/cata
 import { resizeImage, slugify } from "@/lib/image";
 import { adminPhotoUrls, fileDuration, fmtDuration, logPhotos, MEDIA_KEY, previewUrl, uploadMedia, uploadPhoto, type PhotoItem, type Upload } from "@/lib/media";
 import { Cover } from "../WorkCard";
+import ConfirmDelete from "./ConfirmDelete";
 import { IconChevron, IconClose, IconUpload } from "../Icons";
 
 /*
@@ -155,18 +156,20 @@ export default function WorksEditor() {
               </button>
               <Link href={`/book/${w.slug}/`}>Открыть на сайте</Link>
               <button onClick={() => commit(list.map((x) => (x === w ? { ...x, draft: !x.draft } : x)))}>{w.draft ? "Опубликовать" : "В черновик"}</button>
-              {del === w.slug ? (
-                <span className="cmt__confirm">
-                  Удалить &quot;{name(w)}&quot; с сайта?{" "}
-                  <button className="is-danger" onClick={() => (commit(list.filter((x) => x !== w)), setDel(null))}>
-                    Да, удалить
-                  </button>{" "}
-                  <button onClick={() => setDel(null)}>Нет</button>
-                </span>
-              ) : (
-                <button className="is-danger" onClick={() => setDel(w.slug)}>
-                  Удалить
-                </button>
+              {/* «Удалить» — отдельно, в правом краю, подальше от «В черновик»; подтверждение — окном */}
+              <button className="is-danger awork__del" onClick={() => setDel(w.slug)}>
+                Удалить
+              </button>
+              {del === w.slug && (
+                <ConfirmDelete
+                  what={`"${name(w)}"`}
+                  note="Книга пропадёт с сайта вместе со всеми главами. Если нужно просто спрятать её на время — нажмите "В черновик"."
+                  onNo={() => setDel(null)}
+                  onYes={() => {
+                    commit(list.filter((x) => x !== w));
+                    setDel(null);
+                  }}
+                />
               )}
             </div>
           </li>
@@ -218,6 +221,7 @@ function Editor({
   const patchCh = (slug: string, fn: (c: Chapter) => Chapter) => setW((x) => ({ ...x, chapters: (x.chapters || []).map((c) => (c.slug === slug ? fn(c) : c)) }));
   const [uploading, setUploading] = useState(0);
   const chapters = w.chapters || [];
+  const [delCh, setDelCh] = useState<number | null>(null); // подтверждение удаления главы
   const unit = UNITS.find((u) => u[0] === (w.unit || "глава")) || UNITS[0];
 
   useEffect(() => {
@@ -505,10 +509,21 @@ function Editor({
                 <button
                   className="is-danger"
                   aria-label="Удалить"
-                  onClick={() => confirm(`Удалить "${chName(c) || "без названия"}"?`) && set({ chapters: chapters.filter((_, k) => k !== i) })}
+                  onClick={() => setDelCh(i)}
                 >
                   <IconClose size={16} />
                 </button>
+                {delCh === i && (
+                  <ConfirmDelete
+                    what={`"${chName(c) || "без названия"}"`}
+                    note="Глава пропадёт из книги вместе со своими файлами на сайте. Изменения сохранятся после "Сохранить"."
+                    onNo={() => setDelCh(null)}
+                    onYes={() => {
+                      set({ chapters: chapters.filter((_, k) => k !== i) });
+                      setDelCh(null);
+                    }}
+                  />
+                )}
               </div>
             </div>
             <div className="ach__access">

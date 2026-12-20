@@ -11337,3 +11337,25 @@ body::before,
     grid-template-columns: 96px minmax(0, 1fr);
   }
 }
+
+/* админка: «Удалить» у книги — в правом краю, отдельно от остальных действий */
+.awork__acts .awork__del {
+  margin-left: auto;
+  color: #d85a5a;
+}
+.confirm__q {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+.confirm__note {
+  margin: 0 0 18px;
+  color: #a8a39d;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.confirm__btns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
