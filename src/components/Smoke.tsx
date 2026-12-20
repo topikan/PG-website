@@ -347,8 +347,9 @@ function startSmoke(canvas: HTMLCanvasElement, image: HTMLImageElement, mobile: 
   };
   const resizeCanvas = () => {
     const scale = Math.min(window.devicePixelRatio || 1, 1.5) * (mobile ? 0.6 : 0.8);
-    const w = Math.max(2, Math.floor(window.innerWidth * scale));
-    const h = Math.max(2, Math.floor(window.innerHeight * scale));
+    // размер холста — по его CSS-размеру (100lvh): на телефоне не меняется, когда прячется адресная строка
+    const w = Math.max(2, Math.floor((canvas.clientWidth || window.innerWidth) * scale));
+    const h = Math.max(2, Math.floor((canvas.clientHeight || window.innerHeight) * scale));
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
@@ -391,7 +392,7 @@ function startSmoke(canvas: HTMLCanvasElement, image: HTMLImageElement, mobile: 
   const pointer = { x: 0, y: 0, px: 0, py: 0, moved: false, inited: false };
   const onMove = (e: PointerEvent) => {
     const x = e.clientX / window.innerWidth;
-    const y = 1 - e.clientY / window.innerHeight;
+    const y = 1 - e.clientY / (canvas.clientHeight || window.innerHeight);
     if (!pointer.inited) {
       pointer.px = x;
       pointer.py = y;

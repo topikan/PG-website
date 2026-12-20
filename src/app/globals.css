@@ -3198,6 +3198,11 @@ a.mini:hover {
     grid-column: 3;
     grid-row: 1 / span 2;
   }
+  /* иконка — по центру двух строк (название и адрес), как кнопка справа */
+  .ways__icon {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
   .follow {
     width: 100%;
     justify-content: center;
@@ -10826,7 +10831,6 @@ video.fslot__play {
   /* статей будет много — список прокручивается своим окном, сайт крутить не нужно */
   max-height: min(70vh, 640px);
   overflow-y: auto;
-  overscroll-behavior: contain;
   border: 1px solid #262626;
   background: rgba(14, 14, 14, 0.9);
   scrollbar-color: #5a1a1a transparent;
@@ -10969,12 +10973,8 @@ video.fslot__play {
   align-items: start;
   max-height: max(440px, calc(100svh - var(--nav-h) - 110px));
   overflow-y: auto;
-  overscroll-behavior: contain;
   padding-right: 6px;
   scrollbar-color: #5a1a1a transparent;
-}
-.news .nfeed {
-  margin-top: 18px;
 }
 .news .nfeed > .ncard:first-child,
 .thanks__main .nfeed > .ncard:first-child {
@@ -11069,4 +11069,45 @@ video.fslot__play {
   display: flex;
   justify-content: flex-end;
   margin-bottom: 12px;
+}
+
+/* шапка страницы «заголовок + кнопка» (Новости, Магазин, FAQ): на телефоне кнопка уходит под заголовок —
+   под ней такой же отступ, как под заголовком, а не впритык к содержимому */
+.news__head,
+.faq__head {
+  margin-bottom: 20px;
+}
+.news__head > .page__title,
+.faq__head > .page__title {
+  margin: 0;
+}
+
+/* фон с дымом: высота по самому большому экрану (без адресной строки) — на телефоне не «дышит» при прокрутке */
+body::before,
+.smoke {
+  inset: auto;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+}
+
+/* телефон: ленты новостей и благодарностей — без своего окна прокрутки (палец на карточке крутит страницу) */
+@media (max-width: 760px) {
+  .news .nfeed,
+  .thanks__main .nfeed {
+    max-height: none;
+    overflow: visible;
+  }
+  .esz__list {
+    max-height: 60svh;
+  }
+}
+
+.ways__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
 }
