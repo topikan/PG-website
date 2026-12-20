@@ -10,6 +10,7 @@ import { api } from "@/lib/api";
 type S = {
   first5: { from: number; given: { nick: string; t: number }[]; left: number };
   roulette: { on: boolean; winner: string | null; month: string | null; next: number; history: { month: string; nick: string | null; t: number }[]; exclude: string };
+  mail?: { waiting: number; day: number; month: number; dayLimit: number; reserve: number };
 };
 const dt = (t: number) => new Date(t).toLocaleString("ru-RU", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Moscow" });
 const monthName = (k: string) => {
@@ -120,6 +121,15 @@ export default function GiftsAdmin() {
         )}
       </div>
       {msg && <p className="drive__muted">{msg}</p>}
+      {s.mail && (
+        <div className="drive__box">
+          <div className="gifts__h">Письма-уведомления</div>
+          <p className="drive__muted">
+            Сегодня (по UTC) ушло писем: {s.mail.day} из {s.mail.dayLimit}, за месяц: {s.mail.month}. Уведомления о новых главах и конце подписки ждут в очереди: {s.mail.waiting}.
+            Уведомления отправляются, пока за сутки ушло меньше {s.mail.dayLimit - s.mail.reserve}: последние {s.mail.reserve} писем берегутся под коды подтверждения и восстановления пароля. Остальное уходит на следующий день.
+          </p>
+        </div>
+      )}
     </section>
   );
 }

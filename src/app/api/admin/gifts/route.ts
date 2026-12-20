@@ -1,3 +1,4 @@
+import { queueInfo } from "@/server/notify";
 import type { NextRequest } from "next/server";
 import { logAction } from "@/server/content";
 import { first5Start, first5State, getExclude, kvSet, rouletteHistory, rouletteInfo, rouletteOn } from "@/server/gifts";
@@ -10,7 +11,7 @@ const who = (role: string, login: string) => `${role === "pavel" ? "Павел" 
 export async function GET(req: NextRequest) {
   const g = guardAdmin(req, false);
   if (!g.ok) return g.res;
-  return json({ first5: first5State(), roulette: { ...rouletteInfo(), history: rouletteHistory(), exclude: getExclude() } });
+  return json({ first5: first5State(), roulette: { ...rouletteInfo(), history: rouletteHistory(), exclude: getExclude() }, mail: queueInfo() });
 }
 
 export async function POST(req: NextRequest) {

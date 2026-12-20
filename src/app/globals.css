@@ -11127,3 +11127,17 @@ body::before,
   margin-top: 3px;
   margin-top: calc((1lh - 18px) / 2);
 }
+.unsub__box {
+  max-width: 620px;
+  padding: 24px 26px;
+  border: 1px solid #262626;
+  background: rgba(14, 14, 14, 0.92);
+}
+.unsub__box p {
+  margin: 0 0 16px;
+  line-height: 1.6;
+}
+.unsub__back {
+  margin: 18px 0 0 !important;
+  font-size: 14px;
+}

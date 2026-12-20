@@ -2,6 +2,7 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import nodemailer from "nodemailer";
+import { getDb } from "./db";
 
 /*
   Письма сайта — с ящика mail@gorodensky.net (SMTP Beget).
@@ -41,7 +42,7 @@ const API_KEY = process.env.MAIL_API_KEY || "";
 const FROM_ADDR = process.env.MAIL_FROM || process.env.SMTP_USER || "";
 const FROM_NAME = "Паль Городенский";
 
-async function sendViaApi(to: string, subject: string, html: string, text: string): Promise<boolean> {
+async function sendViaApi(to: string, subject: string, html: string, text: string, headers?: Record<string, string>): Promise<boolean> {
   const signal = AbortSignal.timeout(15000);
   let r: Response;
   if (API === "resend") {
@@ -49,7 +50,7 @@ async function sendViaApi(to: string, subject: string, html: string, text: strin
       method: "POST",
       signal,
       headers: { Authorization: `Bearer ${API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: `${FROM_NAME} <${FROM_ADDR}>`, to: [to], subject, html, text }),
+      body: JSON.stringify({ from: `${FROM_NAME} <${FROM_ADDR}>`, to: [to], subject, html, text, ...(headers ? { headers } : {}) }),
     });
   } else if (API === "unisender") {
     r = await fetch(`https://${process.env.MAIL_API_HOST || "go1.unisender.ru"}/ru/transactional/api/v1/email/send.json`, {
@@ -57,7 +58,7 @@ async function sendViaApi(to: string, subject: string, html: string, text: strin
       signal,
       headers: { "X-API-KEY": API_KEY, "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({
-        message: { recipients: [{ email: to }], subject, from_email: FROM_ADDR, from_name: FROM_NAME, body: { html, plaintext: text }, track_links: 0, track_read: 0 },
+        message: { recipients: [{ email: to }], subject, from_email: FROM_ADDR, from_name: FROM_NAME, body: { html, plaintext: text }, track_links: 0, track_read: 0, ...(headers ? { headers } : {}) },
       }),
     });
   } else {
@@ -76,11 +77,41 @@ export function sendLater(p: Promise<boolean>) {
   p.catch((e) => console.error("Письмо не отправлено:", (e as Error).message));
 }
 
-export async function sendMail(to: string, subject: string, html: string, text: string): Promise<boolean> {
+/*
+  Сколько писем ушло за сутки и за месяц (по UTC — так считает почтовый сервис).
+  Нужно уведомлениям: они берут только то, что осталось сверх запаса под коды подтверждения.
+*/
+const dayKey = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);
+const monthKey = (t = Date.now()) => new Date(t).toISOString().slice(0, 7);
+function countSent() {
+  try {
+    const d = getDb();
+    d.exec("CREATE TABLE IF NOT EXISTS mail_count (period TEXT PRIMARY KEY, n INTEGER NOT NULL)");
+    const up = d.prepare("INSERT INTO mail_count (period, n) VALUES (?, 1) ON CONFLICT(period) DO UPDATE SET n = n + 1");
+    up.run(dayKey());
+    up.run(monthKey());
+  } catch (e) {
+    console.error("Счётчик писем:", (e as Error).message);
+  }
+}
+export function sentCount(): { day: number; month: number } {
+  const d = getDb();
+  d.exec("CREATE TABLE IF NOT EXISTS mail_count (period TEXT PRIMARY KEY, n INTEGER NOT NULL)");
+  const get = (k: string) => (d.prepare("SELECT n FROM mail_count WHERE period = ?").get(k) as { n: number } | undefined)?.n ?? 0;
+  return { day: get(dayKey()), month: get(monthKey()) };
+}
+
+export async function sendMail(to: string, subject: string, html: string, text: string, headers?: Record<string, string>): Promise<boolean> {
+  const ok = await sendMailRaw(to, subject, html, text, headers);
+  if (ok) countSent();
+  return ok;
+}
+
+async function sendMailRaw(to: string, subject: string, html: string, text: string, headers?: Record<string, string>): Promise<boolean> {
   const dir = process.env.PG_MAIL_DIR;
   if (dir) {
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, `${Date.now()}-${Math.random().toString(36).slice(2, 7)}.json`), JSON.stringify({ to, subject, html, text }));
+    fs.writeFileSync(path.join(dir, `${Date.now()}-${Math.random().toString(36).slice(2, 7)}.json`), JSON.stringify({ to, subject, html, text, headers }));
     return true;
   }
   if (API) {
@@ -89,7 +120,7 @@ export async function sendMail(to: string, subject: string, html: string, text: 
       return false;
     }
     try {
-      return await sendViaApi(to, subject, html, text);
+      return await sendViaApi(to, subject, html, text, headers);
     } catch (e) {
       console.error("Письмо не отправлено:", (e as Error).message);
       return false;
@@ -101,7 +132,7 @@ export async function sendMail(to: string, subject: string, html: string, text: 
     return false;
   }
   try {
-    await t.sendMail({ from: `"Паль Городенский" <${process.env.SMTP_USER}>`, to, subject, html, text });
+    await t.sendMail({ from: `"Паль Городенский" <${process.env.SMTP_USER}>`, to, subject, html, text, ...(headers ? { headers } : {}) });
     return true;
   } catch (e) {
     console.error("Письмо не отправлено:", (e as Error).message);
@@ -167,7 +198,7 @@ export function codeEmail(o: { title: string; nick: string; lead: string; code: 
   Обычное письмо от автора в том же стиле (без кода): заголовок, абзацы, кнопка на сайт.
   Текст — из админки («Страницы» → «Подписка»), поэтому всё экранируется.
 */
-export function letterEmail(o: { title: string; nick: string; text: string; button: string; url: string }) {
+export function letterEmail(o: { title: string; nick: string; text: string; button: string; url: string; foot?: string; unsub?: string }) {
   const paras = o.text
     .split(/\n\s*\n/)
     .map((p) => p.trim())
@@ -194,12 +225,19 @@ export function letterEmail(o: { title: string; nick: string; text: string; butt
       <table role="presentation" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="#d11a1a" style="border-radius:4px">
         <a href="${o.url}" target="_blank" style="display:inline-block;padding:15px 30px;font-family:Impact,'Arial Narrow Bold','Arial Black',Arial,sans-serif;font-size:17px;letter-spacing:1px;color:#ffffff;text-decoration:none;text-transform:uppercase">${esc(o.button)}</a>
       </td></tr></table>
-    </td></tr>
+    </td></tr>${
+      o.foot || o.unsub
+        ? `
+    <tr><td style="padding:16px 32px 24px;border-top:1px solid #222;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.55;color:#777">
+      ${o.foot ? esc(o.foot) : ""}${o.foot && o.unsub ? "<br>" : ""}${o.unsub ? `<a href="${o.unsub}" target="_blank" style="color:#999">Отписаться от этих писем</a>` : ""}
+    </td></tr>`
+        : ""
+    }
   </table>
   <div style="padding:16px;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#555">© Паль Городенский · <a href="${SITE}" style="color:#888;text-decoration:none">${SITE.replace(/^https?:\/\//, "")}</a></div>
 </td></tr></table>
 </body></html>`;
-  const text = `${o.title}\n\nЗдравствуйте, ${o.nick}!\n\n${paras.join("\n\n")}\n\n${o.button}: ${o.url}\n\n© Паль Городенский · ${SITE}`;
+  const text = `${o.title}\n\nЗдравствуйте, ${o.nick}!\n\n${paras.join("\n\n")}\n\n${o.button}: ${o.url}${o.foot ? `\n\n${o.foot}` : ""}${o.unsub ? `\n\nОтписаться от этих писем: ${o.unsub}` : ""}\n\n© Паль Городенский · ${SITE}`;
   return { html, text };
 }
 
