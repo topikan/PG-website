@@ -188,10 +188,6 @@ function AdminLogin({ onLogin }: { onLogin: (id: AdminId) => void }) {
     <div className="container page auth-page">
       <div className="auth-card">
         <h1 className="auth-card__title">Админка</h1>
-        <p className="auth__lead">
-          Вход только для автора и его супруги. У каждого свой логин — в журнале
-          видно, кто что сделал.
-        </p>
         <form
           className="auth__form"
           onSubmit={async (e) => {
