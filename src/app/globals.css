@@ -10814,10 +10814,15 @@ video.fslot__play {
 }
 .esz__list {
   margin: 0;
-  padding: 0;
+  padding: 6px 16px 10px;
   list-style: none;
-  columns: 2 320px;
-  column-gap: 28px;
+  /* статей будет много — список прокручивается своим окном, сайт крутить не нужно */
+  max-height: min(70vh, 640px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #262626;
+  background: rgba(14, 14, 14, 0.9);
+  scrollbar-color: #5a1a1a transparent;
 }
 .esz__li {
   break-inside: avoid;
@@ -10831,7 +10836,7 @@ video.fslot__play {
   letter-spacing: 0.02em;
 }
 .esz__li:first-child .esz__letter {
-  margin-top: 0;
+  margin-top: 4px;
 }
 .esz__item {
   display: flex;
@@ -10860,8 +10865,12 @@ video.fslot__play {
   color: #8f8a84;
 }
 .art__body {
-  max-width: 780px;
+  max-width: 860px;
   margin: 0 auto;
+  padding: 26px 32px 30px;
+  border: 1px solid #262626;
+  border-radius: 6px;
+  background: rgba(10, 10, 10, 0.94);
   font-size: 17px;
   line-height: 1.7;
   color: #e4e0db;
@@ -10931,22 +10940,7 @@ video.fslot__play {
   color: #b9a58a;
   font-style: italic;
 }
-.thanks__main .nfeed {
-  max-width: none;
-  margin: 0;
-}
-/* картинка в карточке благодарности — невысокая, целиком (обрезки нет), полностью — на странице благодарности */
-.tcard .ncard__img {
-  height: 240px;
-  max-height: none;
-  object-fit: contain;
-  background: #0b0b0b;
-}
-@media (max-width: 520px) {
-  .tcard .ncard__img {
-    height: 180px;
-  }
-}
+
 /* окно розыгрыша поверх меню */
 .top:has(.roul.is-open) {
   z-index: 55;
@@ -10958,24 +10952,114 @@ video.fslot__play {
   margin: -4px 0 12px;
 }
 
-/* лента новостей: верхняя новость — во всю ширину, остальные — по две в ряд */
-.news .nfeed {
+/* ленты новостей и благодарностей (одинаковые): верхняя запись — во всю ширину, остальные — по две в ряд;
+   картинки — пропорций слайда в шапке (1920×800); лента прокручивается своим окном, сайт крутить не нужно */
+.news .nfeed,
+.thanks__main .nfeed {
   max-width: none;
+  margin: 0;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
+  max-height: max(440px, calc(100dvh - var(--nav-h) - 110px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 6px;
+  scrollbar-color: #5a1a1a transparent;
 }
-.news .nfeed > .ncard:first-child {
+.news .nfeed {
+  margin-top: 18px;
+}
+.news .nfeed > .ncard:first-child,
+.thanks__main .nfeed > .ncard:first-child {
   grid-column: 1 / -1;
 }
-.news .nfeed > .ncard:first-child .ncard__img {
-  max-height: 560px;
-}
-.news .nfeed > .ncard:not(:first-child) .ncard__img {
-  aspect-ratio: 16 / 7;
+.news .nfeed .ncard__img,
+.thanks__main .nfeed .ncard__img {
+  aspect-ratio: 1920 / 800;
+  height: auto;
   max-height: none;
+  object-fit: cover;
 }
 @media (max-width: 760px) {
-  .news .nfeed {
+  .news .nfeed,
+  .thanks__main .nfeed {
     grid-template-columns: minmax(0, 1fr);
+    padding-right: 0;
   }
+}
+
+
+/* кабинет: счётчик подписки — текст и кнопка в одну строку */
+.subcount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.subcount__n.is-blink {
+  color: #ff5a5a;
+  animation: subblink 1s steps(2, start) infinite;
+}
+@keyframes subblink {
+  to {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .subcount__n.is-blink {
+    animation: none;
+  }
+}
+.banform__label input[type="date"] {
+  display: block;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 1px solid #3a3a3a;
+  border-radius: 4px;
+  background: #0d0d0d;
+  color: #eee;
+  font: inherit;
+  color-scheme: dark;
+}
+
+.art__body b {
+  color: #fff;
+  font-weight: 700;
+}
+.art__ul {
+  margin: 0 0 16px;
+  padding-left: 22px;
+}
+.art__ul li {
+  margin: 4px 0;
+}
+.art__ul li::marker {
+  color: var(--red-hi);
+}
+@media (max-width: 600px) {
+  .art__body {
+    padding: 18px 16px 22px;
+  }
+}
+.aed__hint {
+  margin: 6px 0;
+  font-size: 13px;
+  color: #a8a39d;
+}
+.aed__hint code {
+  color: #e9e5e0;
+  user-select: all;
+}
+/* описание товара — лёгкое затемнение (не как у описания раздела, чтобы не путать) */
+.pitem__text {
+  margin: 4px 0 12px;
+  padding: 14px 16px 4px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.42);
+}
+.thanks__tools {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
 }

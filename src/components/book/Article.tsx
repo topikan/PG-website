@@ -99,16 +99,7 @@ export default function Article({ slug, ch }: { slug: string; ch: string }) {
                 </figure>
               );
             }
-            return (
-              <p key={k}>
-                {b.split("\n").map((line, j) => (
-                  <span key={j}>
-                    {j > 0 && <br />}
-                    <AuthorText text={line} />
-                  </span>
-                ))}
-              </p>
-            );
+            return <Block key={k} text={b} />;
           })
         )}
       </article>
@@ -134,5 +125,42 @@ export default function Article({ slug, ch }: { slug: string; ch: string }) {
       {view !== null && <Lightbox srcs={figSrcs} start={view} onClose={() => setView(null)} />}
       {gate && <AccessModal initial={gate} onClose={() => setGate(null)} />}
     </div>
+  );
+}
+
+// абзац статьи: строки с "- " (или "– ", "— ", "• ") в начале — список, остальные — текст с переносами
+const LI = /^\s*[-–—•]\s+/;
+function Block({ text }: { text: string }) {
+  const lines = text.split("\n");
+  const groups: { list: boolean; lines: string[] }[] = [];
+  for (const l of lines) {
+    const list = LI.test(l);
+    const g = groups[groups.length - 1];
+    if (g && g.list === list) g.lines.push(list ? l.replace(LI, "") : l);
+    else groups.push({ list, lines: [list ? l.replace(LI, "") : l] });
+  }
+  return (
+    <>
+      {groups.map((g, i) =>
+        g.list ? (
+          <ul key={i} className="art__ul">
+            {g.lines.map((l, j) => (
+              <li key={j}>
+                <AuthorText text={l} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p key={i}>
+            {g.lines.map((l, j) => (
+              <span key={j}>
+                {j > 0 && <br />}
+                <AuthorText text={l} />
+              </span>
+            ))}
+          </p>
+        ),
+      )}
+    </>
   );
 }

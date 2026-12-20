@@ -9,7 +9,8 @@ import { siteThanks, useSiteVersion } from "@/lib/site";
 import { markThanksSeen } from "@/lib/updates";
 import { useAccount } from "../RoleProvider";
 import { isMedia, mediaSrc } from "@/lib/store";
-import { IconHeart } from "../Icons";
+import { IconBell, IconHeart } from "../Icons";
+import AccessModal from "../auth/AccessModal";
 import Rich from "../Rich";
 import Comments from "../comments/Comments";
 
@@ -48,6 +49,22 @@ export function ThankCard({ h }: { h: Helper }) {
         </span>
       </div>
     </article>
+  );
+}
+
+// «Следить за новыми благодарностями» — как «Следить за новостями»
+function FollowThanks() {
+  const { ready, account, notify, setNotify } = useAccount();
+  const [gate, setGate] = useState(false);
+  if (!ready) return null;
+  const on = !!account && !!notify.thanks;
+  return (
+    <>
+      <button className={`follow news__follow ${on ? "is-on" : ""}`} aria-pressed={on} onClick={() => (account ? setNotify({ ...notify, thanks: !notify.thanks }) : setGate(true))}>
+        <IconBell size={18} /> {on ? "Вы следите за новыми благодарностями" : "Следить за новыми благодарностями"}
+      </button>
+      {gate && <AccessModal initial="register" onClose={() => setGate(false)} />}
+    </>
   );
 }
 
@@ -138,6 +155,9 @@ export default function Thanks() {
 
       <div className="thanks__cols">
         <div className="thanks__main">
+          <div className="thanks__tools">
+            <FollowThanks />
+          </div>
           {empty && <p className="thanks__empty">Скоро здесь появятся имена людей, которые помогают автору.</p>}
           {t.helpers.length > 0 && (
             <div className="nfeed">

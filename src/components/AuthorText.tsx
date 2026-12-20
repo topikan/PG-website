@@ -4,13 +4,13 @@ import Linkify from "./Linkify";
 
 /*
   Текст автора со ссылками — только для записей самого автора (новости, его комментарии).
-  Понимает:  [слова](/адрес/)  [слова](https://…)  и просто https://… в тексте.
+  Понимает:  [слова](/адрес/)  [слова](https://…)  и просто https://… в тексте, а также **жирный текст**.
   Работают только ссылки на этот сайт и на http(s) — никаких javascript: и прочего.
   У чужих комментариев ссылки не превращаются в кнопки (см. Comments).
 */
 const RE = /\[([^\]\n]{1,200})\]\(((?:\/|https?:\/\/)[^)\s]{0,500})\)|(https?:\/\/[^\s<>"')\]]{2,500})/g;
 
-export default function AuthorText({ text }: { text: string }) {
+function Links({ text }: { text: string }) {
   const parts: React.ReactNode[] = [];
   let last = 0;
   let m: RegExpExecArray | null;
@@ -51,4 +51,25 @@ export default function AuthorText({ text }: { text: string }) {
       ))}
     </>
   );
+}
+
+// **жирный** — выделение автора; внутри тоже работают ссылки
+const BOLD = /\*\*([^*\n][^\n]{0,400}?)\*\*/g;
+export default function AuthorText({ text }: { text: string }) {
+  const out: React.ReactNode[] = [];
+  let last = 0;
+  let m: RegExpExecArray | null;
+  BOLD.lastIndex = 0;
+  while ((m = BOLD.exec(text))) {
+    if (m.index > last) out.push(<Links key={`l${last}`} text={text.slice(last, m.index)} />);
+    out.push(
+      <b key={`b${m.index}`}>
+        <Links text={m[1]} />
+      </b>,
+    );
+    last = m.index + m[0].length;
+  }
+  if (!out.length) return <Links text={text} />;
+  out.push(<Links key={`l${last}`} text={text.slice(last)} />);
+  return <>{out}</>;
 }

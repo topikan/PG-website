@@ -122,56 +122,38 @@ function useTab(): Tab {
   return tab;
 }
 
-// бан: сколько осталось, причина от автора и что именно закрыто
+// бан — как просил автор: временный — до какой даты, ПОЖИЗНЕННО — без срока; причина, если автор её написал
 function BanBlock({ ban }: { ban: { until: number; reason?: string } }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
-  const left = Math.max(0, ban.until - now);
-  const dd = Math.floor(left / 86400000);
-  const hh = Math.floor((left % 86400000) / 3600000);
-  const mm = Math.floor((left % 3600000) / 60000);
-  const ss = Math.floor((left % 60000) / 1000);
   const life = ban.until > 4e15; // пожизненно — без срока
-  const end = new Date(Math.min(ban.until, 8.64e15)).toLocaleString("ru-RU", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
-  const cell = (n: number, w: [string, string, string]) => (
-    <div className="banbox__cell">
-      <b>{String(n).padStart(2, "0")}</b>
-      <span>{w[n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 1 : 2]}</span>
-    </div>
-  );
   return (
-    <section className="banbox" aria-label="Бан">
-      <div className="banbox__t">{life ? "Бан ПОЖИЗНЕННО" : "Аккаунт временно ограничен"}</div>
+    <section className="banbox" aria-label="Блокировка">
       {life ? (
-        <div className="banbox__end">Без срока — пока автор не снимет бан.</div>
+        <div className="banbox__t">Вы заблокированы на неопределённый срок без удаления с сайта</div>
       ) : (
         <>
-          <div className="banbox__timer" aria-label={`До конца бана: ${dd} д. ${hh} ч. ${mm} мин.`}>
-            {cell(dd, ["день", "дня", "дней"])}
-            {cell(hh, ["час", "часа", "часов"])}
-            {cell(mm, ["минута", "минуты", "минут"])}
-            {cell(ss, ["секунда", "секунды", "секунд"])}
+          <div className="banbox__t">Вы временно заблокированы на сайте</div>
+          <div className="banbox__end">Вам недоступны комментарии и лайки</div>
+          <div className="banbox__end">
+            Блокировка будет снята: <b>{shortDate(ban.until)}</b>
           </div>
-          <div className="banbox__end">Бан закончится {end}</div>
         </>
       )}
+      {life && <div className="banbox__end">Вам недоступны комментарии и лайки</div>}
       {ban.reason && (
         <div className="banbox__reason">
           <div className="banbox__reason-k">Причина</div>
           <p>{ban.reason}</p>
         </div>
       )}
-      <ul className="banbox__list">
-        <li>Комментарии закрыты: их нельзя читать и оставлять</li>
-        <li>Реакции на книги закрыты: лайки ставить нельзя</li>
-        <li className="is-ok">Книги, аудио, видео, подписка и донаты работают как обычно</li>
-      </ul>
     </section>
   );
 }
+
+// дата коротко, по Москве: 13.11.27
+const shortDate = (t: number) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("ru-RU", { day: "2-digit", month: "2-digit", year: "2-digit", timeZone: "Europe/Moscow" }).formatToParts(new Date(t)).map((x) => [x.type, x.value]));
+  return `${p.day}.${p.month}.${p.year}`;
+};
 
 function CabinetView({
   account,
@@ -241,8 +223,8 @@ function CabinetView({
         </aside>
 
         <div className="cab__main">
-          {banActive(account) && <BanBlock ban={account.ban!} />}
           <SubCounter account={account} />
+          {banActive(account) && <BanBlock ban={account.ban!} />}
           {account.via === "email" && account.emailConfirmed === false && (
             <ConfirmBanner account={account} />
           )}
@@ -416,23 +398,33 @@ function FollowBlock() {
 // счётчик подписки — наверху кабинета, виден всем: без подписки — по нулям;
 // после оплаты или выигрыша в рулетке — сколько дней осталось и дата окончания
 function SubCounter({ account }: { account: Account }) {
+  useSiteVersion();
   const sub = !!account.subUntil && account.subUntil > Date.now();
-  const daysLeft = sub && account.subUntil && !isLifetime(account.subUntil) ? Math.max(0, Math.ceil((account.subUntil - Date.now()) / DAY)) : 0;
-  const short = (t: number) => {
-    const d = new Date(t);
-    return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getFullYear()).slice(-2)}`;
-  };
+  const forever = sub && isLifetime(account.subUntil);
+  const daysLeft = sub && !forever ? Math.max(0, Math.ceil((account.subUntil! - Date.now()) / DAY)) : 0;
+  const soon = sub && !forever && daysLeft <= remindDays(); // за 5 дней — цифра мигает
   return (
-    <div className={`subcount ${daysLeft ? "is-on" : ""}`}>
-        {sub && account.subUntil && isLifetime(account.subUntil) ? (
+    <div className={`subcount ${sub ? "is-on" : ""}`}>
+      <div className="subcount__text">
+        {forever ? (
           <>Платная подписка — навсегда</>
+        ) : sub ? (
+          <>
+            Ваша подписка закончится <b className="subcount__date">{shortDate(account.subUntil!)}</b> (через{" "}
+            <b className={soon ? "subcount__n is-blink" : "subcount__n"}>{daysLeft}</b> {daysWord(daysLeft).replace(/^\d+\s*/, "")})
+          </>
         ) : (
           <>
-            До завершения платной подписки осталось <b>{daysWord(daysLeft)}</b>
-            {daysLeft > 0 && account.subUntil ? <span className="subcount__date"> ({short(account.subUntil)})</span> : null}
+            До завершения платной подписки осталось <b>0 дней</b>
           </>
         )}
       </div>
+      {!forever && (
+        <Link href="/subscribe/" className={`btn btn--sm ${sub && !soon ? "btn--outline" : "btn--red"}`}>
+          {sub ? "Продлить платную подписку" : "Платная подписка"}
+        </Link>
+      )}
+    </div>
   );
 }
 
@@ -1031,6 +1023,17 @@ function SettingsBlock() {
         onChange={(v) => setNotify({ ...notify, news: v })}
         label="Новости автора"
         hint="О каждой новой записи в &quot;Новостях&quot;"
+      />
+      <Toggle
+        checked={!!notify.shop}
+        onChange={(v) => setNotify({ ...notify, shop: v })}
+        label="Обновления магазина"
+        hint="Новые товары в &quot;Магазине&quot;"
+      />
+      <Toggle
+        checked={!!notify.thanks}
+        onChange={(v) => setNotify({ ...notify, thanks: v })}
+        label="Новые благодарности"
       />
       <Toggle
         checked={notify.followed}

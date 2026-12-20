@@ -63,6 +63,7 @@ export type Notify = {
   subEnd: boolean;
   news: boolean;
   shop?: boolean; // следить за обновлениями магазина
+  thanks?: boolean; // следить за новыми благодарностями
 };
 
 /** 18+: yes — возраст подтверждён; hide — не показывать 18+ вообще; unknown — ещё не спрашивали */

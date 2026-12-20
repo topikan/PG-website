@@ -339,7 +339,7 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
     if (!confirm(`Подтвердить почту ${u.email || ""} у "${u.name}" вручную? Делайте так, только если уверены, что адрес настоящий и принадлежит этому человеку.`)) return;
     post("users/action/", { id: u.id, action: "confirm" });
   };
-  const banUser = (u: AUser, term: "week" | "month" | "year" | "life", reason: string) => post("users/action/", { id: u.id, action: "ban", term, reason });
+  const banUser = (u: AUser, term: "date" | "life", reason: string, until?: string) => post("users/action/", { id: u.id, action: "ban", term, until, reason });
   const unbanUser = (u: AUser) => post("users/action/", { id: u.id, action: "unban" });
   const banForever = async (u: AUser, reason: string) => {
     const r = await api<{ mailed?: boolean }>("admin/users/action/", "POST", { id: u.id, action: "ban_forever", reason });
@@ -886,7 +886,7 @@ function Users({
   onBlock: (u: AUser) => void;
   onDelete: (u: AUser) => void;
   onConfirm: (u: AUser) => void;
-  onTimeBan: (u: AUser, term: "week" | "month" | "year" | "life", reason: string) => void;
+  onTimeBan: (u: AUser, term: "date" | "life", reason: string, until?: string) => void;
   onUnban: (u: AUser) => void;
   onForever: (u: AUser, reason: string) => Promise<void>;
   gone: AGone[];
@@ -895,7 +895,9 @@ function Users({
 }) {
   const [q, setQ] = useState("");
   const [f, setF] = useState<"all" | "sub" | "free" | "banned" | "gone" | "blocked">("all");
-  const [form, setForm] = useState<{ id: string; kind: "ban" | "forever"; term: "week" | "month" | "year" | "life"; reason: string } | null>(null);
+  const [form, setForm] = useState<{ id: string; kind: "ban" | "forever"; term: "date" | "life"; until: string; reason: string } | null>(null);
+  // завтрашняя дата — самая ранняя, до которой можно забанить
+  const minDate = new Date(Date.now() + 864e5).toLocaleDateString("sv-SE", { timeZone: "Europe/Moscow" });
   const [busy, setBusy] = useState(false);
   const now = Date.now();
   const list = users.filter((u) => {
@@ -1029,13 +1031,11 @@ function Users({
                     {open.kind === "ban" ? (
                       <>
                         <div className="banform__t">Бан для "{u.name}"</div>
-                        <p className="banform__hint">Комментарии (читать и писать) и лайки закрыты. Книги, подписка и донаты работают как обычно. Платный подписчик остаётся в благодарностях и счётчиках. ПОЖИЗНЕННО — без срока, пока вы сами не снимете бан; аккаунт не удаляется.</p>
+                        <p className="banform__hint">Комментарии (читать и писать) и лайки закрыты. Книги, подписка и донаты работают как обычно. Платный подписчик остаётся в благодарностях и счётчиках. "До даты" — сайт сам снимет блокировку в выбранный день. ПОЖИЗНЕННО — без срока, пока вы сами не снимете бан; аккаунт не удаляется.</p>
                         <div className="banform__terms" role="radiogroup" aria-label="Срок бана">
                           {(
                             [
-                              ["week", "Неделя"],
-                              ["month", "Месяц"],
-                              ["year", "Год"],
+                              ["date", "До даты"],
                               ["life", "ПОЖИЗНЕННО"],
                             ] as const
                           ).map(([t, l]) => (
@@ -1044,6 +1044,12 @@ function Users({
                             </button>
                           ))}
                         </div>
+                        {open.term === "date" && (
+                          <label className="banform__label">
+                            Блокировка будет снята (сайт снимет её сам в этот день)
+                            <input type="date" min={minDate} value={open.until} onChange={(e) => setForm({ ...open, until: e.target.value })} />
+                          </label>
+                        )}
                         <label className="banform__label">
                           Причина (увидит в кабинете в красной рамке)
                           <textarea rows={3} maxLength={1000} value={open.reason} onChange={(e) => setForm({ ...open, reason: e.target.value })} />
@@ -1052,7 +1058,8 @@ function Users({
                           <button
                             className="is-danger"
                             onClick={() => {
-                              onTimeBan(u, open.term, open.reason);
+                              if (open.term === "date" && !(open.until >= minDate)) return alert("Выберите дату, когда снять блокировку (не раньше завтрашнего дня)");
+                              onTimeBan(u, open.term, open.reason, open.term === "date" ? open.until : undefined);
                               setForm(null);
                             }}
                           >
@@ -1143,11 +1150,11 @@ function Users({
                   {isBan ? (
                     <button onClick={() => confirm(`Снять бан с "${u.name}"?`) && onUnban(u)}>Снять бан</button>
                   ) : (
-                    <button className="is-danger" onClick={() => setForm({ id: u.id, kind: "ban", term: "week", reason: "" })}>
+                    <button className="is-danger" onClick={() => setForm({ id: u.id, kind: "ban", term: "date", until: "", reason: "" })}>
                       Бан…
                     </button>
                   )}
-                  <button className="is-danger" onClick={() => setForm({ id: u.id, kind: "forever", term: "week", reason: "" })}>
+                  <button className="is-danger" onClick={() => setForm({ id: u.id, kind: "forever", term: "date", until: "", reason: "" })}>
                     Удалить навсегда…
                   </button>
                   {banned && <button onClick={() => onBan(u)}>Разрешить комментарии</button>}

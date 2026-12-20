@@ -83,12 +83,23 @@ export async function POST(req: NextRequest) {
       break;
     case "ban": {
       // бан на время: комментарии (читать и писать) и лайки закрыты; книги, подписка, донаты — как обычно
-      const t = typeof d.term === "string" ? BAN_DAYS[d.term] : undefined;
-      if (!t) return fail(400, "Выберите срок: неделя, месяц, год или пожизненно");
+      // срок: до выбранной даты (блокировка снимается в 00:00 по Москве в этот день) или ПОЖИЗНЕННО
+      let until: number;
+      let what: string;
+      if (d.term === "date") {
+        const m = typeof d.until === "string" ? d.until.match(/^(\d{4})-(\d{2})-(\d{2})$/) : null;
+        until = m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) - 3 * 3600 * 1000 : NaN;
+        if (!Number.isFinite(until) || until <= Date.now() || until > Date.now() + 50 * 365 * DAY) return fail(400, "Выберите дату снятия блокировки — не раньше завтрашнего дня");
+        what = `до ${m![3]}.${m![2]}.${m![1]}`;
+      } else {
+        const t = typeof d.term === "string" ? BAN_DAYS[d.term] : undefined;
+        if (!t) return fail(400, "Выберите срок: до даты или ПОЖИЗНЕННО");
+        until = d.term === "life" ? LIFE_BAN : Date.now() + t[0] * DAY;
+        what = t[1];
+      }
       const reason = cleanReason(d.reason, 1000);
-      const until = d.term === "life" ? LIFE_BAN : Date.now() + t[0] * DAY;
       db.prepare("UPDATE users SET ban_until = ?, ban_reason = ? WHERE id = ?").run(until, reason || null, id);
-      logAction(by, `Забанил(а) ${t[1]}: ${u.nick}${reason ? ` — "${reason.slice(0, 120)}"` : ""}`);
+      logAction(by, `Забанил(а) ${what}: ${u.nick}${reason ? ` — "${reason.slice(0, 120)}"` : ""}`);
       break;
     }
     case "unban":
