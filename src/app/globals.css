@@ -7975,8 +7975,15 @@ html {
 
 /* вкладки кабинета и админки: область содержимого не короче экрана — при смене вкладки страница не «подпрыгивает» */
 .cab__main {
+  /* svh — высота экрана без учёта прячущейся адресной строки: не меняется при прокрутке на телефоне */
   min-height: calc(100vh - var(--nav-h, 64px) - 40px);
-  min-height: calc(100dvh - var(--nav-h, 64px) - 40px);
+  min-height: calc(100svh - var(--nav-h, 64px) - 40px);
+}
+/* телефон и планшет: меню кабинета стоит над содержимым — подпорка по высоте не нужна, иначе большая пустота перед футером */
+@media (max-width: 900px) {
+  .cab__main {
+    min-height: 0;
+  }
 }
 /* форма редактирования открывается прямо под выбранным пунктом */
 .alist > li.is-editing {
@@ -10960,7 +10967,7 @@ video.fslot__play {
   margin: 0;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
-  max-height: max(440px, calc(100dvh - var(--nav-h) - 110px));
+  max-height: max(440px, calc(100svh - var(--nav-h) - 110px));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-right: 6px;
