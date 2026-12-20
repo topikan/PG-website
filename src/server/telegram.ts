@@ -161,6 +161,13 @@ export async function tgSetRelay(raw: unknown): Promise<{ ok: boolean; error?: s
   return { ok: true };
 }
 
+type Link = { code: string; until: number; adminId: number; role: string; login: string };
+function links(): Link[] {
+  const v = kvJson<Link[] | Link>("tgLink");
+  const l = Array.isArray(v) ? v : v ? [v] : [];
+  return l.filter((x) => x && typeof x.code === "string" && x.until > Date.now());
+}
+
 // одноразовый код привязки на 15 минут: ссылка t.me/<бот>?start=<код>; запоминаем, чья это учётка
 export async function tgLinkCode(admin: { id: number; role: string; login: string }): Promise<{ ok: boolean; url?: string; error?: string }> {
   if (!token()) return { ok: false, error: "Сначала сохраните токен бота" };
@@ -172,7 +179,10 @@ export async function tgLinkCode(admin: { id: number; role: string; login: strin
     kvSet("tgBotName", bot);
   }
   const code = crypto.randomBytes(12).toString("hex");
-  kvSet("tgLink", JSON.stringify({ code, until: Date.now() + 15 * 60000, adminId: admin.id, role: admin.role, login: admin.login }));
+  // несколько ссылок могут ждать одновременно (Павел и супруга привязывают в одно время) — каждая 15 минут
+  const list = links();
+  list.push({ code, until: Date.now() + 15 * 60000, adminId: admin.id, role: admin.role, login: admin.login });
+  kvSet("tgLink", JSON.stringify(list.slice(-10)));
   return { ok: true, url: `https://t.me/${bot}?start=${code}` };
 }
 
@@ -509,8 +519,8 @@ type Upd = {
   callback_query?: Cb;
 };
 async function poll() {
-  const link = kvJson<{ code: string; until: number; adminId: number; role: string; login: string }>("tgLink");
-  const linking = !!link && link.until > Date.now();
+  const pending = links();
+  const linking = pending.length > 0;
   if (!tgChats().length && !linking) return false; // слушать некого
   const offset = Number(kvGet("tgOffset") || 0);
   const r = await call<Upd[]>("getUpdates", { offset, timeout: 20, allowed_updates: ["message", "callback_query"] }, token(), 30000);
@@ -528,15 +538,21 @@ async function poll() {
       if (m.text.startsWith("/start")) {
         const code = m.text.trim().replace(/^\/start(@\w+)?\s*/, "");
         const h = (x: string) => crypto.createHash("sha256").update(x).digest();
-        if (linking && code && crypto.timingSafeEqual(h(code), h(link!.code))) {
+        const link = code ? pending.find((l) => crypto.timingSafeEqual(h(code), h(l.code))) : undefined;
+        if (link) {
           const name = [chat.first_name, chat.last_name].filter(Boolean).join(" ") || (chat.username ? `@${chat.username}` : String(chat.id));
           const list = tgChats().filter((c) => c.id !== chat.id);
-          list.push({ id: chat.id, name, adminId: link!.adminId, role: link!.role, login: link!.login });
+          list.push({ id: chat.id, name, adminId: link.adminId, role: link.role, login: link.login });
           saveChats(list);
-          kvDel("tgLink");
+          kvSet("tgLink", JSON.stringify(pending.filter((l) => l.code !== link.code)));
           await call("sendMessage", {
             chat_id: chat.id,
-            text: `Готово! Чат привязан к учётке ${whoName(link!.role, link!.login)}. Сюда будут приходить комментарии, жалобы, оплаты, регистрации и сводка за день.`,
+            text: `Готово! Чат привязан к учётке ${whoName(link.role, link.login)}. Сюда будут приходить комментарии, жалобы, оплаты, регистрации и сводка за день.`,
+          });
+        } else if (!tgChats().some((c) => c.id === chat.id)) {
+          await call("sendMessage", {
+            chat_id: chat.id,
+            text: "Этот бот — для администраторов сайта gorodensky.net. Чтобы привязать Telegram: войдите в админку под своей учёткой → вкладка \"Уведомления\" → \"Привязать мой Telegram\" и откройте ссылку оттуда (она действует 15 минут). Если открыли бота не по ссылке — нажмите кнопку в админке ещё раз.",
           });
         }
         continue;
