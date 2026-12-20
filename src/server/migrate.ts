@@ -202,6 +202,25 @@ const FIXES: Fix[] = [
       return { ...v, helpers: v.helpers.map((h: unknown) => (isObj(h) && !h.id ? { ...h, id: crypto.randomBytes(5).toString("hex") } : h)) };
     },
   },
+  {
+    // ЕСЗ — энциклопедия: статьи с картинками в тексте, по алфавиту
+    name: "2026-12-20-esz-encyclopedia",
+    note: "ЕСЗ стала энциклопедией: статьи по алфавиту с картинками",
+    run: (key, v) => {
+      if (key !== "catalog" || !Array.isArray(v)) return;
+      return v.map((w) => {
+        if (!isObj(w) || w.slug !== "esz") return w;
+        const empty = !Array.isArray(w.chapters) || w.chapters.length === 0;
+        return {
+          ...w,
+          encyclopedia: true,
+          unit: "статья",
+          ...(empty ? { formats: ["text"] } : {}),
+          ...(w.short === "Описание появится позже" ? { short: "Энциклопедия" } : {}),
+        };
+      });
+    },
+  },
 ];
 
 export function migrate(d: DatabaseSync) {

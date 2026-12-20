@@ -50,7 +50,8 @@ export interface Work {
   notice?: string; // отдельная пометка под текстом («Внимание! …»)
   paper?: boolean; // есть бумажная версия в магазине (/shop/<slug>/)
   warning?: string; // надпись внизу обложки (для 18+)
-  unit?: string; // как называются части: «глава», «рассказ», «серия», «эпизод»
+  unit?: string; // как называются части: «глава», «рассказ», «серия», «эпизод», «статья»
+  encyclopedia?: boolean; // энциклопедия (ЕСЗ): части — статьи по алфавиту, у каждой своя страница с картинками в тексте
   chapters?: Chapter[];
   addedAt?: number; // когда добавлено — для баннера «Новая книга»
   draft?: boolean; // черновик: на сайте не показывается
@@ -371,11 +372,12 @@ export const works: Work[] = [
   {
     slug: "esz",
     title: "ЕСЗ (Единоморский Свод Знаний)",
-    short: "Описание появится позже",
-    formats: ["audio"],
+    short: "Энциклопедия",
+    formats: ["text"],
     access: "free",
     tint: "#14303a",
-    unit: "выпуск",
+    unit: "статья",
+    encyclopedia: true,
   },
   {
     slug: "drugie-avtory",

@@ -6,6 +6,7 @@ import { catalog, findWork, useCatalogVersion } from "@/lib/catalog";
 import WorkCard from "@/components/WorkCard";
 import CoverZoom from "@/components/CoverZoom";
 import Episodes, { StartButtons } from "@/components/book/Episodes";
+import Encyclopedia from "@/components/book/Encyclopedia";
 import AdultGate from "@/components/AdultGate";
 import FollowButton from "@/components/book/FollowButton";
 import { LikeButton } from "@/components/Likes";
@@ -96,7 +97,7 @@ export default function BookView({ slug }: { slug: string }) {
               <RichText text={w.notice} />
             </p>
           )}
-          <StartButtons work={w} />
+          {!w.encyclopedia && <StartButtons work={w} />}
           <div className="book__acts">
             <LikeButton slug={w.slug} />
             <FollowButton slug={w.slug} />
@@ -104,7 +105,7 @@ export default function BookView({ slug }: { slug: string }) {
         </div>
       </div>
 
-      <Episodes work={w} />
+      {w.encyclopedia ? <Encyclopedia work={w} /> : <Episodes work={w} />}
 
       <Comments slug={w.slug} />
 

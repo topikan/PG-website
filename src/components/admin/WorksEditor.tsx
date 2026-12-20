@@ -33,6 +33,7 @@ const UNITS: [string, string, string][] = [
   ["эпизод", "Эпизоды", "Эпизод"],
   ["рассказ", "Рассказы", "Рассказ"],
   ["серия", "Серии", "Серия"],
+  ["статья", "Статьи (энциклопедия)", "Статья"],
 ];
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX"];
 
@@ -279,6 +280,8 @@ function Editor({
         formats: c.formats.filter((f) => w.formats.includes(f)),
         tag: c.tag?.trim() || undefined,
         note: c.note?.trim() || undefined,
+        // в энциклопедии фото — только те, что вставлены в текст статьи
+        ...(w.encyclopedia ? { photos: [...new Set([...(c.text || "").matchAll(/\[\[фото (photo\/[a-f0-9]{32}\.jpg)/g)].map((m) => m[1]))] } : {}),
         duration: c.duration?.trim() || undefined,
       })),
     });
@@ -440,6 +443,10 @@ function Editor({
             <span>Черновик — не показывать на сайте</span>
           </label>
           <label className="check">
+            <input type="checkbox" checked={!!w.encyclopedia} onChange={(e) => set({ encyclopedia: e.target.checked || undefined })} />
+            <span>Энциклопедия — статьи по алфавиту, у каждой своя страница с картинками (как ЕСЗ)</span>
+          </label>
+          <label className="check">
             <input type="checkbox" checked={!!w.newestFirst} onChange={(e) => set({ newestFirst: e.target.checked || undefined })} />
             <span>Новые части добавлять наверх списка</span>
           </label>
@@ -464,6 +471,17 @@ function Editor({
         </button>
       </div>
       {chapters.length === 0 && <p className="cab__empty">Пока пусто. Добавленная глава сразу появится в слайдере &quot;Новинки&quot;.</p>}
+      {w.encyclopedia && chapters.length > 1 && (
+        <button
+          className="btn btn--ghost btn--sm aed__abc"
+          onClick={() => {
+            const coll = new Intl.Collator("ru", { numeric: true, sensitivity: "base" });
+            set({ chapters: [...chapters].sort((a, b) => coll.compare(a.title, b.title)) });
+          }}
+        >
+          Расставить статьи по алфавиту
+        </button>
+      )}
       <ol className="ach">
         {chapters.map((c, i) => (
           <li key={c.slug} className={`ach__item ${open === c.slug ? "is-open" : ""}`}>
@@ -556,14 +574,39 @@ function Editor({
                       />
                     ))}
                 </div>
-                <PhotoSlot
+                {!w.encyclopedia && <PhotoSlot
                   value={c.photos || []}
                   onBusy={(d) => setUploading((n) => Math.max(0, n + d))}
                   onChange={(fn) => patchCh(c.slug, (x) => ({ ...x, photos: fn(x.photos || []) }))}
-                />
+                />}
                 {c.formats.includes("text") && (
-                  <F label="Текст главы" hint="Можно вставить из Word или загрузить .txt. Абзацы — через пустую строку. Пока пусто — в читалке тестовый текст">
-                    <textarea value={c.text || ""} onChange={(e) => setCh(i, { text: e.target.value })} rows={6} maxLength={200000} />
+                  <F
+                    label={w.encyclopedia ? "Текст статьи" : "Текст главы"}
+                    hint={
+                      w.encyclopedia
+                        ? "Абзацы — через пустую строку. Картинка: поставьте курсор и нажмите \"Вставить картинку\" — появится строка [[фото … | подпись]], подпись поменяйте на свою. Ссылки: [слова](/book/gorod/) или [слова](https://сайт)"
+                        : "Можно вставить из Word или загрузить .txt. Абзацы — через пустую строку. Пока пусто — в читалке тестовый текст"
+                    }
+                  >
+                    <textarea
+                      id={`chtext-${c.slug}`}
+                      value={c.text || ""}
+                      onChange={(e) => setCh(i, { text: e.target.value })}
+                      rows={w.encyclopedia ? 14 : 6}
+                      maxLength={200000}
+                    />
+                    {w.encyclopedia && (
+                      <InsertPicture
+                        onBusy={(d) => setUploading((n) => Math.max(0, n + d))}
+                        onInsert={(key) => {
+                          const ta = document.getElementById(`chtext-${c.slug}`) as HTMLTextAreaElement | null;
+                          const t = c.text || "";
+                          const at = ta ? ta.selectionStart : t.length;
+                          const token = `\n\n[[фото ${key} | Подпись к картинке]]\n\n`;
+                          patchCh(c.slug, (x) => ({ ...x, text: (t.slice(0, at) + token + t.slice(at)).replace(/\n{3,}/g, "\n\n"), photos: [...(x.photos || []), key] }));
+                        }}
+                      />
+                    )}
                     <label className="btn btn--ghost btn--sm ach__txt">
                       <IconUpload size={16} /> Загрузить .txt
                       <input
@@ -609,6 +652,42 @@ function F({ label, hint, children }: { label: string; hint?: string; children: 
       {children}
       {hint && <span className="field__hint">{hint}</span>}
     </div>
+  );
+}
+
+// «Вставить картинку» в текст статьи: фото уходит в хранилище, в текст встаёт строка [[фото … | подпись]]
+function InsertPicture({ onInsert, onBusy }: { onInsert: (key: string) => void; onBusy: (d: number) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  return (
+    <>
+      <label className={`btn btn--ghost btn--sm ach__txt ${busy ? "is-busy" : ""}`}>
+        <IconUpload size={16} /> {busy ? "Загружаю картинку…" : "Вставить картинку"}
+        <input
+          type="file"
+          accept="image/*"
+          hidden
+          disabled={busy}
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (!f) return;
+            setErr("");
+            setBusy(true);
+            onBusy(1);
+            try {
+              onInsert(await uploadPhoto(f));
+              void logPhotos(1);
+            } catch (x) {
+              setErr((x as Error).message);
+            }
+            onBusy(-1);
+            setBusy(false);
+          }}
+        />
+      </label>
+      {err && <span className="field__err">{err}</span>}
+    </>
   );
 }
 

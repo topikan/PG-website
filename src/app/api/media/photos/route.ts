@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
   const src = Array.isArray(full) ? (full as { slug: string; chapters?: { slug: string; photos?: unknown[] }[] }[]).find((w) => w.slug === slug) : undefined;
   const keys = (src?.chapters?.find((x) => x.slug === ch)?.photos || []).filter(isPhotoKey);
   const items = [];
-  for (const k of keys) items.push({ thumb: await playUrl(thumbOf(k), TTL), full: await playUrl(k, TTL) });
+  for (const k of keys) items.push({ key: k, thumb: await playUrl(thumbOf(k), TTL), full: await playUrl(k, TTL) });
   const res = json({ items, ttl: TTL });
   res.headers.set("Cache-Control", "no-store");
   return res;

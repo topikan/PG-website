@@ -139,7 +139,7 @@ export async function previewUrl(key: string): Promise<string> {
 }
 
 // ---------- фото к главам / записям ----------
-export type PhotoItem = { thumb: string; full: string };
+export type PhotoItem = { thumb: string; full: string; key?: string };
 
 // ссылки на фото главы (только если глава открыта; ссылки живут 15 минут)
 export async function photoUrls(work: string, ch: string): Promise<PhotoItem[] | null> {
