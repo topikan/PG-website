@@ -572,7 +572,7 @@ export function summaryText() {
   const n = (sql: string, ...a: number[]) => (d.prepare(sql).get(...a) as { n: number }).n;
   const regs = n("SELECT COUNT(*) AS n FROM users WHERE created >= ? AND confirmed = 1", since);
   const users = n("SELECT COUNT(*) AS n FROM users WHERE confirmed = 1");
-  const subs = n("SELECT COUNT(*) AS n FROM users WHERE sub_until > ?", Date.now());
+  const subs = n("SELECT COUNT(*) AS n FROM users WHERE confirmed = 1 AND sub_until > ?", Date.now());
   const pays = n("SELECT COUNT(*) AS n FROM payments WHERE created >= ?", since);
   const payOk = n("SELECT COUNT(*) AS n FROM payments WHERE decided >= ? AND status = 'ok'", since);
   const pending = n("SELECT COUNT(*) AS n FROM payments WHERE status = 'pending'");
@@ -581,8 +581,8 @@ export function summaryText() {
   const mail = sentCount();
   return [
     `📊 Сводка за сутки (${new Date().toLocaleDateString("ru-RU", { timeZone: "Europe/Moscow" })})`,
-    `Новых пользователей: ${regs} (всего ${users})`,
-    `Платных подписчиков сейчас: ${subs}`,
+    `Всего зарегистрированных: ${users}, из них с платной подпиской: ${subs}`,
+    `Новых за сутки: ${regs}`,
     `Заявок на оплату: ${pays}, подтверждено: ${payOk}${pending ? `, ждут проверки: ${pending}` : ""}`,
     `Комментариев: ${cmts}${reports ? `, с жалобами: ${reports}` : ""}`,
     `Писем отправлено сегодня: ${mail.day}, за месяц: ${mail.month}`,
