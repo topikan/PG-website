@@ -57,7 +57,14 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ru">
+    <html lang="ru" suppressHydrationWarning>
+      <head>
+        {/* запасной вариант: если данные не пришли за 6 с — показываем обложки как есть */}
+        <script dangerouslySetInnerHTML={{ __html: "setTimeout(function(){document.documentElement.classList.add('pg-ready')},6000)" }} />
+        <noscript>
+          <style>{".cover__img,.slider__pic-img{opacity:1!important}"}</style>
+        </noscript>
+      </head>
       <body>
         <RoleProvider>
           <PlayerProvider>

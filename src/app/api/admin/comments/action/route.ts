@@ -1,28 +1,28 @@
 import type { NextRequest } from "next/server";
-import { getComment, removeComment } from "@/server/comments";
-import { logAction } from "@/server/content";
-import { getDb } from "@/server/db";
+import { cleanText } from "@/server/comments";
 import { fail, guardAdmin, json, readJson } from "@/server/http";
+import { commentAct, commentEdit, whoName } from "@/server/moderation";
+import { tgCommentStatus } from "@/server/telegram";
 
 export const dynamic = "force-dynamic";
-const who = (role: string, login: string) => `${role === "pavel" ? "Павел" : "Супруга"} (${login})`;
 
-// Модерация: hide / unhide (скрыть с сайта), dismiss (снять жалобы), delete (удалить)
+// Модерация: hide / unhide (скрыть с сайта), dismiss (снять жалобы), delete (удалить), edit (изменить текст и опубликовать)
 export async function POST(req: NextRequest) {
   const g = guardAdmin(req, true);
   if (!g.ok) return g.res;
-  const body = await readJson(req, 1024);
+  const body = await readJson(req, 16 * 1024);
   if (!body.ok) return body.res;
   const d = (body.data || {}) as Record<string, unknown>;
-  const c = typeof d.id === "string" ? getComment(d.id) : undefined;
-  if (!c) return fail(404, "Комментарий не найден");
-  const db = getDb();
-  const by = who(g.admin.role, g.admin.login);
-  const short = `«${c.text.slice(0, 40)}${c.text.length > 40 ? "…" : ""}»`;
-  if (d.action === "hide") db.prepare("UPDATE comments SET hidden = 1 WHERE id = ?").run(c.id), logAction(by, `Скрыл(а) комментарий ${short}`);
-  else if (d.action === "unhide") db.prepare("UPDATE comments SET hidden = 0 WHERE id = ?").run(c.id), logAction(by, `Вернул(а) комментарий ${short}`);
-  else if (d.action === "dismiss") db.prepare("DELETE FROM comment_reports WHERE comment_id = ?").run(c.id), logAction(by, `Снял(а) жалобы с комментария ${short}`);
-  else if (d.action === "delete") removeComment(c.id), logAction(by, `Удалил(а) комментарий ${short}`);
+  if (typeof d.id !== "string") return fail(404, "Комментарий не найден");
+  const by = whoName(g.admin.role, g.admin.login);
+  let r;
+  if (d.action === "edit") {
+    const text = cleanText(d.text);
+    if (!text) return fail(400, "Комментарий пустой или длиннее 2000 символов");
+    r = commentEdit(d.id, text, by);
+  } else if (d.action === "hide" || d.action === "unhide" || d.action === "dismiss" || d.action === "delete") r = commentAct(d.id, d.action, by);
   else return fail(400, "Неизвестное действие");
+  if (!r.ok) return fail(r.code, r.error);
+  tgCommentStatus(d.id, d.action, by, "на сайте");
   return json({ ok: true });
 }

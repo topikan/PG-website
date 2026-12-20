@@ -11383,3 +11383,21 @@ body::before,
   gap: 10px;
   padding: 4px 0;
 }
+
+/* ===== Обложки до прихода данных из админки: не показываем встроенные (могли устареть) — только фон-заглушку ===== */
+.cover__img,
+.slider__pic-img {
+  transition: opacity 0.2s ease;
+}
+html:not(.pg-ready) .cover__img,
+html:not(.pg-ready) .slider__pic-img {
+  opacity: 0;
+}
+.tg__script {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+  white-space: pre;
+}

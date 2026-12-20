@@ -4,6 +4,7 @@ import { logAction, priceNum, readKey } from "@/server/content";
 import { getDb } from "@/server/db";
 import { saveReceipt } from "@/server/receipts";
 import { fail, guardUser, json, readJson } from "@/server/http";
+import { tgPayment } from "@/server/telegram";
 import { limited } from "@/server/limit";
 
 export const dynamic = "force-dynamic";
@@ -68,6 +69,7 @@ export async function POST(req: NextRequest) {
     receipt,
     Date.now(),
   );
+  tgPayment({ id, nick: g.user.nick, amount, cur, months, method, sender, note, receipt: !!receipt });
   logAction(`Пользователь ${g.user.nick}`, `Отправил(а) заявку об оплате: ${amount}${cur === "USD" ? " $" : " ₽"} за ${months === 12 ? "год" : "месяц"}`);
   return json({ ok: true, id, amount, cur });
 }

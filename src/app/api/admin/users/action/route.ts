@@ -5,6 +5,7 @@ import { getDb } from "@/server/db";
 import { fail, guardAdmin, json, readJson } from "@/server/http";
 import { letterEmail, sendMail, SITE } from "@/server/mail";
 import { emailHash, getUser } from "@/server/users";
+import { banUser } from "@/server/moderation";
 
 export const dynamic = "force-dynamic";
 const who = (role: string, login: string) => `${role === "pavel" ? "Павел" : "Супруга"} (${login})`;
@@ -13,9 +14,6 @@ const who = (role: string, login: string) => `${role === "pavel" ? "Павел" 
   Действия с пользователем: block / unblock (не может войти, все входы завершаются),
   mute / unmute (запрет комментариев), sub (подписка до даты; 0 — отменить), delete (удалить навсегда).
 */
-const DAY = 86400000;
-const BAN_DAYS: Record<string, [number, string]> = { week: [7, "на неделю"], month: [30, "на месяц"], year: [365, "на год"], life: [0, "ПОЖИЗНЕННО"] };
-const LIFE_BAN = 8.64e15; // «пожизненно»: без срока, снимает только автор
 const cleanReason = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\r/g, "").replace(/[«»“”„]/g, '"').trim().slice(0, max) : "");
 
 export async function POST(req: NextRequest) {
@@ -82,24 +80,8 @@ export async function POST(req: NextRequest) {
       logAction(by, `Удалил(а) пользователя: ${u.nick}`);
       break;
     case "ban": {
-      // бан на время: комментарии (читать и писать) и лайки закрыты; книги, подписка, донаты — как обычно
-      // срок: до выбранной даты (блокировка снимается в 00:00 по Москве в этот день) или ПОЖИЗНЕННО
-      let until: number;
-      let what: string;
-      if (d.term === "date") {
-        const m = typeof d.until === "string" ? d.until.match(/^(\d{4})-(\d{2})-(\d{2})$/) : null;
-        until = m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) - 3 * 3600 * 1000 : NaN;
-        if (!Number.isFinite(until) || until <= Date.now() || until > Date.now() + 50 * 365 * DAY) return fail(400, "Выберите дату снятия блокировки — не раньше завтрашнего дня");
-        what = `до ${m![3]}.${m![2]}.${m![1]}`;
-      } else {
-        const t = typeof d.term === "string" ? BAN_DAYS[d.term] : undefined;
-        if (!t) return fail(400, "Выберите срок: до даты или ПОЖИЗНЕННО");
-        until = d.term === "life" ? LIFE_BAN : Date.now() + t[0] * DAY;
-        what = t[1];
-      }
-      const reason = cleanReason(d.reason, 1000);
-      db.prepare("UPDATE users SET ban_until = ?, ban_reason = ? WHERE id = ?").run(until, reason || null, id);
-      logAction(by, `Забанил(а) ${what}: ${u.nick}${reason ? ` — "${reason.slice(0, 120)}"` : ""}`);
+      const r = banUser(id, typeof d.term === "string" ? d.term : "", d.until, cleanReason(d.reason, 1000), by);
+      if (!r.ok) return fail(r.code, r.error);
       break;
     }
     case "unban":

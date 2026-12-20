@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
     if (limited(`cmt:${user.id}`, 40, 3600000)) return fail(429, "Слишком много комментариев за час");
   }
   const id = addComment(slug, text, parent, user?.id ?? null, asAuthor);
-  if (!asAuthor && user) tgComment({ slug, nick: user.nick || "Без ника", text, reply: !!parent });
+  if (!asAuthor && user) tgComment({ id, slug, nick: user.nick || "Без ника", text, reply: !!parent });
   if (asAuthor) logAction(`Павел (${admin!.login})`, `Ответил(а) в комментариях (${slug})`);
   return json({ ok: true, id, list: listComments(slug) });
 }

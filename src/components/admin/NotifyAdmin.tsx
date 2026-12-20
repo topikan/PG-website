@@ -10,7 +10,9 @@ type S = {
   bot: string | null;
   fromEnv: boolean;
   hasToken: boolean;
-  chats: { id: number; name: string }[];
+  chats: { id: number; name: string; who: string | null }[];
+  relay: string | null;
+  relayScript: string;
   queue: number;
   push: { devices: number; people: number };
   url?: string;
@@ -22,6 +24,8 @@ export default function NotifyAdmin() {
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState("");
+  const [relayUrl, setRelayUrl] = useState("");
+  const [showScript, setShowScript] = useState(false);
   const load = useCallback(async () => {
     const r = await api<S>("admin/telegram/");
     if (r.ok) setS(r.data);
@@ -66,7 +70,12 @@ export default function NotifyAdmin() {
       </div>
 
       <div className="drive__box">
-        <div className="gifts__h">Новые комментарии — в Telegram</div>
+        <div className="gifts__h">Telegram-бот администраторов</div>
+        <p className="drive__muted">
+          Присылает новые комментарии и жалобы (с кнопками &quot;Скрыть&quot;, &quot;Изменить&quot;, &quot;Удалить&quot;, &quot;Бан&quot;), новые оплаты (с кнопками
+          &quot;Подтвердить&quot; / &quot;Отклонить&quot;), новые регистрации и сводку за сутки в 21:00 по Москве. Павел и супруга привязывают каждый свой Telegram, войдя
+          в админку под своей учёткой: под сообщением у обоих видно, кто и что сделал.
+        </p>
         {!s.hasToken ? (
           <>
             <p className="drive__muted">
@@ -97,7 +106,8 @@ export default function NotifyAdmin() {
               <ul className="tg__chats">
                 {s.chats.map((c) => (
                   <li key={c.id}>
-                    {c.name}{" "}
+                    {c.name}
+                    <span className="drive__muted">{c.who ? ` — ${c.who}` : " — не привязан к учётке, кнопки не работают: привяжите заново"}</span>{" "}
                     <button className="btn btn--ghost btn--sm" disabled={busy} onClick={() => confirm(`Отвязать ${c.name}?`) && cmd({ op: "unlink", id: c.id })}>
                       Отвязать
                     </button>
@@ -126,6 +136,11 @@ export default function NotifyAdmin() {
                   Проверить
                 </button>
               )}
+              {s.chats.length > 0 && (
+                <button className="btn btn--ghost btn--sm" disabled={busy} onClick={() => cmd({ op: "summary" }, "Сводка отправлена")}>
+                  Прислать сводку сейчас
+                </button>
+              )}
               {!s.fromEnv && (
                 <button className="btn btn--ghost btn--sm" disabled={busy} onClick={() => confirm("Отключить бота? Привязанные чаты тоже удалятся.") && cmd({ op: "forget" })}>
                   Отключить бота
@@ -144,6 +159,54 @@ export default function NotifyAdmin() {
           </>
         )}
         {msg && <p className="gifts__msg">{msg}</p>}
+      </div>
+
+      <div className="drive__box">
+        <div className="gifts__h">Обход блокировок: реле через Google</div>
+        {s.relay ? (
+          <>
+            <p>
+              <b>Включено.</b> Запросы к Telegram идут через Google: <span className="drive__muted">{s.relay}</span>
+            </p>
+            <button className="btn btn--ghost btn--sm" disabled={busy} onClick={() => confirm("Выключить реле? Сайт будет обращаться к Telegram напрямую.") && cmd({ op: "relay", url: "" }, "Реле выключено")}>
+              Выключить реле
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="drive__muted">
+              Нужно, если бот не отвечает или &quot;Проверить&quot; пишет &quot;Не удалось связаться с Telegram&quot;. Бесплатно, нужен только Google-аккаунт. 1) Откройте
+              script.google.com → &quot;Создать проект&quot;. 2) Сотрите всё в редакторе и вставьте скрипт ниже. 3) Выберите функцию &quot;test&quot; и нажмите
+              &quot;Выполнить&quot; — Google попросит разрешение, разрешите. 4) &quot;Начать развёртывание&quot; → &quot;Новое развёртывание&quot; → тип &quot;Веб-приложение&quot;,
+              &quot;Запуск от имени&quot;: я, &quot;У кого есть доступ&quot;: все → &quot;Начать развёртывание&quot;. 5) Скопируйте &quot;URL веб-приложения&quot; (заканчивается на
+              /exec) и вставьте сюда.
+            </p>
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => setShowScript(!showScript)}>
+              {showScript ? "Скрыть скрипт" : "Показать скрипт"}
+            </button>
+            {showScript && (
+              <>
+                <textarea className="tg__script" readOnly rows={14} value={s.relayScript} onFocus={(e) => e.target.select()} />
+                <button type="button" className="btn btn--ghost btn--sm" onClick={() => navigator.clipboard?.writeText(s.relayScript).then(() => setMsg("Скрипт скопирован"))}>
+                  Скопировать скрипт
+                </button>
+              </>
+            )}
+            <form
+              className="drive__link"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const r = await cmd({ op: "relay", url: relayUrl }, "Реле работает");
+                if (r.ok) setRelayUrl("");
+              }}
+            >
+              <input type="url" placeholder="https://script.google.com/macros/s/…/exec" value={relayUrl} onChange={(e) => setRelayUrl(e.target.value)} required />
+              <button className="btn btn--red btn--sm" disabled={busy}>
+                Включить
+              </button>
+            </form>
+          </>
+        )}
       </div>
 
       <div className="drive__box">
