@@ -22,6 +22,8 @@ export default function NotifyAdmin() {
   const [s, setS] = useState<S | null>(null);
   const [tok, setTok] = useState("");
   const [msg, setMsg] = useState("");
+  const [bad, setBad] = useState(false);
+  const [at, setAt] = useState<"bot" | "relay">("bot"); // где показать сообщение
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState("");
   const [relayUrl, setRelayUrl] = useState("");
@@ -44,6 +46,8 @@ export default function NotifyAdmin() {
         if (r.data.chats.length > n) {
           setLink("");
           setMsg("Telegram привязан");
+          setBad(false);
+          setAt("bot");
         }
       }
     }, 3000);
@@ -59,6 +63,8 @@ export default function NotifyAdmin() {
     const r = await api<S>("admin/telegram/", "POST", b);
     setBusy(false);
     setMsg(r.ok ? ok || "" : (r.data as { error?: string }).error || "Не получилось");
+    setBad(!r.ok);
+    setAt(b.op === "relay" ? "relay" : "bot");
     if (r.ok) setS(r.data);
     return r;
   };
@@ -158,7 +164,7 @@ export default function NotifyAdmin() {
             )}
           </>
         )}
-        {msg && <p className="gifts__msg">{msg}</p>}
+        {msg && at === "bot" && <p className={`gifts__msg ${bad ? "is-bad" : ""}`}>{msg}</p>}
       </div>
 
       <div className="drive__box">
@@ -181,13 +187,13 @@ export default function NotifyAdmin() {
               &quot;Запуск от имени&quot;: я, &quot;У кого есть доступ&quot;: все → &quot;Начать развёртывание&quot;. 5) Скопируйте &quot;URL веб-приложения&quot; (заканчивается на
               /exec) и вставьте сюда.
             </p>
-            <button type="button" className="btn btn--ghost btn--sm" onClick={() => setShowScript(!showScript)}>
+            <button type="button" className="btn btn--ghost btn--sm tg__toggle" onClick={() => setShowScript(!showScript)}>
               {showScript ? "Скрыть скрипт" : "Показать скрипт"}
             </button>
             {showScript && (
               <>
                 <textarea className="tg__script" readOnly rows={14} value={s.relayScript} onFocus={(e) => e.target.select()} />
-                <button type="button" className="btn btn--ghost btn--sm" onClick={() => navigator.clipboard?.writeText(s.relayScript).then(() => setMsg("Скрипт скопирован"))}>
+                <button type="button" className="btn btn--ghost btn--sm tg__toggle" onClick={() => navigator.clipboard?.writeText(s.relayScript).then(() => (setMsg("Скрипт скопирован"), setBad(false), setAt("relay")))}>
                   Скопировать скрипт
                 </button>
               </>
@@ -207,6 +213,7 @@ export default function NotifyAdmin() {
             </form>
           </>
         )}
+        {msg && at === "relay" && <p className={`gifts__msg ${bad ? "is-bad" : ""}`}>{msg}</p>}
       </div>
 
       <div className="drive__box">
