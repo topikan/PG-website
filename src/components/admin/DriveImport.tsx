@@ -250,6 +250,76 @@ export default function DriveImport() {
           {showLog && <pre className="drive__log">{s.log.join("\n")}</pre>}
         </div>
       )}
+
+      <StorageClean />
     </section>
+  );
+}
+
+// Хранилище: файлы, на которые сайт больше не ссылается (например, старое видео после замены сжатым) — найти и удалить
+type Scan = { total: number; totalBytes: number; count: number; bytes: number; young: number; orphans: { key: string; size: number; t: number }[] };
+const gb = (b: number) => (b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(2)} ГБ` : `${Math.max(1, Math.round(b / 1024 ** 2))} МБ`);
+const kindOf = (k: string) => (k.startsWith("video/") ? "видео" : k.startsWith("audio/") ? "аудио" : "фото");
+function StorageClean() {
+  const [s, setS] = useState<Scan | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const check = async () => {
+    setBusy(true);
+    setMsg("");
+    const r = await api<Scan>("admin/storage/");
+    setBusy(false);
+    if (r.ok) setS(r.data);
+    else setMsg(r.data?.error || "Не получилось проверить хранилище");
+  };
+  const clean = async () => {
+    if (!s || !s.count) return;
+    if (!confirm(`Удалить из хранилища ${s.count} неиспользуемых файлов (${gb(s.bytes)})?\n\nНа сайте они нигде не используются. Удаление необратимо.`)) return;
+    setBusy(true);
+    const r = await api<{ removed: number; bytes: number }>("admin/storage/", "POST", { op: "clean" });
+    setBusy(false);
+    if (r.ok) {
+      setMsg(`Готово: удалено ${r.data.removed} файлов, освобождено ${gb(r.data.bytes)}.`);
+      setS(null);
+    } else setMsg(r.data?.error || "Не получилось очистить");
+  };
+  return (
+    <div className="drive__box">
+      <div className="gifts__h">Хранилище</div>
+      <p className="drive__muted">
+        Когда вы загружаете новый файл вместо старого (например, сжатое видео), старый остаётся лежать в хранилище. Здесь можно найти такие файлы и
+        удалить их. Перед этим нажмите &quot;Сохранить&quot; во всех открытых правках; файлы, загруженные меньше 2 часов назад, не трогаются.
+      </p>
+      <button className="btn btn--ghost btn--sm" onClick={check} disabled={busy}>
+        {busy ? "Проверяю…" : "Проверить хранилище"}
+      </button>
+      {s && (
+        <div className="store__res">
+          <p>
+            Всего в хранилище файлов: {s.total} ({gb(s.totalBytes)}). Не используются на сайте: <b>{s.count}</b>
+            {s.count > 0 ? ` (${gb(s.bytes)})` : ""}.{s.young > 0 ? ` Ещё ${s.young} — загружены недавно, их не трогаем.` : ""}
+          </p>
+          {s.count > 0 && (
+            <>
+              <details className="drive__skip">
+                <summary>Какие файлы</summary>
+                <ul>
+                  {s.orphans.map((o) => (
+                    <li key={o.key}>
+                      {kindOf(o.key)}, {gb(o.size)}, загружен {new Date(o.t).toLocaleString("ru-RU", { timeZone: "Europe/Moscow" })}
+                    </li>
+                  ))}
+                  {s.count > s.orphans.length && <li>…и ещё {s.count - s.orphans.length}</li>}
+                </ul>
+              </details>
+              <button className="btn btn--red btn--sm" onClick={clean} disabled={busy}>
+                Удалить неиспользуемые ({gb(s.bytes)})
+              </button>
+            </>
+          )}
+        </div>
+      )}
+      {msg && <p className="drive__muted store__msg">{msg}</p>}
+    </div>
   );
 }

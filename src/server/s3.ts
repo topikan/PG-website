@@ -7,6 +7,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   PutBucketCorsCommand,
   PutObjectCommand,
   S3Client,
@@ -140,6 +141,19 @@ export async function finishUpload(key: string, uploadId: string, parts: { n: nu
 
 export async function abortUpload(key: string, uploadId: string) {
   await s3().send(new AbortMultipartUploadCommand({ Bucket: bucket(), Key: key, UploadId: uploadId })).catch(() => {});
+}
+
+// все файлы в папке хранилища (ключ, размер, когда загружен) — для очистки неиспользуемых
+export async function listObjects(prefix: string): Promise<{ key: string; size: number; t: number }[]> {
+  const out: { key: string; size: number; t: number }[] = [];
+  let token: string | undefined;
+  for (let page = 0; page < 200; page++) {
+    const r = await s3().send(new ListObjectsV2Command({ Bucket: bucket(), Prefix: prefix, ContinuationToken: token, MaxKeys: 1000 }));
+    for (const o of r.Contents || []) if (o.Key) out.push({ key: o.Key, size: o.Size || 0, t: o.LastModified ? o.LastModified.getTime() : 0 });
+    if (!r.IsTruncated || !r.NextContinuationToken) break;
+    token = r.NextContinuationToken;
+  }
+  return out;
 }
 
 export async function removeObject(key: string) {

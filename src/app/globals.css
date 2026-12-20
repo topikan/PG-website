@@ -11141,3 +11141,15 @@ body::before,
   margin: 18px 0 0 !important;
   font-size: 14px;
 }
+.store__res {
+  margin-top: 12px;
+}
+.store__res p {
+  margin: 0 0 10px;
+}
+.store__res .btn {
+  margin-top: 6px;
+}
+.store__msg {
+  margin-top: 10px;
+}
