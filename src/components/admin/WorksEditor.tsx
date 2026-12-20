@@ -49,6 +49,9 @@ const blank = (): Work => ({
   chapters: [],
 });
 
+// какие версии можно отметить у главы: у книги «Аудио | Видео» одним списком — и аудио, и видео
+const chFormats = (w: Work): Format[] => (w.mixed ? [...new Set<Format>([...w.formats, "audio", "video"])] : w.formats);
+
 export default function WorksEditor() {
   const [list, setList] = useState<Work[]>([]);
   const [edit, setEdit] = useState<Work | null>(null);
@@ -277,8 +280,8 @@ function Editor({
       chapters: chapters.map((c) => ({
         ...c,
         title: c.title.trim(),
-        // версии главы — только из тех, что есть у книги
-        formats: c.formats.filter((f) => w.formats.includes(f)),
+        // версии главы — только из тех, что есть у книги («Аудио | Видео» одним списком: аудио и видео можно всегда)
+        formats: c.formats.filter((f) => chFormats(w).includes(f)),
         tag: c.tag?.trim() || undefined,
         note: c.note?.trim() || undefined,
         // в энциклопедии фото — только те, что вставлены в текст статьи
@@ -509,7 +512,7 @@ function Editor({
               </div>
             </div>
             <div className="ach__access">
-              {w.formats.map((f) => (
+              {chFormats(w).map((f) => (
                 <label key={f} className={`ach__acc ${c.formats.includes(f) ? "" : "is-off"}`}>
                   <input
                     type="checkbox"

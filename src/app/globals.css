@@ -5445,7 +5445,8 @@ button.video--locked span {
 .aimg__ph {
   width: 180px;
   height: 75px;
-  object-fit: cover;
+  object-fit: contain;
+  background: #0b0b0b;
   border: 1px solid #333;
 }
 .aimg__ph {

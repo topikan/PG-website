@@ -592,8 +592,8 @@ function ThanksEd() {
             <F label="За что / кто это (коротко)" value={x.role} onChange={(role) => s({ ...x, role })} max={200} ph="Обложка &quot;Города&quot;" />
             <F label="Текст (по желанию)" value={x.text} onChange={(text) => s({ ...x, text })} rows={4} max={4000} hint={RICH_HINT} />
             <div className="field aed__f">
-              <span className="field__label">Фото (по желанию; без фото — первая буква имени)</span>
-              <Photo value={x.photo} onChange={(photo) => s({ ...x, photo: photo || undefined })} w={300} h={300} crop round />
+              <span className="field__label">Картинка (по желанию). Загружается целиком, без обрезки; в ленте лучше всего смотрятся широкие, примерно 1920×500</span>
+              <Photo value={x.photo} onChange={(photo) => s({ ...x, photo: photo || undefined })} w={1920} h={1200} crop={false} />
             </div>
           </>
         )}

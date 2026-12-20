@@ -16,6 +16,29 @@ const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 
 
 const FIXES: Fix[] = [
   {
+    // админка стирала «видео» у выпусков в книгах «Аудио | Видео» (у книги отмечено только аудио) — возвращаем по загруженному файлу
+    name: "2026-12-20-restore-empty-formats",
+    note: "Вернули версию (аудио/видео) выпускам, у которых она стёрлась при сохранении, — по загруженным файлам",
+    run: (key, v) => {
+      if (key !== "catalog" || !Array.isArray(v)) return;
+      let changed = false;
+      const out = v.map((w) => {
+        if (!isObj(w) || !Array.isArray(w.chapters)) return w;
+        const chapters = w.chapters.map((c) => {
+          if (!isObj(c) || (Array.isArray(c.formats) && c.formats.length)) return c;
+          const files = isObj(c.files) ? c.files : {};
+          const open = isObj(c.open) ? c.open : {};
+          const f = (["video", "audio", "text"] as const).filter((x) => (typeof files[x] === "string" && files[x]) || open[x] !== undefined || (x === "text" && typeof c.text === "string" && c.text.trim()));
+          if (!f.length) return c;
+          changed = true;
+          return { ...c, formats: f.includes("video") && w.mixed ? ["video"] : f };
+        });
+        return { ...w, chapters };
+      });
+      return changed ? out : undefined;
+    },
+  },
+  {
     // «Послесловие»: без номеров перед названиями, новые рассказы — наверх, пояснение над списком
     name: "2026-12-17-posleslovie",
     note: "Послесловие: убраны номера рассказов, новые добавляются сверху",
