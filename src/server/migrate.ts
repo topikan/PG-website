@@ -88,6 +88,21 @@ const FIXES: Fix[] = [
     },
   },
   {
+    // «за 5 дня» в тексте подписки: число было вписано руками — ставим вставку {дней} (сама склоняет: 5 дней, 3 дня)
+    name: "2026-12-21-sub-perk-days",
+    note: "Подписка: \"за N дня\" → {дней}",
+    run: (key, v) => {
+      if (key !== "pages" || !isObj(v) || !isObj(v.sub) || !Array.isArray(v.sub.perks)) return;
+      let changed = false;
+      const perks = v.sub.perks.map((p) => {
+        if (typeof p !== "string") return p;
+        const q = p.replace(/за\s+\d+\s+(день|дня|дней)/gi, () => ((changed = true), "за {дней}"));
+        return q;
+      });
+      return changed ? { ...v, sub: { ...v.sub, perks } } : undefined;
+    },
+  },
+  {
     // «Мой Путь» — записи 1–18 по сезонам (новые сверху), «Золотые Нити» — 6 глав; описания и обложки автор ведёт сам
     name: "2026-12-18-moy-put-zolotye-niti",
     note: "Мой Путь: добавлены записи 1–18 (сезоны 2026 и 2025); Золотые Нити: добавлены 6 глав",

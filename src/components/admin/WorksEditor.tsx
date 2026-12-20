@@ -603,7 +603,7 @@ function Editor({
                     label={w.encyclopedia ? "Текст статьи" : "Текст главы"}
                     hint={
                       w.encyclopedia
-                        ? "Абзацы — через пустую строку. Картинка: поставьте курсор и нажмите \"Вставить картинку\" — появится строка [[фото … | подпись]], подпись поменяйте на свою. Ссылки: [слова](/book/gorod/) или [слова](https://сайт), на другую статью: [слова](/book/esz/a/адрес-статьи/). Жирный: **слова**. Цветом: ==слова==. Заголовок раздела: отдельная строка, начинается с \"## \". Список: каждая строка начинается с \"- \""
+                        ? "Абзацы — через пустую строку. Картинка: поставьте курсор и нажмите \"Вставить картинку\" — появится строка [[фото … | подпись]], подпись поменяйте на свою. Ссылки: [слова](/book/gorod/) или [слова](https://сайт), на другую статью: выделите слово — появится кнопка \"Ссылка на статью\", выберите статью из списка. Жирный: **слова**. Цветом: ==слова==. Заголовок раздела: отдельная строка, начинается с \"## \". Список: каждая строка начинается с \"- \""
                         : "Можно вставить из Word или загрузить .txt. Абзацы — через пустую строку. Пока пусто — в читалке тестовый текст"
                     }
                   >
@@ -614,6 +614,16 @@ function Editor({
                       rows={w.encyclopedia ? 14 : 6}
                       maxLength={200000}
                     />
+                    {w.encyclopedia && (
+                      <ArticleLinker
+                        taId={`chtext-${c.slug}`}
+                        articles={chapters.filter((x) => x.slug !== c.slug && x.title.trim()).map((x) => ({ title: x.title, href: `/book/${w.slug}/a/${x.slug}/` }))}
+                        onApply={(from, to, md) => {
+                          const t = c.text || "";
+                          setCh(i, { text: t.slice(0, from) + md + t.slice(to) });
+                        }}
+                      />
+                    )}
                     {w.encyclopedia && (
                       <div className="aed__hint">
                         Ссылка на эту статью (для гиперссылок): <code>/book/{w.slug}/a/{c.slug}/</code>
@@ -680,6 +690,122 @@ function F({ label, hint, children }: { label: string; hint?: string; children: 
 }
 
 // «Вставить картинку» в текст статьи: фото уходит в хранилище, в текст встаёт строка [[фото … | подпись]]
+/*
+  Ссылки на статьи ЭСЗ в два клика: выделяете слово в тексте статьи → над ним кнопка "Ссылка на статью" →
+  список статей (с поиском, первым — то, что похоже на выделенное) → нажимаете название → слово становится [слово](/book/…/a/…/).
+*/
+function ArticleLinker({ taId, articles, onApply }: { taId: string; articles: { title: string; href: string }[]; onApply: (from: number, to: number, md: string) => void }) {
+  const [sel, setSel] = useState<{ from: number; to: number; text: string; x: number; y: number } | null>(null);
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const ta = document.getElementById(taId) as HTMLTextAreaElement | null;
+    if (!ta) return;
+    const check = (e?: MouseEvent) => {
+      const a = ta.selectionStart;
+      const b = ta.selectionEnd;
+      let text = ta.value.slice(a, b);
+      // без пробелов по краям: выделение двойным щелчком часто захватывает пробел
+      const lead = text.length - text.trimStart().length;
+      text = text.trim();
+      if (!text || text.length > 120 || text.includes("\n")) {
+        if (!open) setSel(null);
+        return;
+      }
+      const r = ta.getBoundingClientRect();
+      const x = e ? e.clientX : r.left + 24;
+      const y = e ? e.clientY : r.top + 12;
+      setSel({ from: a + lead, to: a + lead + text.length, text, x: Math.min(Math.max(x, 80), window.innerWidth - 80), y: Math.max(y, 50) });
+      setOpen(false);
+    };
+    const onUp = (e: MouseEvent) => setTimeout(() => check(e), 0);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.shiftKey || e.key.startsWith("Arrow")) setTimeout(() => check(), 0);
+    };
+    ta.addEventListener("mouseup", onUp);
+    ta.addEventListener("keyup", onKey);
+    return () => {
+      ta.removeEventListener("mouseup", onUp);
+      ta.removeEventListener("keyup", onKey);
+    };
+  }, [taId, open]);
+  // закрыть по Esc, при прокрутке и по щелчку мимо
+  useEffect(() => {
+    if (!sel) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent && e.key !== "Escape") return;
+      if (e.type === "mousedown" && box.current?.contains(e.target as Node)) return;
+      if (e.type === "mousedown" && (e.target as HTMLElement).id === taId) return;
+      // прокрутка самого поля или списка статей — не повод закрывать
+      if (e.type === "scroll" && (e.target === document.getElementById(taId) || box.current?.contains(e.target as Node))) return;
+      setSel(null);
+      setOpen(false);
+    };
+    window.addEventListener("keydown", close);
+    window.addEventListener("mousedown", close);
+    window.addEventListener("scroll", close, true);
+    return () => {
+      window.removeEventListener("keydown", close);
+      window.removeEventListener("mousedown", close);
+      window.removeEventListener("scroll", close, true);
+    };
+  }, [sel, taId]);
+  if (!sel) return null;
+  const norm = (t: string) => t.toLowerCase().replace(/ё/g, "е");
+  const stem = norm(sel.text).slice(0, Math.max(3, Math.min(6, sel.text.length - 2)));
+  const term = norm(q.trim());
+  const list = articles
+    .filter((a) => !term || norm(a.title).includes(term))
+    .sort((a, b) => {
+      // первыми — похожие на выделенное слово (по началу слова: "Каменки" → "Каменка")
+      const sa = norm(a.title).includes(stem) ? 0 : 1;
+      const sb = norm(b.title).includes(stem) ? 0 : 1;
+      return sa - sb || a.title.localeCompare(b.title, "ru");
+    });
+  const pick = (href: string) => {
+    const md = `[${sel.text.replace(/[[\]]/g, "")}](${href})`;
+    onApply(sel.from, sel.to, md);
+    setSel(null);
+    setOpen(false);
+    setQ("");
+    setTimeout(() => {
+      const ta = document.getElementById(taId) as HTMLTextAreaElement | null;
+      ta?.focus();
+      ta?.setSelectionRange(sel.from + md.length, sel.from + md.length);
+    }, 0);
+  };
+  return (
+    <div ref={box} className="alink" style={{ left: sel.x, top: sel.y }}>
+      {!open ? (
+        <button type="button" className="btn btn--red btn--sm alink__btn" onMouseDown={(e) => e.preventDefault()} onClick={() => setOpen(true)}>
+          Ссылка на статью
+        </button>
+      ) : (
+        <div className="alink__pop">
+          <div className="alink__head">
+            &quot;{sel.text}&quot; → ссылка на статью:
+          </div>
+          <input autoFocus placeholder="Поиск по названию" value={q} onChange={(e) => setQ(e.target.value)} />
+          <ul className="alink__list">
+            {list.length ? (
+              list.map((a) => (
+                <li key={a.href}>
+                  <button type="button" onClick={() => pick(a.href)}>
+                    {a.title}
+                  </button>
+                </li>
+              ))
+            ) : (
+              <li className="alink__none">{articles.length ? "Ничего не нашлось" : "Других статей пока нет"}</li>
+            )}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function InsertPicture({ onInsert, onBusy }: { onInsert: (key: string) => void; onBusy: (d: number) => void }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");

@@ -896,7 +896,7 @@ function Users({
   myRole: string;
 }) {
   const [q, setQ] = useState("");
-  const [f, setF] = useState<"all" | "sub" | "free" | "banned" | "gone" | "blocked">("all");
+  const [f, setF] = useState<"all" | "sub" | "friends" | "free" | "banned" | "gone" | "blocked">("all");
   const [form, setForm] = useState<{ id: string; kind: "ban" | "forever"; term: "date" | "life"; until: string; reason: string } | null>(null);
   // завтрашняя дата — самая ранняя, до которой можно забанить
   const minDate = new Date(Date.now() + 864e5).toLocaleDateString("sv-SE", { timeZone: "Europe/Moscow" });
@@ -911,7 +911,11 @@ function Users({
     return (
       s.includes(q.trim().toLowerCase()) &&
       (f === "all" ||
-        (f === "banned" ? isBan : f === "blocked" ? isBl : !isBl && (f === "sub" ? isSub : !isSub)))
+        (f === "banned"
+          ? isBan
+          : f === "blocked"
+            ? isBl
+            : !isBl && (f === "sub" ? isSub && !isLifetime(u.subUntil) : f === "friends" ? isSub && isLifetime(u.subUntil) : !isSub)))
     );
   });
   return (
@@ -932,6 +936,7 @@ function Users({
             [
               ["all", "Все"],
               ["sub", "Платные подписчики"],
+              ["friends", "Друзья"],
               ["free", "Зарегистрированные"],
               ["banned", "Забаненные"],
               ["gone", "Удалённые навсегда"],
@@ -1110,7 +1115,7 @@ function Users({
                   className={isSub ? "is-sub" : u.subUntil ? "is-ended" : ""}
                 >
                   {isSub && isLifetime(u.subUntil)
-                    ? "Подписка навсегда"
+                    ? "Друг — подписка навсегда"
                     : isSub
                     ? `Платный подписчик до ${d(u.subUntil!)}`
                     : u.subUntil
@@ -1133,20 +1138,21 @@ function Users({
                   {!isLifetime(u.subUntil) && (
                     <button
                       onClick={() =>
-                        confirm(`Выдать "${u.name}" подписку навсегда? Всё творчество будет открыто без срока.`) &&
-                        onSub(u, LIFETIME, `Выдал(а) подписку навсегда: ${u.name}`)
+                        confirm(`Добавить "${u.name}" в друзья? Подписка навсегда — всё творчество открыто без срока.`) &&
+                        onSub(u, LIFETIME, `Добавил(а) в друзья (подписка навсегда): ${u.name}`)
                       }
                     >
-                      Навсегда
+                      В друзья (навсегда)
                     </button>
                   )}
                   {isSub && (
                     <button
                       onClick={() =>
-                        onSub(u, now - 1000, `Отменил(а) подписку: ${u.name}`)
+                        (!isLifetime(u.subUntil) || confirm(`Убрать "${u.name}" из друзей? Подписка навсегда отменится.`)) &&
+                        onSub(u, now - 1000, isLifetime(u.subUntil) ? `Убрал(а) из друзей: ${u.name}` : `Отменил(а) подписку: ${u.name}`)
                       }
                     >
-                      Отменить подписку
+                      {isLifetime(u.subUntil) ? "Убрать из друзей" : "Отменить подписку"}
                     </button>
                   )}
                   {isBan ? (

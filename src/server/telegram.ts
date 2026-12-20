@@ -574,6 +574,7 @@ export function summaryText() {
   const since = Date.now() - 24 * 3600000;
   const d = getDb();
   const n = (sql: string, ...a: number[]) => (d.prepare(sql).get(...a) as { n: number }).n;
+  const friends = n("SELECT COUNT(*) AS n FROM users WHERE confirmed = 1 AND blocked = 0 AND sub_until >= ?", LIFETIME);
   const regs = n("SELECT COUNT(*) AS n FROM users WHERE created >= ? AND confirmed = 1", since);
   const users = n("SELECT COUNT(*) AS n FROM users WHERE confirmed = 1 AND blocked = 0");
   // платные — без подписки "навсегда" (подарок, не оплата), как в счётчике на сайте
@@ -586,7 +587,7 @@ export function summaryText() {
   const mail = sentCount();
   return [
     `📊 Сводка за сутки (${new Date().toLocaleDateString("ru-RU", { timeZone: "Europe/Moscow" })})`,
-    `Всего зарегистрированных: ${users}, из них с платной подпиской: ${subs}`,
+    `Зарегистрированных пользователей: ${users}, платных подписчиков: ${subs}, друзей (бессрочная платная подписка): ${friends}`,
     `Новых за сутки: ${regs}`,
     `Заявок на оплату: ${pays}, подтверждено: ${payOk}${pending ? `, ждут проверки: ${pending}` : ""}`,
     `Комментариев: ${cmts}${reports ? `, с жалобами: ${reports}` : ""}`,
