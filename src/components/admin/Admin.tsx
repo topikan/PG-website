@@ -520,7 +520,8 @@ function Overview({
   data: AdminData;
   go: (t: Tab) => void;
 }) {
-  const subs = users.filter((u) => (u.subUntil || 0) > Date.now()).length;
+  // платные — без подписки "навсегда" (это подарок, не оплата)
+  const subs = users.filter((u) => (u.subUntil || 0) > Date.now() && !isLifetime(u.subUntil)).length;
   const pending = pays.filter((p) => p.status === "pending").length;
   const recent = pays.filter(
     (p) => p.status === "ok" && Date.now() - (p.decided || 0) < 30 * DAY,

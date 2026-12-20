@@ -7,6 +7,7 @@ import { cleanText, getComment } from "./comments";
 import { SITE, sentCount } from "./mail";
 import { banUser, commentAct, commentEdit, decidePayment, whoName } from "./moderation";
 import { getUser } from "./users";
+import { LIFETIME } from "@/data/payment";
 
 /*
   Telegram-бот администраторов (Павел и Алиса).
@@ -574,8 +575,9 @@ export function summaryText() {
   const d = getDb();
   const n = (sql: string, ...a: number[]) => (d.prepare(sql).get(...a) as { n: number }).n;
   const regs = n("SELECT COUNT(*) AS n FROM users WHERE created >= ? AND confirmed = 1", since);
-  const users = n("SELECT COUNT(*) AS n FROM users WHERE confirmed = 1");
-  const subs = n("SELECT COUNT(*) AS n FROM users WHERE confirmed = 1 AND sub_until > ?", Date.now());
+  const users = n("SELECT COUNT(*) AS n FROM users WHERE confirmed = 1 AND blocked = 0");
+  // платные — без подписки "навсегда" (подарок, не оплата), как в счётчике на сайте
+  const subs = n("SELECT COUNT(*) AS n FROM users WHERE confirmed = 1 AND blocked = 0 AND sub_until > ? AND sub_until < ?", Date.now(), LIFETIME);
   const pays = n("SELECT COUNT(*) AS n FROM payments WHERE created >= ?", since);
   const payOk = n("SELECT COUNT(*) AS n FROM payments WHERE decided >= ? AND status = 'ok'", since);
   const pending = n("SELECT COUNT(*) AS n FROM payments WHERE status = 'pending'");
