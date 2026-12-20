@@ -6089,7 +6089,7 @@ button.video--locked span {
 }
 .title18 {
   display: inline-block;
-  margin-left: 8px;
+  margin-left: 10px;
   padding: 2px 5px;
   border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: 3px;
@@ -6100,7 +6100,11 @@ button.video--locked span {
   font-size: 13px;
   line-height: 1;
   letter-spacing: 0.02em;
-  vertical-align: super;
+  /* приподнята, но не раздвигает и не задевает соседние строки названия */
+  vertical-align: middle;
+  position: relative;
+  top: -0.35em;
+  margin-right: 2px;
   text-transform: none;
 }
 .coverwarn {
@@ -11110,4 +11114,16 @@ body::before,
   align-items: center;
   justify-content: center;
   line-height: 0;
+}
+
+/* иконка рядом с текстом в несколько строк — на уровне первой строки, а не посередине и не внизу */
+.eps__note,
+.about__tip {
+  display: flex !important;
+  align-items: flex-start;
+}
+.eps__note > svg,
+.about__tip > svg {
+  margin-top: 3px;
+  margin-top: calc((1lh - 18px) / 2);
 }

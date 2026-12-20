@@ -553,7 +553,10 @@ export default function Smoke() {
     const canvas = ref.current;
     if (!canvas) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // телефоны и планшеты — только неподвижный фон с дымом (живая симуляция занимает слабый процессор,
+    // и нажатия «копятся»); живой дым — на компьютерах
     const mobile = window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768;
+    if (mobile) return;
     const portrait = window.innerWidth / window.innerHeight < 0.8;
 
     let stop: (() => void) | null = null;

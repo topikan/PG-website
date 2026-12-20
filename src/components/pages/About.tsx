@@ -42,14 +42,16 @@ export default function About() {
             <Rich text={sec.body} />
             {i === 1 && a.tip && (
               <p className="about__tip">
-                <IconHeadphones size={18} /> {a.tip}
+                <IconHeadphones size={18} />
+                <span>{a.tip}</span>
               </p>
             )}
           </section>
         ))}
         {a.sections.length < 2 && a.tip && (
           <p className="about__tip">
-            <IconHeadphones size={18} /> {a.tip}
+            <IconHeadphones size={18} />
+                <span>{a.tip}</span>
           </p>
         )}
       </div>

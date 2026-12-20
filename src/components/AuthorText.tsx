@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Fragment } from "react";
 import Linkify from "./Linkify";
+import { authorHref } from "@/lib/href";
 
 /*
   Текст автора со ссылками — только для записей самого автора (новости, его комментарии).
@@ -8,7 +9,8 @@ import Linkify from "./Linkify";
   Работают только ссылки на этот сайт и на http(s) — никаких javascript: и прочего.
   У чужих комментариев ссылки не превращаются в кнопки (см. Comments).
 */
-const RE = /\[([^\]\n]{1,200})\]\(((?:\/|https?:\/\/)[^)\s]{0,500})\)|(https?:\/\/[^\s<>"')\]]{2,500})/g;
+// в скобках — адрес сайта (/…), внешний https://… или домен без https:// (см. authorHref)
+const RE = /\[([^\]\n]{1,200})\]\(((?:\/|https?:\/\/|(?:www\.)?[\p{L}\p{N}-]+\.)[^)\s]{0,500})\)|(https?:\/\/[^\s<>"')\]]{2,500})/gu;
 
 function Links({ text }: { text: string }) {
   const parts: React.ReactNode[] = [];
@@ -28,7 +30,14 @@ function Links({ text }: { text: string }) {
         href = href.slice(0, -tail.length);
       }
     }
-    if (href.startsWith("/") && !href.startsWith("//"))
+    const to = authorHref(href);
+    if (!to) {
+      parts.push(m[0]); // непонятный адрес — оставляем текст как есть
+      last = m.index + m[0].length;
+      continue;
+    }
+    href = to.href;
+    if (to.internal)
       parts.push(
         <Link key={m.index} href={href} className="rich-link">
           {label}
