@@ -10609,10 +10609,13 @@ video.fslot__play {
 .post__likes {
   margin: -4px 0 16px;
 }
+/* картинка в новости / благодарности целиком: широкая — на всю ширину, высокая — не выше 70% экрана, по центру */
 .post__img.post__img--full {
-  width: 100%;
+  width: auto;
   max-width: 100%;
-  max-height: none;
+  max-height: min(70vh, 720px);
+  margin-left: auto;
+  margin-right: auto;
   object-fit: contain;
 }
 .news .cmts {
@@ -10884,7 +10887,10 @@ video.fslot__play {
 }
 .art__pic img {
   display: block;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
+  max-height: min(70vh, 720px);
+  margin: 0 auto;
   height: auto;
   border-radius: 4px;
   -webkit-user-drag: none;
