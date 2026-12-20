@@ -11471,3 +11471,27 @@ html:not(.pg-ready) .slider__pic-img {
   color: #888;
   font-size: 14px;
 }
+
+/* таблица "кому что доступно": подписи под заголовками колонок, плюсы/минусы крупнее */
+.compare__sub {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-body, inherit);
+  font-size: 11px;
+  text-transform: none;
+  letter-spacing: 0;
+  color: #8a8680;
+}
+.compare__mark {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.compare__row > span:first-child {
+  line-height: 1.35;
+}
+@media (max-width: 760px) {
+  .compare__sub {
+    font-size: 10px;
+  }
+}
