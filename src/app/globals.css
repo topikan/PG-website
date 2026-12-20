@@ -10921,7 +10921,20 @@ video.fslot__play {
   font-style: italic;
 }
 .thanks__main .nfeed {
-  margin-top: 0;
+  max-width: none;
+  margin: 0;
+}
+/* картинка в карточке благодарности — невысокая, целиком (обрезки нет), полностью — на странице благодарности */
+.tcard .ncard__img {
+  height: 240px;
+  max-height: none;
+  object-fit: contain;
+  background: #0b0b0b;
+}
+@media (max-width: 520px) {
+  .tcard .ncard__img {
+    height: 180px;
+  }
 }
 /* окно розыгрыша поверх меню */
 .top:has(.roul.is-open) {
