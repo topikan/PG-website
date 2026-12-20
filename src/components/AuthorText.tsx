@@ -62,19 +62,25 @@ function Links({ text }: { text: string }) {
   );
 }
 
-// **жирный** — выделение автора; внутри тоже работают ссылки
-const BOLD = /\*\*([^*\n][^\n]{0,400}?)\*\*/g;
+// **жирный** и ==цветной== — выделения автора; внутри тоже работают ссылки
+const MARK = /\*\*([^*\n][^\n]{0,400}?)\*\*|==([^=\n][^\n]{0,400}?)==/g;
 export default function AuthorText({ text }: { text: string }) {
   const out: React.ReactNode[] = [];
   let last = 0;
   let m: RegExpExecArray | null;
-  BOLD.lastIndex = 0;
-  while ((m = BOLD.exec(text))) {
+  MARK.lastIndex = 0;
+  while ((m = MARK.exec(text))) {
     if (m.index > last) out.push(<Links key={`l${last}`} text={text.slice(last, m.index)} />);
     out.push(
-      <b key={`b${m.index}`}>
-        <Links text={m[1]} />
-      </b>,
+      m[1] !== undefined ? (
+        <b key={`b${m.index}`}>
+          <Links text={m[1]} />
+        </b>
+      ) : (
+        <span key={`c${m.index}`} className="txt-mark">
+          <Links text={m[2]} />
+        </span>
+      ),
     );
     last = m.index + m[0].length;
   }

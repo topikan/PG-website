@@ -154,7 +154,7 @@ export default function Episodes({ work }: { work: Work }) {
             ? a0
             : level === "sub"
               ? a0.kind === "open"
-                ? { kind: "soon" as const, text: "Скоро откроется для подписчиков" }
+                ? { kind: "soon" as const, text: "Откроется после оформления платной ежемесячной подписки" } // та же стандартная надпись, что у всех (просьба автора); глава ещё не вышла — не нажимается
                 : a0 // обычная надпись доступа — как у всех (просьба автора)
               : {
                   kind: "soon" as const,
@@ -326,27 +326,39 @@ const photoCount = (c: Chapter) => c.photoN || c.photos?.length || 0;
 
 // миниатюра первого фото в строке главы (+N, если их несколько); нажатие открывает просмотр
 function PhotoThumb({ work, c, open, onOpen }: { work: string; c: Chapter; open: boolean; onOpen: () => void }) {
-  const [src, setSrc] = useState<string | null>(null);
+  // «веер» из первых фото: первое спереди, за ним чуть видны второе и третье. Миниатюры видны всем,
+  // открыть фото может только тот, у кого есть доступ к главе (иначе — окно с доступом)
+  const [srcs, setSrcs] = useState<string[]>([]);
   const n = photoCount(c);
   useEffect(() => {
-    if (!open) return;
     let live = true;
     photoUrls(work, c.slug)
-      .then((r) => live && r?.[0] && setSrc(r[0].thumb))
+      .then((r) => live && r && setSrcs(r.slice(0, 3).map((x) => x.thumb)))
       .catch(() => {});
     return () => {
       live = false;
     };
   }, [work, c.slug, open, n]);
+  const shown = srcs.length ? srcs : [""];
   return (
-    <button className={`eps__pthumb ${open ? "" : "is-locked"}`} onClick={onOpen} aria-label={`Фото к "${c.title}": ${n}`}>
-      {open && src ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" draggable={false} onContextMenu={(e) => e.preventDefault()} />
-      ) : (
-        <span className="eps__pthumb-ph">{open ? <IconImage size={18} /> : <IconLock size={16} />}</span>
+    <button className={`eps__fan ${open ? "" : "is-locked"} n${Math.min(3, Math.max(1, n))}`} onClick={onOpen} aria-label={open ? `Иллюстрации к "${c.title}"` : `Иллюстрации к "${c.title}" — откроются вместе с главой`}>
+      {shown
+        .map((src, i) =>
+          src ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={i} className={`eps__fan-i i${i}`} src={src} alt="" draggable={false} onContextMenu={(e) => e.preventDefault()} />
+          ) : (
+            <span key={i} className={`eps__fan-i i${i} eps__fan-ph`}>
+              <IconImage size={18} />
+            </span>
+          ),
+        )
+        .reverse()}
+      {!open && (
+        <span className="eps__fan-lock" aria-hidden>
+          <IconLock size={13} />
+        </span>
       )}
-      <span className="eps__pthumb-l">{n > 1 ? `Фото · ${n}` : "Фото"}</span>
     </button>
   );
 }

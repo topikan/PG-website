@@ -54,12 +54,10 @@ export default function Gallery({ work, ch, title, onClose }: { work: string; ch
   const block = (e: React.SyntheticEvent) => e.preventDefault();
 
   return createPortal(
-    <div className="gal" role="dialog" aria-modal="true" aria-label={`Фото: ${title}`} onClick={onClose} onContextMenu={block}>
+    <div className="gal" role="dialog" aria-modal="true" aria-label={title} onClick={onClose} onContextMenu={block}>
       <div className="gal__box" onClick={(e) => e.stopPropagation()}>
         <div className="gal__head">
-          <div className="gal__title">
-            Фото <span>{title}</span>
-          </div>
+          <div className="gal__title">{title}</div>
           <button className="gal__x" onClick={onClose} aria-label="Закрыть фото" autoFocus>
             <IconClose size={20} />
           </button>
@@ -67,13 +65,13 @@ export default function Gallery({ work, ch, title, onClose }: { work: string; ch
         {failed ? (
           <p className="gal__msg">Не получилось загрузить фото. Обновите страницу и попробуйте ещё раз.</p>
         ) : !items ? (
-          <p className="gal__msg">Загружаем фото…</p>
+          <p className="gal__msg">Загружаем…</p>
         ) : !n ? (
-          <p className="gal__msg">Фото пока нет.</p>
+          <p className="gal__msg">Иллюстраций пока нет.</p>
         ) : (
           <div className="gal__grid">
             {items.map((p, k) => (
-              <button key={k} className="gal__thumb" onClick={() => setI(k)} aria-label={`Фото ${k + 1} из ${n}`}>
+              <button key={k} className="gal__thumb" onClick={() => setI(k)} aria-label={`Иллюстрация ${k + 1} из ${n}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={p.thumb} alt="" loading="lazy" draggable={false} onDragStart={block} onError={() => void load()} />
               </button>

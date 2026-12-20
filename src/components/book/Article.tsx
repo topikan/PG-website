@@ -80,7 +80,7 @@ export default function Article({ slug, ch }: { slug: string; ch: string }) {
             const m = b.match(PIC);
             if (m) {
               const p = pics[m[1]];
-              const idx = p ? figSrcs.indexOf(p.full) : -1;
+              const idx = p?.full ? figSrcs.indexOf(p.full) : -1;
               return (
                 <figure key={k} className="art__fig">
                   {p ? (
@@ -128,21 +128,27 @@ export default function Article({ slug, ch }: { slug: string; ch: string }) {
   );
 }
 
-// абзац статьи: строки с "- " (или "– ", "— ", "• ") в начале — список, остальные — текст с переносами
+// абзац статьи: строка «## …» — заголовок раздела, строки с "- " (или "– ", "— ", "• ") — список, остальное — текст с переносами
 const LI = /^\s*[-–—•]\s+/;
+const HEAD = /^\s*##\s+(?=\S)/;
+type G = { kind: "h" | "list" | "p"; lines: string[] };
 function Block({ text }: { text: string }) {
-  const lines = text.split("\n");
-  const groups: { list: boolean; lines: string[] }[] = [];
-  for (const l of lines) {
-    const list = LI.test(l);
+  const groups: G[] = [];
+  for (const l of text.split("\n")) {
+    const kind: G["kind"] = HEAD.test(l) ? "h" : LI.test(l) ? "list" : "p";
+    const v = kind === "h" ? l.replace(HEAD, "") : kind === "list" ? l.replace(LI, "") : l;
     const g = groups[groups.length - 1];
-    if (g && g.list === list) g.lines.push(list ? l.replace(LI, "") : l);
-    else groups.push({ list, lines: [list ? l.replace(LI, "") : l] });
+    if (g && g.kind === kind && kind !== "h") g.lines.push(v);
+    else groups.push({ kind, lines: [v] });
   }
   return (
     <>
       {groups.map((g, i) =>
-        g.list ? (
+        g.kind === "h" ? (
+          <h2 key={i} className="art__h">
+            <AuthorText text={g.lines[0]} />
+          </h2>
+        ) : g.kind === "list" ? (
           <ul key={i} className="art__ul">
             {g.lines.map((l, j) => (
               <li key={j}>

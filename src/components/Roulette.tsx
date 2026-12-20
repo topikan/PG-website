@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 /*
   «Розыгрыш платных подписок» — небольшое окошко в шапке под счётчиками, видно всем.
@@ -13,7 +13,6 @@ const TEXT =
 export default function Roulette() {
   const [info, setInfo] = useState<{ winner: string | null; next: number } | null>(null);
   const [open, setOpen] = useState(false);
-  const t = useRef(0);
   useEffect(() => {
     let live = true;
     const load = () =>
@@ -26,16 +25,15 @@ export default function Roulette() {
     return () => {
       live = false;
       clearInterval(iv);
-      clearTimeout(t.current);
     };
   }, []);
-  const toggle = () => {
-    clearTimeout(t.current);
-    setOpen((o) => {
-      if (!o) t.current = window.setTimeout(() => setOpen(false), 30000);
-      return !o;
-    });
-  };
+  const toggle = () => setOpen((o) => !o);
+  // открытое описание само закрывается через 10 секунд (и на компьютере, и на телефоне)
+  useEffect(() => {
+    if (!open) return;
+    const id = window.setTimeout(() => setOpen(false), 10000);
+    return () => clearTimeout(id);
+  }, [open]);
   const nextDate = info?.next ? new Date(info.next).toLocaleDateString("ru-RU", { day: "numeric", month: "long", timeZone: "Europe/Moscow" }) : "";
   return (
     <div className={`roul ${open ? "is-open" : ""}`}>
@@ -52,9 +50,13 @@ export default function Roulette() {
             <b className="roul__nick">{info.winner}</b>
           </>
         ) : (
-          <span className="roul__k">{nextDate ? `Ближайший розыгрыш — ${nextDate}` : "Розыгрыш — в последний день месяца"}</span>
+          <>
+            <span className="roul__k">Победитель этого месяца:</span>
+            <b className="roul__nick roul__nick--wait">{nextDate ? `будет определён ${nextDate}` : "будет определён в последний день месяца"}</b>
+          </>
         )}
       </div>
     </div>
   );
 }
+
