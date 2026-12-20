@@ -10,6 +10,7 @@ import { allWorks } from "@/lib/catalog";
 import WorksEditor from "./WorksEditor";
 import DriveImport from "./DriveImport";
 import GiftsAdmin from "./GiftsAdmin";
+import NotifyAdmin from "./NotifyAdmin";
 import BannersEditor from "./BannersEditor";
 import ShopEditor from "./ShopEditor";
 import NewsEditor from "./NewsEditor";
@@ -37,6 +38,7 @@ import Modal from "../Modal";
 import {
   IconBag,
   IconBell,
+  IconTelegram,
   IconBooks,
   IconText,
   IconChat,
@@ -85,6 +87,7 @@ const TABS = [
   { id: "works", label: "Произведения" },
   { id: "drive", label: "Google Диск" },
   { id: "gifts", label: "Подарки и розыгрыш" },
+  { id: "notify", label: "Уведомления" },
   { id: "banners", label: "Баннеры" },
   { id: "shop", label: "Магазин" },
   { id: "pages", label: "Страницы" },
@@ -390,6 +393,7 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
     settings: <IconGear size={18} />,
     shop: <IconBag size={18} />,
     pages: <IconText size={18} />,
+    notify: <IconTelegram size={18} />,
   };
 
   return (
@@ -462,6 +466,7 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
           {tab === "works" && <WorksEditor />}
           {tab === "drive" && <DriveImport />}
           {tab === "gifts" && <GiftsAdmin />}
+          {tab === "notify" && <NotifyAdmin />}
           {tab === "banners" && <BannersEditor />}
           {tab === "pages" && <PagesEditor />}
           {tab === "shop" && <ShopEditor onLog={() => {}} />}
@@ -1195,6 +1200,7 @@ function Comments({
   const title = (slug: string) => {
     if (slug.startsWith("news-"))
       return `новости "${loadNews().find((n) => `news-${n.id}` === slug)?.title || "…"}"`;
+    if (slug.startsWith("thanks-")) return "благодарностям";
     const w = allWorks().find((x) => x.slug === slug);
     return w ? `${w.title}${w.part ? ` (${w.part.toLowerCase()})` : ""}` : slug;
   };
@@ -1223,8 +1229,8 @@ function Comments({
         ))}
       </div>
       <p className="cab__hint">
-        Новые сверху. На настоящем сайте о каждом новом комментарии придёт
-        письмо на почту из &quot;Настроек&quot;.
+        Новые сверху. О каждом новом комментарии может приходить сообщение в
+        Telegram — подключается во вкладке &quot;Уведомления&quot;.
       </p>
       {shown.length === 0 ? (
         <p className="cab__empty">Пусто.</p>
@@ -1244,7 +1250,11 @@ function Comments({
                     href={
                       c.slug.startsWith("news-")
                         ? `/news/${c.slug.slice(5)}/`
-                        : `/book/${c.slug}/#comments`
+                        : c.slug === "thanks-patrons"
+                          ? "/thanks/"
+                          : c.slug.startsWith("thanks-")
+                            ? `/thanks/${c.slug.slice(7)}/`
+                            : `/book/${c.slug}/#comments`
                     }
                   >
                     {title(c.slug)}

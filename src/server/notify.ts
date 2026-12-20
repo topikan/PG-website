@@ -6,6 +6,9 @@ import { catalogServer } from "./catalog";
 import { getDb } from "./db";
 import { letterEmail, mailReady, sendMail, sentCount, SITE } from "./mail";
 import { parseNotify } from "./users";
+import { pushTo } from "./push";
+import { readKey } from "./content";
+import { subOf } from "@/data/shop";
 
 /*
   Уведомления на почту — на бесплатном тарифе почтового сервиса (100 писем в сутки, 3000 в месяц).
@@ -14,7 +17,7 @@ import { parseNotify } from "./users";
   Лимиты — в /etc/pg-site/mail.env: MAIL_DAY_LIMIT (по умолчанию 100), MAIL_MONTH_LIMIT (3000),
   MAIL_RESERVE (сколько писем в сутки беречь под коды, 30). На платном тарифе их просто увеличить.
 
-  Что рассылается:
+  Что рассылается (письмом и push-уведомлением; книги, новости, благодарности и товары — только push):
   1) Новые главы/эпизоды — тем, кто нажал «Следить за обновлениями проекта» у книги
      (и не выключил «Обновления книг, за которыми слежу» в кабинете). Одно письмо на книгу, даже если вышло несколько глав.
   2) Скоро закончится подписка — за 5 дней (если не выключено «Окончание подписки»).
@@ -143,8 +146,12 @@ function checkChapters() {
     const name = `${g.w.title}${g.w.part ? ` (${g.w.part.toLowerCase()})` : ""}`;
     const list = g.titles.slice(0, 10).map((t) => `"${t}"`).join(", ") + (g.titles.length > 10 ? ` и ещё ${g.titles.length - 10}` : "");
     const many = g.titles.length > 1;
-    for (const u of users.all(g.w.slug) as U[]) {
-      if (!parseNotify(u.notify).followed) continue;
+    const fans = (users.all(g.w.slug) as U[]).filter((u) => parseNotify(u.notify).followed);
+    void pushTo(
+      fans.map((u) => u.id),
+      { title: name, body: many ? `Вышли новые главы: ${list}` : `Вышла новая глава: ${list}`, url: `/book/${g.w.slug}/`, tag: `ch-${g.w.slug}` },
+    ).catch(() => 0);
+    for (const u of fans) {
       enqueue(
         u,
         "followed",
@@ -157,6 +164,60 @@ function checkChapters() {
       );
     }
   }
+}
+
+/*
+  Новые книги, новости, благодарности и товары — push-уведомления (письмами не шлём: бережём лимит почты).
+  Кому: у кого включено «Новые книги» / «Новости» / «Благодарности» / «Обновления магазина» и есть устройство с push.
+  Первый запуск — только запоминаем, что уже есть (никому не пишем).
+*/
+type Item = { id: string; title: string; url: string };
+function fresh(kind: string, items: Item[] | null): Item[] {
+  if (!items) items = []; // раздел ещё ни разу не сохраняли в админке — значит, пока пусто
+  const key = `notifySnap:${kind}`;
+  const prevRaw = kvGet(key);
+  const ids = items.map((x) => x.id).sort();
+  const nowRaw = JSON.stringify(ids);
+  if (prevRaw !== nowRaw) kvSet(key, nowRaw);
+  if (prevRaw === null) return [];
+  let prev: Set<string>;
+  try {
+    prev = new Set(JSON.parse(prevRaw) as string[]);
+  } catch {
+    return [];
+  }
+  return items.filter((x) => !prev.has(x.id));
+}
+function pushFans(flag: "newBooks" | "news" | "thanks" | "shop"): number[] {
+  if (!getDb().prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'push_subs'").get()) return []; // ещё никто не включал push
+  const rows = getDb()
+    .prepare("SELECT DISTINCT u.id, u.notify FROM users u JOIN push_subs p ON p.user_id = u.id WHERE u.confirmed = 1 AND u.blocked = 0")
+    .all() as { id: number; notify: string }[];
+  return rows.filter((r) => parseNotify(r.notify)[flag]).map((r) => r.id);
+}
+function checkNews() {
+  const works = catalogServer()
+    .filter((w) => !w.draft)
+    .map((w) => ({ id: w.slug, title: `${w.title}${w.part ? ` (${w.part.toLowerCase()})` : ""}`, url: `/book/${w.slug}/` }));
+  const news = readKey("news");
+  const posts = Array.isArray(news) ? (news as { id?: string; title?: string }[]).filter((p) => p?.id).map((p) => ({ id: p.id!, title: p.title || "Новость", url: `/news/${p.id}/` })) : null;
+  const th = readKey("thanks") as { helpers?: { id?: string; name?: string }[] } | null;
+  const thanks = th && Array.isArray(th.helpers) ? th.helpers.filter((h) => h?.id).map((h) => ({ id: h.id!, title: h.name || "Благодарность", url: `/thanks/${h.id}/` })) : null;
+  const sh = readKey("shop");
+  const goods = Array.isArray(sh)
+    ? (sh as { slug?: string; title?: string; cat?: string }[]).filter((p) => p?.slug && !(p.cat && subOf(p.cat)?.soon)).map((p) => ({ id: p.slug!, title: p.title || "Новый товар", url: `/shop/${p.slug}/` }))
+    : null;
+  const send = (flag: "newBooks" | "news" | "thanks" | "shop", items: Item[], one: (x: Item) => string, many: string, url: string) => {
+    if (!items.length) return;
+    const ids = pushFans(flag);
+    if (!ids.length) return;
+    const msg = items.length === 1 ? { title: "Паль Городенский", body: one(items[0]), url: items[0].url } : { title: "Паль Городенский", body: `${many}: ${items.length}`, url };
+    void pushTo(ids, { ...msg, tag: flag }).catch(() => 0);
+  };
+  send("newBooks", fresh("works", works), (x) => `Новое произведение: "${x.title}"`, "Новых произведений", "/#works");
+  send("news", fresh("news", posts), (x) => `Новость: "${x.title}"`, "Новых новостей", "/news/");
+  send("thanks", fresh("thanks", thanks), (x) => `Новая благодарность: ${x.title}`, "Новых благодарностей", "/thanks/");
+  send("shop", fresh("shop", goods), (x) => `В магазине новый товар: "${x.title}"`, "Новых товаров в магазине", "/shop/");
 }
 
 // раз в минуту (по сути — раз в сутки на человека): подписка закончится через 5 дней
@@ -226,6 +287,7 @@ export function queueInfo() {
 export async function notifyTick() {
   try {
     checkChapters();
+    checkNews();
     checkSubEnd();
   } catch (e) {
     console.error("Уведомления:", (e as Error).message);

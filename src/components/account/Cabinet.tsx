@@ -1,5 +1,6 @@
 "use client";
 
+import { pushOff, pushOn, pushState, pushTest, type PushState } from "@/lib/push";
 import { daysWord, remindDays, useSiteVersion } from "@/lib/site";
 import { keepPanelInView } from "@/lib/ui";
 
@@ -987,6 +988,67 @@ function Toggle({
   );
 }
 
+// push-уведомления на этом устройстве (телефон, компьютер)
+function PushBlock() {
+  const [st, setSt] = useState<PushState | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  useEffect(() => {
+    let live = true;
+    pushState().then((x) => live && setSt(x)).catch(() => live && setSt("unsupported"));
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!st) return null;
+  const hint =
+    st === "ios-needs-icon"
+      ? "На iPhone и iPad уведомления работают только из значка сайта: \"Поделиться\" → \"На экран «Домой»\", затем откройте сайт с этого значка"
+      : st === "unsupported"
+        ? "Этот браузер не поддерживает уведомления"
+        : st === "denied"
+          ? "Уведомления запрещены в настройках браузера для этого сайта"
+          : st === "on"
+            ? "Новинки сайта будут приходить на это устройство"
+            : "Новые главы, книги, новости, товары и благодарности — уведомлением на это устройство";
+  const can = st === "on" || st === "off";
+  return (
+    <>
+      <Toggle
+        checked={st === "on"}
+        label="Push-уведомления на этом устройстве"
+        hint={hint}
+        onChange={async (v) => {
+          if (!can || busy) return;
+          setBusy(true);
+          setMsg("");
+          if (v) {
+            const r = await pushOn();
+            if (!r.ok) setMsg(r.error || "Не получилось");
+          } else await pushOff();
+          setSt(await pushState());
+          setBusy(false);
+        }}
+      />
+      {st === "on" && (
+        <button
+          className="btn btn--ghost btn--sm cab__pushtest"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            const r = await pushTest();
+            setMsg(r.ok && r.data.ok ? "Проверочное уведомление отправлено" : "Не удалось отправить — выключите и включите уведомления снова");
+            setBusy(false);
+          }}
+        >
+          Прислать проверочное уведомление
+        </button>
+      )}
+      {msg && <p className="cab__hint">{msg}</p>}
+    </>
+  );
+}
+
 function SettingsBlock() {
   useSiteVersion();
   const { adult, setAdult, notify, setNotify, logout } = useAccount();
@@ -1039,7 +1101,7 @@ function SettingsBlock() {
         checked={notify.followed}
         onChange={(v) => setNotify({ ...notify, followed: v })}
         label="Новые главы в книгах, за которыми слежу"
-        hint="Письмо на почту, когда выходит новая глава или эпизод"
+        hint="Письмо на почту (и push, если включён), когда выходит новая глава или эпизод"
       />
       <Toggle
         checked={notify.subEnd}
@@ -1049,8 +1111,10 @@ function SettingsBlock() {
       />
       <p className="cab__hint">
         На почту приходят письма о новых главах в книгах, за которыми вы следите, и о скором конце подписки.
-        Новые книги, новости, товары и благодарности сайт отмечает красной точкой.
+        Новые книги, новости, товары и благодарности сайт отмечает красной точкой, а с включёнными push-уведомлениями
+        они приходят и на устройство.
       </p>
+      <PushBlock />
 
       <h3 className="cab__sub-h">Аккаунт</h3>
       <button className="cab__danger" onClick={() => setDel(true)}>

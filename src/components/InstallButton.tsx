@@ -22,6 +22,9 @@ if (typeof window !== "undefined") {
     const base = (process.env.NEXT_PUBLIC_BASE_PATH || "") + "/";
     navigator.serviceWorker.register(`${base}sw.js`, { scope: base }).catch(() => {});
   }
+  // сайт открыли — снимаем цифру со значка приложения (её ставит push-уведомление)
+  const nav = navigator as Navigator & { clearAppBadge?: () => Promise<void> };
+  nav.clearAppBadge?.().catch(() => {});
 }
 
 function platform() {

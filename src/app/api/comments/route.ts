@@ -5,6 +5,7 @@ import { addComment, cleanText, getComment, listComments, SLUG_RE } from "@/serv
 import { logAction } from "@/server/content";
 import { fail, json, readJson } from "@/server/http";
 import { limited } from "@/server/limit";
+import { tgComment } from "@/server/telegram";
 import { BAN_COMMENTS, isBanned, userFromRequest } from "@/server/users";
 
 export const dynamic = "force-dynamic";
@@ -54,6 +55,7 @@ export async function POST(req: NextRequest) {
     if (limited(`cmt:${user.id}`, 40, 3600000)) return fail(429, "Слишком много комментариев за час");
   }
   const id = addComment(slug, text, parent, user?.id ?? null, asAuthor);
+  if (!asAuthor && user) tgComment({ slug, nick: user.nick || "Без ника", text, reply: !!parent });
   if (asAuthor) logAction(`Павел (${admin!.login})`, `Ответил(а) в комментариях (${slug})`);
   return json({ ok: true, id, list: listComments(slug) });
 }

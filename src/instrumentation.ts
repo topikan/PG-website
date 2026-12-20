@@ -6,4 +6,7 @@ export async function register() {
   // уведомления на почту: новые главы подписчикам книги, скорый конец подписки
   const { startNotify } = await import("./server/notify");
   startNotify();
+  // Telegram-бот: новые комментарии — Павлу в Telegram
+  const { startTelegram } = await import("./server/telegram");
+  startTelegram();
 }

@@ -11359,3 +11359,27 @@ body::before,
   justify-content: flex-end;
   gap: 10px;
 }
+
+.cab__pushtest { margin: 4px 0 8px; }
+
+/* ===== Админка → Уведомления (Telegram-бот) ===== */
+.gifts__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+.gifts__msg {
+  color: #7fd18b;
+}
+.tg__chats {
+  margin: 6px 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.tg__chats li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+}
