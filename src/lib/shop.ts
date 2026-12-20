@@ -58,6 +58,7 @@ function clean(p: Product): Product | null {
     work: typeof p.work === "string" && SLUG.test(p.work) ? p.work : undefined,
     off: !!p.off,
     orderLabel: typeof p.orderLabel === "string" && p.orderLabel.trim() ? p.orderLabel.trim().slice(0, 40) : undefined,
+    priceNote: typeof p.priceNote === "string" ? p.priceNote.trim().slice(0, 200) : undefined,
     priceLabel: typeof p.priceLabel === "string" && p.priceLabel.trim() ? p.priceLabel.trim().slice(0, 120) : undefined,
     addedAt: Number(p.addedAt) > 0 ? Number(p.addedAt) : undefined,
     buy: typeof p.buy === "string" && BUY_OK.test(p.buy.trim()) ? p.buy.trim() : undefined,
@@ -153,6 +154,7 @@ export const priceText = (n: number) => (n ? usdText(n) : "Цена уточня
 export const productPrice = (p: { price: number; priceLabel?: string }) => p.priceLabel || priceText(p.price);
 export const hasNumPrice = (p: { price: number; priceLabel?: string }) => !p.priceLabel && p.price > 0;
 export const PRICE_NOTE = "(по курсу на момент предоплаты)";
+export const priceNote = (p: { price: number; priceLabel?: string; priceNote?: string }) => (typeof p.priceNote === "string" ? p.priceNote : hasNumPrice(p) ? PRICE_NOTE : "");
 
 export function useShopVersion() {
   const [v, setV] = useState(0);

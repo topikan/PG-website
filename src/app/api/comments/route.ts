@@ -17,7 +17,7 @@ export function GET(req: NextRequest) {
   // забаненному комментарии закрыты и для чтения
   if (isBanned(user)) return json([]);
   // комментарии к благодарностям — только для зарегистрированных
-  if (slug.startsWith("thanks-") && !user && !admin) return json([]);
+  // благодарности: читать могут все, писать — только зарегистрированные (как везде)
   const res = json(listComments(slug, admin?.role === "pavel" ? "author" : user ? `u${user.id}` : undefined));
   res.headers.set("Cache-Control", "no-store");
   return res;

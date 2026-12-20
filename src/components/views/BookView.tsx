@@ -74,7 +74,7 @@ export default function BookView({ slug }: { slug: string }) {
           </div>
           {w.status && (
             <div className={`book__status book__status--${w.status === "done" ? "done" : "ongoing"}`}>
-              {w.status === "done" ? "Проект завершён" : `Проект в работе, ${(w.statusWhat || UNIT_PLURAL[w.unit || "глава"] || "главы").trim()} выходят по мере готовности`}
+              {w.statusText?.trim() ? w.statusText.trim() : w.status === "done" ? "Проект завершён" : `Проект в работе, ${(w.statusWhat || UNIT_PLURAL[w.unit || "глава"] || "главы").trim()} выходят по мере готовности`}
             </div>
           )}
         </div>

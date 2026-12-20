@@ -38,11 +38,11 @@ export async function POST(req: NextRequest) {
       break;
     case "roulette-on":
       rouletteOn(true);
-      logAction(by, "Включил(а) Городенскую рулетку");
+      logAction(by, "Включил(а) розыгрыш платных подписок");
       break;
     case "roulette-off":
       rouletteOn(false);
-      logAction(by, "Выключил(а) Городенскую рулетку");
+      logAction(by, "Выключил(а) розыгрыш платных подписок");
       break;
     default:
       return fail(400, "Неизвестная команда");

@@ -154,11 +154,8 @@ export default function Episodes({ work }: { work: Work }) {
             ? a0
             : level === "sub"
               ? a0.kind === "open"
-                ? {
-                    kind: "soon" as const,
-                    text: "Скоро премьера — сразу откроется для платных подписчиков",
-                  }
-                : a0
+                ? { kind: "soon" as const, text: "Скоро откроется для подписчиков" }
+                : a0 // обычная надпись доступа — как у всех (просьба автора)
               : {
                   kind: "soon" as const,
                   text: accessText("guest", level, f, c.label).text,

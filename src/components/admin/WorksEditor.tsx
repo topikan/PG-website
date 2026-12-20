@@ -267,6 +267,7 @@ function Editor({
       part: w.part?.trim() || undefined,
       series: w.series?.trim() || undefined,
       statusWhat: w.status === "ongoing" ? w.statusWhat?.trim() || undefined : undefined,
+      statusText: w.status ? w.statusText?.trim() || undefined : undefined,
       authors: w.authors?.trim() || undefined,
       short: w.short.trim(),
       about: paragraphs.length ? paragraphs : undefined,
@@ -419,12 +420,12 @@ function Editor({
           <legend>Статус проекта (плашка на странице книги)</legend>
           <select value={w.status || ""} onChange={(e) => set({ status: (e.target.value || undefined) as Work["status"] })} className="aed__select">
             <option value="">Не показывать</option>
-            <option value="done">Проект завершён (зелёная)</option>
-            <option value="ongoing">Проект в работе, … выходят по мере готовности (красная)</option>
+            <option value="done">Зелёная плашка</option>
+            <option value="ongoing">Красная плашка</option>
           </select>
-          {w.status === "ongoing" && (
-            <F label="Что выходит по мере готовности" hint="Например: главы, рассказы, эпизоды, серии. Получится: Проект в работе, главы выходят по мере готовности">
-              <input value={w.statusWhat || ""} onChange={(e) => set({ statusWhat: e.target.value })} maxLength={40} placeholder="главы" />
+          {w.status && (
+            <F label="Текст плашки" hint="Пишите что угодно. Пусто — будет «Проект завершён» или «Проект в работе, главы выходят по мере готовности»">
+              <textarea rows={2} value={w.statusText || ""} onChange={(e) => set({ statusText: e.target.value })} maxLength={300} placeholder={w.status === "done" ? "Проект завершён" : "Проект в работе. Главы выходят по мере готовности"} />
             </F>
           )}
         </fieldset>
@@ -545,7 +546,7 @@ function Editor({
                 </div>
                 <label className="aed__check">
                   <input type="checkbox" checked={!!c.soon || !!c.soonIn?.length} onChange={(e) => setCh(i, { soon: e.target.checked || undefined, soonIn: undefined })} /> Ещё не вышла — никому не открывается
-                  (вместо доступа пишется &quot;Скоро премьера&quot;)
+                  (надпись доступа — обычная; подписчикам: &quot;Скоро откроется для подписчиков&quot;)
                 </label>
                 <F label="Пояснение над надписью доступа" hint="Видно всем, в красной рамке. &quot;Спин-офф романа &quot;Дезактивация&quot;&quot;, &quot;Посвящается …&quot;. Каждая строка — отдельно">
                   <textarea value={c.info || ""} onChange={(e) => setCh(i, { info: e.target.value })} rows={3} maxLength={5000} />

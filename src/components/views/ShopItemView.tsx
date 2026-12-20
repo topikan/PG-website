@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useAccount } from "@/components/RoleProvider";
 import { findWork, useCatalogVersion } from "@/lib/catalog";
-import { contactLinks, findProduct, goodsSrc, hasNumPrice, loadContacts, PRICE_NOTE, productPrice, useShopVersion, type Product } from "@/lib/shop";
+import { contactLinks, findProduct, goodsSrc, hasNumPrice, loadContacts, priceNote, productPrice, useShopVersion, type Product } from "@/lib/shop";
 import { markProductSeen } from "@/lib/updates";
 import AuthorText from "@/components/AuthorText";
 import { siteShop } from "@/lib/site";
@@ -102,7 +102,7 @@ export default function ShopItemView({ slug }: { slug: string }) {
           <h1 className="book__title">{p.title}</h1>
           <div className="pitem__row">
             <span className="pitem__price pprice">{productPrice(p)}</span>
-            {hasNumPrice(p) && <span className="pitem__note">{PRICE_NOTE}</span>}
+            {priceNote(p) && <span className="pitem__note">{priceNote(p)}</span>}
           </div>
           {p.edition && <div className="pitem__edition">{p.edition}</div>}
           <ProductText text={p.text} />

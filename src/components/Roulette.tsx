@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 /*
-  «Городенская рулетка» — небольшое окошко в шапке под счётчиками, видно всем.
+  «Розыгрыш платных подписок» — небольшое окошко в шапке под счётчиками, видно всем.
   Кнопка раскрывает пояснение (само сворачивается через полминуты или повторным нажатием),
   ниже — победитель этого месяца.
 */
@@ -40,7 +40,7 @@ export default function Roulette() {
   return (
     <div className={`roul ${open ? "is-open" : ""}`}>
       <button className="roul__btn" onClick={toggle} aria-expanded={open}>
-        <span aria-hidden>🎲</span> ГОРОДЕНСКАЯ РУЛЕТКА
+        <span aria-hidden>🎲</span> РОЗЫГРЫШ ПЛАТНЫХ ПОДПИСОК
       </button>
       <div className="roul__more" hidden={!open}>
         <p>{TEXT}</p>

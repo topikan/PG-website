@@ -10341,6 +10341,7 @@ video.fslot__play {
 }
 .book__meta + .book__status {
   margin: 0 0 14px;
+  white-space: pre-line;
 }
 .cmt__actions .cmt__like {
   display: inline-flex;
@@ -10594,8 +10595,8 @@ video.fslot__play {
   font-size: 13px;
 }
 .post--full {
-  max-width: 820px;
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
 }
 .post--full .post__title {
   font-family: var(--font-head);
@@ -10614,9 +10615,7 @@ video.fslot__play {
   object-fit: contain;
 }
 .news .cmts {
-  max-width: 820px;
-  margin-left: auto;
-  margin-right: auto;
+  max-width: none;
 }
 .post__after {
   display: flex;
@@ -10624,8 +10623,7 @@ video.fslot__play {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  max-width: 820px;
-  margin: 18px auto 0;
+  margin: 18px 0 0;
 }
 @media (max-width: 520px) {
   .ncard__date {
@@ -10722,7 +10720,7 @@ video.fslot__play {
 }
 /* пояснение рулетки — всплывает поверх страницы, шапку не раздвигает */
 .roul {
-  z-index: 30;
+  z-index: 60;
 }
 .roul__more {
   position: absolute;
@@ -10731,16 +10729,18 @@ video.fslot__play {
   top: calc(100% + 6px);
   z-index: 31;
   padding: 10px 12px;
-  border: 1px solid rgba(209, 26, 26, 0.55);
+  border: 1px solid rgba(209, 26, 26, 0.7);
   border-radius: 6px;
-  background: rgba(12, 12, 12, 0.97);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+  background: #000;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.85);
 }
 .roul__more[hidden] {
   display: none;
 }
 .roul__more p {
   margin: 0;
+  font-size: 13px;
+  color: #f2efeb;
 }
 
 /* цена товара (или надпись вместо неё) — в зелёной полупрозрачной рамке */
@@ -10911,4 +10911,25 @@ video.fslot__play {
 }
 .aed__abc {
   margin-bottom: 10px;
+}
+
+/* благодарности лентой */
+.tcard__role {
+  margin: -2px 0 8px;
+  font-size: 14px;
+  color: #b9a58a;
+  font-style: italic;
+}
+.thanks__main .nfeed {
+  margin-top: 0;
+}
+/* окно розыгрыша поверх меню */
+.top:has(.roul.is-open) {
+  z-index: 55;
+}
+.tcard__role {
+  margin: -6px 18px 12px;
+}
+.post--full .tcard__role {
+  margin: -4px 0 12px;
 }

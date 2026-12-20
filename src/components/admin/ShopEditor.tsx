@@ -14,6 +14,7 @@ import {
   loadProducts,
   priceText,
   productPrice,
+  priceNote,
   saveContacts,
   saveProducts,
   useShopVersion,
@@ -269,7 +270,7 @@ function ProductForm({
           let k = 2;
           while (taken.includes(slug)) slug = `${base}-${k++}`;
         }
-        onSave({ ...p, slug, title, text: p.text.trim(), price: Math.max(0, Math.round(p.price * 100) / 100), priceLabel: p.priceLabel?.trim() || undefined, addedAt: p.addedAt || Date.now() });
+        onSave({ ...p, slug, title, text: p.text.trim(), price: Math.max(0, Math.round(p.price * 100) / 100), priceLabel: p.priceLabel?.trim() || undefined, priceNote: priceNote(p).trim(), addedAt: p.addedAt || Date.now() });
       }}
     >
       <h3 className="cab__sub-h">{isNew ? "Новый товар" : "Изменить товар"}</h3>
@@ -311,6 +312,11 @@ function ProductForm({
             }}
           />
           <span className="field__hint">Число — цена в $; любые слова — покажутся вместо цены. Пусто — &quot;Цена уточняется&quot;</span>
+        </label>
+        <label className="field">
+          <span className="field__label">Строка рядом с ценой</span>
+          <input value={priceNote(p)} maxLength={200} placeholder="(по курсу на момент оплаты)" onChange={(e) => setP({ ...p, priceNote: e.target.value })} />
+          <span className="field__hint">Любой текст, например &quot;(по курсу на момент оплаты)&quot;. Пусто — строки не будет</span>
         </label>
         <label className="field">
           <span className="field__label">Тираж (в красной рамке, например &quot;Тираж №2&quot;)</span>

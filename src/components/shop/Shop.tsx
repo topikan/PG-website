@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import type { Product } from "@/data/shop";
 import { siteShop } from "@/lib/site";
 import Rich from "../Rich";
-import { goodsSrc, hasNumPrice, loadProducts, PRICE_NOTE, productPrice, useShopVersion } from "@/lib/shop";
+import { goodsSrc, hasNumPrice, loadProducts, priceNote, productPrice, useShopVersion } from "@/lib/shop";
 import { useAccount } from "../RoleProvider";
 import { useUpdates } from "@/lib/updates";
 import AccessModal from "../auth/AccessModal";
@@ -36,7 +36,7 @@ export function ProductCard({ p, isNew = false }: { p: Product; isNew?: boolean 
       <span className="pcard__title">{p.title.replace(/-/g, "\u2011")}</span>
       <span className="pcard__price">
         <span className="pprice">{productPrice(p)}</span>
-        {hasNumPrice(p) && <small className="pcard__note"> {PRICE_NOTE}</small>}
+        {priceNote(p) && <small className="pcard__note"> {priceNote(p)}</small>}
       </span>
     </Link>
   );
