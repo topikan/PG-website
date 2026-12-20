@@ -10953,3 +10953,25 @@ video.fslot__play {
 .post--full .tcard__role {
   margin: -4px 0 12px;
 }
+
+/* лента новостей: верхняя новость — во всю ширину, остальные — по две в ряд */
+.news .nfeed {
+  max-width: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+.news .nfeed > .ncard:first-child {
+  grid-column: 1 / -1;
+}
+.news .nfeed > .ncard:first-child .ncard__img {
+  max-height: 560px;
+}
+.news .nfeed > .ncard:not(:first-child) .ncard__img {
+  aspect-ratio: 16 / 7;
+  max-height: none;
+}
+@media (max-width: 760px) {
+  .news .nfeed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
