@@ -295,10 +295,10 @@ export async function notifyTick() {
   await sendQueued().catch((e) => console.error("Уведомления (отправка):", (e as Error).message));
 }
 
-let started = false;
 export function startNotify() {
-  if (started) return;
-  started = true;
+  const g = globalThis as { __pgNotifyStarted?: boolean };
+  if (g.__pgNotifyStarted) return; // один запуск на процесс
+  g.__pgNotifyStarted = true;
   const run = () => void notifyTick();
   setTimeout(run, 20000);
   setInterval(run, 60000).unref?.();

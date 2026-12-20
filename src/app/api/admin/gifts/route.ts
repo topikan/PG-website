@@ -1,11 +1,12 @@
 import { queueInfo } from "@/server/notify";
 import type { NextRequest } from "next/server";
+import { whoName } from "@/server/moderation";
 import { logAction } from "@/server/content";
 import { first5Start, first5State, getExclude, kvSet, rouletteHistory, rouletteInfo, rouletteOn } from "@/server/gifts";
 import { fail, guardAdmin, json, readJson } from "@/server/http";
 
 export const dynamic = "force-dynamic";
-const who = (role: string, login: string) => `${role === "pavel" ? "Павел" : "Супруга"} (${login})`;
+const who = whoName;
 
 // Подарки подпиской: «первые 5» и «Городенская рулетка» — состояние и включение
 export async function GET(req: NextRequest) {

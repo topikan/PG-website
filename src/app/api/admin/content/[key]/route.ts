@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { whoName } from "@/server/moderation";
 import { BadData, deleteKey, isKey, writeKey } from "@/server/content";
 import { fail, guardAdmin, json, readJson } from "@/server/http";
 
@@ -6,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 const MAX_BODY = 40 * 1024 * 1024; // каталог с текстами глав и картинками
 
-const who = (role: string, login: string) => `${role === "pavel" ? "Павел" : "Супруга"} (${login})`;
+const who = whoName;
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ key: string }> }) {
   const g = guardAdmin(req, true);

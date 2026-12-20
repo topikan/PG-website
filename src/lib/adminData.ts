@@ -64,7 +64,7 @@ export type AdminData = {
   settings: AdminSettings;
 };
 
-export const ADMINS = { pavel: "Павел", wife: "Супруга" } as const;
+export const ADMINS = { pavel: "Павел", wife: "Алиса" } as const;
 export type AdminId = keyof typeof ADMINS;
 
 const KEY = "pg-admin-data";

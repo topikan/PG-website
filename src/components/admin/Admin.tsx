@@ -615,7 +615,7 @@ function Overview({
             <b>
               {[
                 data.settings.tgPavel && `Павел (${data.settings.tgPavel})`,
-                data.settings.tgWife && `супруга (${data.settings.tgWife})`,
+                data.settings.tgWife && `Алиса (${data.settings.tgWife})`,
               ]
                 .filter(Boolean)
                 .join(", ") || "не настроены"}
@@ -1364,7 +1364,7 @@ function Settings({
           )}
           {field(
             "tgWife",
-            "Telegram супруги",
+            "Telegram Алисы",
             "@username",
             "Новые оплаты — чтобы подтверждать",
           )}
@@ -1420,7 +1420,7 @@ function Settings({
             <b>Павел</b> — всё
           </li>
           <li>
-            <b>Супруга</b> — всё; у каждого свой вход, в &quot;Последних действиях&quot;
+            <b>Алиса</b> — всё; у каждого свой вход, в &quot;Последних действиях&quot;
             видно, кто что сделал
           </li>
         </ul>

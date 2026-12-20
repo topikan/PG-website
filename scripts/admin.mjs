@@ -3,6 +3,7 @@
   Управление входом в админку (запускается на сервере, пароль вводится скрыто и никуда не пересылается):
     node scripts/admin.mjs set <логин> <pavel|wife>   — создать или сменить пароль
     node scripts/admin.mjs list                         — кто есть
+    node scripts/admin.mjs rename <старый> <новый>      — переименовать логин (пароль прежний)
     node scripts/admin.mjs remove <логин>               — удалить вход
     node scripts/admin.mjs logout-all                   — завершить все сессии (выкинуть всех из админки)
   База: PG_DATA_DIR/pg.db (по умолчанию ./.data).
@@ -107,9 +108,22 @@ if (cmd === "set") {
 } else if (cmd === "remove" && login) {
   const r = db.prepare("DELETE FROM admins WHERE login = ?").run(login);
   console.log(r.changes ? `Вход «${login}» удалён.` : "Нет такого логина.");
+} else if (cmd === "rename" && login && role) {
+  // переименовать вход: node scripts/admin.mjs rename <старый> <новый> (пароль и привязанный Telegram остаются)
+  const to = role.toLowerCase();
+  if (!/^[a-z0-9_.-]{3,64}$/.test(to)) {
+    console.log("Новый логин: латиница/цифры, от 3 символов (заглавные можно вводить при входе — регистр не важен).");
+    process.exit(1);
+  }
+  if (db.prepare("SELECT 1 FROM admins WHERE login = ?").get(to)) {
+    console.log(`Логин «${to}» уже занят.`);
+    process.exit(1);
+  }
+  const r = db.prepare("UPDATE admins SET login = ? WHERE login = ?").run(to, login.toLowerCase());
+  console.log(r.changes ? `Логин «${login}» переименован в «${to}». Пароль прежний.` : "Нет такого логина.");
 } else if (cmd === "logout-all") {
   db.prepare("DELETE FROM sessions").run();
   console.log("Все сессии завершены.");
 } else {
-  console.log("Команды: set <логин> <pavel|wife> | list | remove <логин> | logout-all");
+  console.log("Команды: set <логин> <pavel|wife> | list | rename <старый> <новый> | remove <логин> | logout-all");
 }

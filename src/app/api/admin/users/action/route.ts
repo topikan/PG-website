@@ -1,14 +1,14 @@
 import type { NextRequest } from "next/server";
+import { banUser, whoName } from "@/server/moderation";
 import { LIFETIME } from "@/data/payment";
 import { logAction } from "@/server/content";
 import { getDb } from "@/server/db";
 import { fail, guardAdmin, json, readJson } from "@/server/http";
 import { letterEmail, sendMail, SITE } from "@/server/mail";
 import { emailHash, getUser } from "@/server/users";
-import { banUser } from "@/server/moderation";
 
 export const dynamic = "force-dynamic";
-const who = (role: string, login: string) => `${role === "pavel" ? "Павел" : "Супруга"} (${login})`;
+const who = whoName;
 
 /*
   Действия с пользователем: block / unblock (не может войти, все входы завершаются),

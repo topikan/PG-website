@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { whoName } from "@/server/moderation";
 import { logAction } from "@/server/content";
 import { fail, guardAdmin, json, readJson } from "@/server/http";
 import {
@@ -22,7 +23,7 @@ import {
 } from "@/server/s3";
 
 export const dynamic = "force-dynamic";
-const who = (role: string, login: string) => `${role === "pavel" ? "Павел" : "Супруга"} (${login})`;
+const who = whoName;
 const UPLOAD_ID = /^[A-Za-z0-9._~+/=-]{1,1024}$/;
 
 /*

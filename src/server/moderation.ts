@@ -9,9 +9,9 @@ import { getUser } from "./users";
 /*
   Действия администратора, общие для админки и Telegram-бота:
   комментарии (скрыть / вернуть / снять жалобы / удалить / изменить текст), бан, решение по оплате.
-  by — подпись для журнала: «Павел (login)» или «Супруга (login)».
+  by — подпись для журнала: «Павел (login)» или «Алиса (login)».
 */
-export const whoName = (role: string, login: string) => `${role === "pavel" ? "Павел" : "Супруга"} (${login})`;
+export const whoName = (role: string, login: string) => `${role === "pavel" ? "Павел" : "Алиса"} (${login})`;
 const DAY = 86400000;
 export const LIFE_BAN = 8.64e15; // «пожизненно»: без срока, снимает только автор
 const short = (t: string) => `"${t.slice(0, 40)}${t.length > 40 ? "…" : ""}"`;

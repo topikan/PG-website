@@ -50,7 +50,7 @@ export default function GiftsAdmin() {
         <div className="gifts__h">Месяц подписки первым 5 зарегистрированным</div>
         <p className="drive__muted">
           Включите перед самым запуском: подарок получат первые 5 человек, которые зарегистрируются после этого момента и подтвердят почту. Им придёт письмо. Те, кто
-          зарегистрирован раньше (вы, супруга, тестовые аккаунты), не участвуют.
+          зарегистрирован раньше (вы, Алиса, тестовые аккаунты), не участвуют.
         </p>
         {f.from ? (
           <>
@@ -99,7 +99,7 @@ export default function GiftsAdmin() {
           </button>
         )}
         <label className="banform__label gifts__ex">
-          Не участвуют в розыгрыше — ники через запятую (вы, супруга, разработчик)
+          Не участвуют в розыгрыше — ники через запятую (вы, Алиса, разработчик)
           <textarea rows={2} value={ex} maxLength={2000} onChange={(e) => setEx(e.target.value)} />
         </label>
         <button className="btn btn--ghost btn--sm" onClick={() => cmd({ op: "exclude", text: ex }, "Сохранено")}>

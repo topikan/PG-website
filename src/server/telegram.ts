@@ -9,7 +9,7 @@ import { banUser, commentAct, commentEdit, decidePayment, whoName } from "./mode
 import { getUser } from "./users";
 
 /*
-  Telegram-бот администраторов (Павел и супруга).
+  Telegram-бот администраторов (Павел и Алиса).
   Присылает: новые комментарии и жалобы (с кнопками «Скрыть / Изменить / Удалить / Бан»), новые оплаты
   (с кнопками «Подтвердить / Отклонить»), новые регистрации и сводку за сутки в 21:00 по Москве.
   Каждый привязывает свой Telegram из своей учётки админки — действия из бота записываются в журнал от его имени,
@@ -113,7 +113,7 @@ export function tgInfo() {
     bot: kvGet("tgBotName"),
     fromEnv: fromEnv(),
     hasToken: !!token(),
-    chats: tgChats().map((c) => ({ id: c.id, name: c.name, who: c.role && c.login ? whoName(c.role, c.login) : null })),
+    chats: tgChats().map((c) => ({ id: c.id, name: c.name, who: c.adminId ? (chatAdmin(c.id)?.by ?? null) : null })),
     queue: (db().prepare("SELECT COUNT(*) AS n FROM tg_out").get() as { n: number }).n,
     relay: kvGet("tgRelay"),
     relayScript: relayScript(),
@@ -179,7 +179,7 @@ export async function tgLinkCode(admin: { id: number; role: string; login: strin
     kvSet("tgBotName", bot);
   }
   const code = crypto.randomBytes(12).toString("hex");
-  // несколько ссылок могут ждать одновременно (Павел и супруга привязывают в одно время) — каждая 15 минут
+  // несколько ссылок могут ждать одновременно (Павел и Алиса привязывают в одно время) — каждая 15 минут
   const list = links();
   list.push({ code, until: Date.now() + 15 * 60000, adminId: admin.id, role: admin.role, login: admin.login });
   kvSet("tgLink", JSON.stringify(list.slice(-10)));
@@ -307,6 +307,9 @@ async function flush() {
     const chats = tgChats();
     if (!chats.length) return;
     for (const r of rows) {
+      // забираем сообщение себе: сайт может отправлять из нескольких мест сразу — без этого оно уходило дважды
+      const claim = d.prepare("UPDATE tg_out SET next = ? WHERE id = ? AND next <= ?").run(Date.now() + 2 * 60000, r.id, Date.now());
+      if (!claim.changes) continue;
       let ok = true;
       for (const c of chats) {
         if (r.ref && d.prepare("SELECT 1 FROM tg_msgs WHERE ref = ? AND chat_id = ?").get(r.ref, c.id)) continue; // уже ушло в этот чат
@@ -593,18 +596,20 @@ function checkSummary() {
   const now = new Date(Date.now() + 3 * 3600000); // московское время
   if (now.getUTCHours() < 21) return;
   const day = now.toISOString().slice(0, 10);
-  if (kvGet("tgSummaryDay") === day) return;
-  kvSet("tgSummaryDay", day);
+  // атомарно: сводка за день — одна, даже если проверка идёт из двух мест
+  const r = db().prepare("INSERT INTO kv (key, value) VALUES ('tgSummaryDay', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value WHERE kv.value != excluded.value").run(day);
+  if (!r.changes) return;
   enqueue(summaryText(), null);
 }
 export function tgSummaryNow() {
   enqueue(summaryText(), null);
 }
 
-let started = false;
 export function startTelegram() {
-  if (started) return;
-  started = true;
+  // один запуск на весь процесс (модуль может загружаться дважды — общий флаг в globalThis)
+  const g = globalThis as { __pgTgStarted?: boolean };
+  if (g.__pgTgStarted) return;
+  g.__pgTgStarted = true;
   setInterval(() => {
     void flush().catch(() => {});
     try {

@@ -1,10 +1,11 @@
 import type { NextRequest } from "next/server";
+import { whoName } from "@/server/moderation";
 import { logAction } from "@/server/content";
 import { LINK_RE, saveLink, start, status, stop } from "@/server/drive";
 import { fail, guardAdmin, json, readJson } from "@/server/http";
 
 export const dynamic = "force-dynamic";
-const who = (role: string, login: string) => `${role === "pavel" ? "Павел" : "Супруга"} (${login})`;
+const who = whoName;
 
 // Перенос с Google Диска: ход переноса (GET) и команды (POST): ссылка, проверка, перенос, остановка
 export async function GET(req: NextRequest) {

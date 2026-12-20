@@ -210,10 +210,10 @@ export function rouletteHistory(limit = 24) {
   return db().prepare("SELECT month, nick, t FROM gifts WHERE kind = 'roulette' ORDER BY month DESC LIMIT ?").all(limit) as { month: string; nick: string | null; t: number }[];
 }
 
-let started = false;
 export function startTicker() {
-  if (started) return;
-  started = true;
+  const g = globalThis as { __pgTickerStarted?: boolean };
+  if (g.__pgTickerStarted) return; // один запуск на процесс
+  g.__pgTickerStarted = true;
   const run = () => void tick().catch((e) => console.error("Рулетка:", e));
   setTimeout(run, 15000);
   setInterval(run, 60000).unref?.();

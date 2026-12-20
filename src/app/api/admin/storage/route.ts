@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { whoName } from "@/server/moderation";
 import { logAction } from "@/server/content";
 import { fail, guardAdmin, json, readJson } from "@/server/http";
 import { s3Enabled } from "@/server/s3";
@@ -6,7 +7,7 @@ import { clean, scan } from "@/server/storage";
 
 // Очистка хранилища от файлов, которые сайт больше не использует (админка → «Google Диск» → «Хранилище»)
 export const dynamic = "force-dynamic";
-const who = (role: string, login: string) => `${role === "pavel" ? "Павел" : "Супруга"} (${login})`;
+const who = whoName;
 const gb = (b: number) => `${(b / 1024 ** 3).toFixed(2)} ГБ`;
 
 export async function GET(req: NextRequest) {
