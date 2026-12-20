@@ -56,6 +56,20 @@ export default function ActionButtons() {
     };
   }, []);
 
+  // ширина полосы прокрутки: строка кнопок под меню на узком экране — ровно по ширине окна, без сдвига
+  useEffect(() => {
+    const set = () => {
+      const root = document.documentElement;
+      root.style.setProperty("--sbw", `${Math.max(0, window.innerWidth - root.clientWidth)}px`);
+      // насколько правый край блока кнопок меню не доходит до края окна
+      const tools = document.querySelector(".navbar__tools");
+      if (tools) root.style.setProperty("--acts-r", `${Math.max(0, root.clientWidth - tools.getBoundingClientRect().right)}px`);
+    };
+    set();
+    window.addEventListener("resize", set);
+    return () => window.removeEventListener("resize", set);
+  }, []);
+
   const isSub = role === "subscriber";
   const forever = isSub && isLifetime(account?.subUntil); // подписка навсегда — продлевать нечего
   const left = isSub ? daysLeft(account?.subUntil) : 0;
@@ -64,7 +78,7 @@ export default function ActionButtons() {
   const short = isSub ? "Продлить" : "Подписка";
 
   return (
-    <div className={`acts ${ready ? "" : "is-wait"}`}>
+    <div className={`acts ${ready ? "" : "is-wait"} ${forever ? "acts--one" : ""}`}>
       <button className="acts__btn acts__btn--donate" onClick={() => setDonate(true)}>
         <IconGift size={16} />
         <span className="acts__full">Разовый донат</span>

@@ -9003,14 +9003,18 @@ html {
   .navbar__tools .acts {
     position: absolute;
     top: var(--nav-h);
-    right: -12px;
-    width: 100vw;
+    right: calc(-1 * var(--acts-r, 12px));
+    width: calc(100vw - var(--sbw, 0px));
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
     padding: 6px 12px 8px;
     background: #080808;
     border-top: 1px solid #2a1111;
+  }
+  /* кнопки подписки нет (подписка навсегда) — донат на всю строку */
+  .navbar__tools .acts.acts--one {
+    grid-template-columns: 1fr;
   }
   .navbar {
     margin-bottom: 52px; /* место под строку с кнопками */
