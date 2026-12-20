@@ -12,6 +12,7 @@ import { IconClose, IconMenu } from "./Icons";
 import { PriceMonth } from "./Price";
 import ActionButtons, { daysLeft, daysText } from "./ActionButtons";
 import WorksScroll from "./WorksScroll";
+import Roulette from "./Roulette";
 import { isLifetime } from "@/data/payment";
 import SearchButton from "./Search";
 import InstallButton from "./InstallButton";
@@ -117,6 +118,7 @@ export default function Header() {
               <b>{fmt(counts.subscribers)}</b> {plural(counts.subscribers, "платный подписчик", "платных подписчика", "платных подписчиков")}
             </span>
           </div>
+          <Roulette />
         </div>
 
         {/* на телефоне шапка без «Вход/Регистрация» — кнопку иконки ставим отдельно, под счётчиками */}

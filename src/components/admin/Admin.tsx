@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { allWorks } from "@/lib/catalog";
 import WorksEditor from "./WorksEditor";
 import DriveImport from "./DriveImport";
+import GiftsAdmin from "./GiftsAdmin";
 import BannersEditor from "./BannersEditor";
 import ShopEditor from "./ShopEditor";
 import NewsEditor from "./NewsEditor";
@@ -83,6 +84,7 @@ const TABS = [
   { id: "comments", label: "Комментарии" },
   { id: "works", label: "Произведения" },
   { id: "drive", label: "Google Диск" },
+  { id: "gifts", label: "Подарки и розыгрыш" },
   { id: "banners", label: "Баннеры" },
   { id: "shop", label: "Магазин" },
   { id: "pages", label: "Страницы" },
@@ -459,6 +461,7 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
           )}
           {tab === "works" && <WorksEditor />}
           {tab === "drive" && <DriveImport />}
+          {tab === "gifts" && <GiftsAdmin />}
           {tab === "banners" && <BannersEditor />}
           {tab === "pages" && <PagesEditor />}
           {tab === "shop" && <ShopEditor onLog={() => {}} />}

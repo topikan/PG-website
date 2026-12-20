@@ -242,6 +242,7 @@ function CabinetView({
 
         <div className="cab__main">
           {banActive(account) && <BanBlock ban={account.ban!} />}
+          <SubCounter account={account} />
           {account.via === "email" && account.emailConfirmed === false && (
             <ConfirmBanner account={account} />
           )}
@@ -409,6 +410,29 @@ function FollowBlock() {
         </div>
       )}
     </>
+  );
+}
+
+// счётчик подписки — наверху кабинета, виден всем: без подписки — по нулям;
+// после оплаты или выигрыша в рулетке — сколько дней осталось и дата окончания
+function SubCounter({ account }: { account: Account }) {
+  const sub = !!account.subUntil && account.subUntil > Date.now();
+  const daysLeft = sub && account.subUntil && !isLifetime(account.subUntil) ? Math.max(0, Math.ceil((account.subUntil - Date.now()) / DAY)) : 0;
+  const short = (t: number) => {
+    const d = new Date(t);
+    return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getFullYear()).slice(-2)}`;
+  };
+  return (
+    <div className={`subcount ${daysLeft ? "is-on" : ""}`}>
+        {sub && account.subUntil && isLifetime(account.subUntil) ? (
+          <>Платная подписка — навсегда</>
+        ) : (
+          <>
+            До завершения платной подписки осталось <b>{daysWord(daysLeft)}</b>
+            {daysLeft > 0 && account.subUntil ? <span className="subcount__date"> ({short(account.subUntil)})</span> : null}
+          </>
+        )}
+      </div>
   );
 }
 

@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { giftFirst5 } from "@/server/gifts";
 import { getDb } from "@/server/db";
 import { fail, guardOrigin, json, readJson } from "@/server/http";
 import { getUser, normEmail, useCode, useLink, userByEmail, userFromRequest } from "@/server/users";
@@ -40,5 +41,7 @@ export async function POST(req: NextRequest) {
     db.prepare("UPDATE users SET email = ?, confirmed = 1 WHERE id = ?").run(email, userId);
   } else db.prepare("UPDATE users SET confirmed = 1 WHERE id = ?").run(userId);
   const u = getUser(userId);
+  // подарок первым 5 (если включён в админке) — не ждём письма
+  void giftFirst5(userId).catch(() => {});
   return json({ ok: true, nick: u?.nick });
 }
