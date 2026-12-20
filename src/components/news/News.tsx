@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { rememberFeed, useFeedReturn } from "@/lib/feed";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { loadNews, useNewsVersion, type Post } from "@/lib/news";
@@ -44,6 +45,7 @@ export default function News() {
   useNewsVersion();
   useLikesVersion();
   const posts = ready ? loadNews() : [];
+  useFeedReturn("news", ready && posts.length > 0);
   // зашёл в «Новости» — точка «есть новое» на вкладке пропадает
   useEffect(() => {
     if (ready) markNewsSeen();
@@ -94,25 +96,31 @@ function NewsCard({ p }: { p: Post }) {
   const href = `/news/${p.id}/`;
   const likes = likeCount(`news-${p.id}`, myLikes());
   return (
-    <article className="ncard">
-      <Link href={href} className="ncard__link">
-        <h2 className="ncard__title">{p.title}</h2>
-        {p.image && (
+    <article className="ncard ncard--row" data-feed-id={p.id}>
+      <Link href={href} className="ncard__pic" onClick={() => rememberFeed("news", p.id)} tabIndex={-1} aria-hidden>
+        {p.image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img className="ncard__img" src={p.image} alt="" loading="lazy" />
+        ) : (
+          <span className="ncard__noimg" />
         )}
       </Link>
-      <div className="ncard__foot">
-        <Link href={href} className="ncard__read">
-          Читать
+      <div className="ncard__body">
+        <Link href={href} className="ncard__link" onClick={() => rememberFeed("news", p.id)}>
+          <h2 className="ncard__title">{p.title}</h2>
         </Link>
-        <span className="ncard__meta">Комментарии: {count ?? "…"}</span>
-        <span className="ncard__meta ncard__likes" aria-label={`Лайков: ${likes}`}>
-          <IconHeart size={15} /> {likes}
-        </span>
-        <time className="ncard__date" dateTime={new Date(p.created).toISOString()}>
-          {newsDate(p.created)}
-        </time>
+        <div className="ncard__foot">
+          <Link href={href} className="ncard__read" onClick={() => rememberFeed("news", p.id)}>
+            Читать
+          </Link>
+          <span className="ncard__meta">Комментарии: {count ?? "…"}</span>
+          <span className="ncard__meta ncard__likes" aria-label={`Лайков: ${likes}`}>
+            <IconHeart size={15} /> {likes}
+          </span>
+          <time className="ncard__date" dateTime={new Date(p.created).toISOString()}>
+            {newsDate(p.created)}
+          </time>
+        </div>
       </div>
     </article>
   );

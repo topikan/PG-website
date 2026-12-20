@@ -361,3 +361,9 @@ export function LinkIco({ icon, size = 22 }: { icon: string; size?: number }) {
       return <IconGlobe size={size} />;
   }
 }
+
+export const IconChevronUp = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <path d="M6 15l6-6 6 6" />
+  </svg>
+);

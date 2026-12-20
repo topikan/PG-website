@@ -195,7 +195,15 @@ export default function Header() {
       {/* закрытое меню недоступно с клавиатуры и для экранных читалок (inert) */}
       <div className={`drawer ${open ? "is-open" : ""}`} aria-hidden={!open} inert={!open}>
         <div className="drawer__backdrop" onClick={() => setOpen(false)} />
-        <div className="drawer__panel" role="dialog" aria-label="Меню">
+        {/* нажали любую ссылку в меню — меню закрывается сразу (даже если адрес не меняется: «Произведения» на главной) */}
+        <div
+          className="drawer__panel"
+          role="dialog"
+          aria-label="Меню"
+          onClickCapture={(e) => {
+            if ((e.target as HTMLElement).closest("a[href]")) setOpen(false);
+          }}
+        >
           <div className="drawer__top">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={asset("/brand/pg-mark.svg")} alt="ПГ" width={40} height={36} />

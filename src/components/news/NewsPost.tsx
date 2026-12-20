@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import CollapseButton from "../CollapseButton";
 import { useEffect } from "react";
 import { loadNews, useNewsVersion } from "@/lib/news";
 import { useAccount } from "../RoleProvider";
@@ -50,6 +51,7 @@ export default function NewsPost({ id }: { id: string }) {
         <h1 className="post__title">{p.title}</h1>
         <div className="post__likes">
           <LikeButton slug={`news-${p.id}`} />
+          <CollapseButton feed="news" id={p.id || ""} to="/news/" />
         </div>
         {p.image && (
           // eslint-disable-next-line @next/next/no-img-element

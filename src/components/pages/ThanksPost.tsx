@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import CollapseButton from "../CollapseButton";
 import { useEffect } from "react";
 import { siteThanks, useSiteVersion } from "@/lib/site";
 import { markThanksSeen } from "@/lib/updates";
@@ -40,6 +41,7 @@ export default function ThanksPost({ id }: { id: string }) {
         {h.role && <div className="tcard__role">{h.role}</div>}
         <div className="post__likes">
           <LikeButton slug={`thanks-${h.id}`} />
+          <CollapseButton feed="thanks" id={h.id || ""} to="/thanks/" />
         </div>
         {h.photo && (
           // eslint-disable-next-line @next/next/no-img-element

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { rememberFeed, useFeedReturn } from "@/lib/feed";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { likeCount, useLikesVersion } from "@/lib/likes";
@@ -30,23 +31,29 @@ export function ThankCard({ h }: { h: Helper }) {
   const href = `/thanks/${h.id}/`;
   const likes = likeCount(`thanks-${h.id}`);
   return (
-    <article className="ncard tcard">
-      <Link href={href} className="ncard__link">
-        <h2 className="ncard__title">{h.name}</h2>
-        {h.role && <div className="tcard__role">{h.role}</div>}
-        {h.photo && (
+    <article className="ncard ncard--row tcard" data-feed-id={h.id}>
+      <Link href={href} className="ncard__pic" onClick={() => rememberFeed("thanks", h.id || "")} tabIndex={-1} aria-hidden>
+        {h.photo ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img className="ncard__img" src={isMedia(h.photo) ? mediaSrc(h.photo) : h.photo} alt="" loading="lazy" />
+        ) : (
+          <span className="ncard__noimg" />
         )}
       </Link>
-      <div className="ncard__foot">
-        <Link href={href} className="ncard__read">
-          Читать
+      <div className="ncard__body">
+        <Link href={href} className="ncard__link" onClick={() => rememberFeed("thanks", h.id || "")}>
+          <h2 className="ncard__title">{h.name}</h2>
         </Link>
-        <span className="ncard__meta">Комментарии: {count ?? "…"}</span>
-        <span className="ncard__meta ncard__likes" aria-label={`Лайков: ${likes}`}>
-          <IconHeart size={15} /> {likes}
-        </span>
+        {h.role && <div className="tcard__role">{h.role}</div>}
+        <div className="ncard__foot">
+          <Link href={href} className="ncard__read" onClick={() => rememberFeed("thanks", h.id || "")}>
+            Читать
+          </Link>
+          <span className="ncard__meta">Комментарии: {count ?? "…"}</span>
+          <span className="ncard__meta ncard__likes" aria-label={`Лайков: ${likes}`}>
+            <IconHeart size={15} /> {likes}
+          </span>
+        </div>
       </div>
     </article>
   );
@@ -136,6 +143,7 @@ export default function Thanks() {
   useLikesVersion();
   const { ready } = useAccount();
   const t = siteThanks();
+  useFeedReturn("thanks", ready && t.helpers.length > 0);
   // зашёл в «Благодарности» — точка на вкладке пропадает
   useEffect(() => {
     if (ready) markThanksSeen();
