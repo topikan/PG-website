@@ -243,7 +243,9 @@ function Editor({
     let slug = `${slugify(unit[0])}-${noNums ? chapters.length + 1 : n}`;
     while (chapters.some((c) => c.slug === slug)) slug += "-2";
     const open = Object.fromEntries(w.formats.map((f) => [f, "user" as Level]));
-    const c: Chapter = { slug, label, title: "", annotation: "", formats: [...w.formats], access: "free", open, addedAt: Date.now() };
+    // сезон (заголовок группы, как «Сезон 2026» в «Моём Пути») — как у соседней записи; новый сезон — вписать у новой записи
+    const season = (w.newestFirst ? chapters[0] : chapters[chapters.length - 1])?.season;
+    const c: Chapter = { slug, label, title: "", annotation: "", formats: [...w.formats], access: "free", open, addedAt: Date.now(), ...(season ? { season } : {}) };
     set({ chapters: w.newestFirst ? [c, ...chapters] : [...chapters, c] });
     setOpen(slug);
   };
@@ -557,6 +559,9 @@ function Editor({
                 <div className="aed__two">
                   <F label="Длительность" hint="Ставится сама при загрузке аудио. Можно поправить: 1:12:30">
                     <input value={c.duration || ""} onChange={(e) => setCh(i, { duration: e.target.value })} maxLength={12} />
+                  </F>
+                  <F label="Сезон" hint="Заголовок группы в списке, например «Сезон 2027». Новый сезон — впишите у первой записи; следующие новые записи возьмут его сами. Пусто — без заголовка">
+                    <input value={c.season || ""} onChange={(e) => setCh(i, { season: e.target.value || undefined })} maxLength={40} placeholder="Сезон 2027" />
                   </F>
                   <F label="Пометка справа от названия" hint="&quot;Скоро&quot;, &quot;В работе&quot; — любой текст">
                     <input value={c.tag || ""} onChange={(e) => setCh(i, { tag: e.target.value })} maxLength={300} />
