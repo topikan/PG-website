@@ -12,6 +12,7 @@ import { IconClose, IconMenu } from "./Icons";
 import { PriceMonth } from "./Price";
 import ActionButtons, { daysLeft, daysText } from "./ActionButtons";
 import WorksScroll from "./WorksScroll";
+import BookFocus from "./BookFocus";
 import Roulette from "./Roulette";
 import { isLifetime } from "@/data/payment";
 import SearchButton from "./Search";
@@ -99,6 +100,7 @@ export default function Header() {
   return (
     <>
       <WorksScroll />
+      <BookFocus />
       <header className="top top--home container">
         <div className="top__brand">
           <Link href="/" aria-label="На главную">
