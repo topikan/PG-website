@@ -11566,3 +11566,72 @@ html:not(.pg-ready) .slider__pic-img {
   border-color: var(--red-hi, #ff6b5e);
   color: #fff;
 }
+
+/* ===== Телефон: лёгкий живой дым (CSS вместо WebGL) ===== */
+.smoke-lite {
+  display: none;
+}
+@media (pointer: coarse), (max-width: 767px) {
+  .smoke-lite {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100lvh;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .smoke-lite i {
+    position: absolute;
+    inset: -12%;
+    background: url("../assets/smoke-bg.webp") center / cover no-repeat;
+    will-change: transform, opacity;
+  }
+  .smoke-lite i:first-child {
+    animation: smoke-drift-a 26s ease-in-out infinite alternate;
+  }
+  .smoke-lite i:last-child {
+    opacity: 0;
+    animation:
+      smoke-drift-b 34s ease-in-out infinite alternate,
+      smoke-fade 13s ease-in-out infinite alternate;
+  }
+  @keyframes smoke-drift-a {
+    0% {
+      transform: translate3d(-3%, 2%, 0) scale(1.02);
+    }
+    100% {
+      transform: translate3d(3%, -3%, 0) scale(1.1);
+    }
+  }
+  @keyframes smoke-drift-b {
+    0% {
+      transform: scaleX(-1) translate3d(4%, -2%, 0) scale(1.08);
+    }
+    100% {
+      transform: scaleX(-1) translate3d(-3%, 3%, 0) scale(1);
+    }
+  }
+  @keyframes smoke-fade {
+    0%,
+    15% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 0.6;
+    }
+  }
+}
+@media (pointer: coarse) and (max-aspect-ratio: 4/5), (max-width: 767px) and (max-aspect-ratio: 4/5) {
+  .smoke-lite i {
+    background-image: url("../assets/smoke-bg-mobile.webp");
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .smoke-lite {
+    display: none !important;
+  }
+}

@@ -88,6 +88,22 @@ const FIXES: Fix[] = [
     },
   },
   {
+    // Окно «Разовый донат»: в первом абзаце оставить только первое предложение (про то, что деньги идут на счета автора) —
+    // остальное повторяет текст ниже (просьба Павла 21.12.2026). Меняем, только если первое предложение — про счета
+    name: "2026-12-21-donate-lead-first-sentence",
+    note: "Донат: первый абзац — только первое предложение",
+    run: (key, v) => {
+      if (key !== "pages" || !isObj(v) || !isObj(v.contacts) || typeof v.contacts.donateLead !== "string") return;
+      const lines = v.contacts.donateLead.split("\n");
+      const i = lines.findIndex((l) => l.trim());
+      if (i < 0) return;
+      const m = lines[i].match(/^(.*?[.!?…])(\s|$)/);
+      if (!m || !/сч[её]т/i.test(m[1]) || m[1].trim() === lines[i].trim()) return;
+      lines[i] = m[1].trim();
+      return { ...v, contacts: { ...v.contacts, donateLead: lines.join("\n") } };
+    },
+  },
+  {
     // «за 5 дня» в тексте подписки: число было вписано руками — ставим вставку {дней} (сама склоняет: 5 дней, 3 дня)
     name: "2026-12-21-sub-perk-days",
     note: "Подписка: \"за N дня\" → {дней}",

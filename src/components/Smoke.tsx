@@ -579,5 +579,15 @@ export default function Smoke() {
     };
   }, []);
 
-  return <canvas ref={ref} className="smoke" aria-hidden />;
+  return (
+    <>
+      <canvas ref={ref} className="smoke" aria-hidden />
+      {/* телефоны: лёгкий «переливающийся» дым на CSS — два слоя картинки медленно плывут и меняют прозрачность.
+          Двигает видеокарта (transform/opacity), процессор не занят — нажатия не тормозят. На ПК скрыт */}
+      <div className="smoke-lite" aria-hidden>
+        <i />
+        <i />
+      </div>
+    </>
+  );
 }
