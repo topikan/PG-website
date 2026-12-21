@@ -60,7 +60,7 @@ export function normNick(v: unknown): string | null {
   const n = v.normalize("NFKC").trim().replace(/\s+/g, " ");
   return n.length >= 2 && n.length <= 32 && NICK_RE.test(n) ? n : null;
 }
-// ключ уникальности: без регистра, ё = е, без пробелов/точек/дефисов — «Pavel», «pa.vel» и «PAVEL» считаются одним ником
+// ключ уникальности: без регистра, ё = е, без пробелов/точек/дефисов — «author», «pa.vel» и «PAVEL» считаются одним ником
 // одинаковые на вид буквы кириллицы и латиницы считаем одной буквой: «Gоrodensky» с русской «о» = «Gorodensky»
 const CYR2LAT: Record<string, string> = { а: "a", в: "b", е: "e", к: "k", м: "m", н: "h", о: "o", р: "p", с: "c", т: "t", у: "y", х: "x", і: "i", ј: "j", ѕ: "s", ԁ: "d", ӏ: "l", ь: "b", з: "3", ч: "4", б: "6" };
 const LAT2CYR: Record<string, string> = { a: "а", b: "в", e: "е", k: "к", m: "м", h: "н", o: "о", p: "р", c: "с", t: "т", y: "у", x: "х", i: "і" };

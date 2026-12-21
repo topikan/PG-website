@@ -19,7 +19,7 @@ export function GET(req: NextRequest) {
   if (isBanned(user)) return json([]);
   // комментарии к благодарностям — только для зарегистрированных
   // благодарности: читать могут все, писать — только зарегистрированные (как везде)
-  const res = json(listComments(slug, admin?.role === "pavel" ? "author" : user ? `u${user.id}` : undefined));
+  const res = json(listComments(slug, admin?.role === "author" ? "author" : user ? `u${user.id}` : undefined));
   res.headers.set("Cache-Control", "no-store");
   return res;
 }
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
   if (!body.ok) return body.res;
   const d = (body.data || {}) as Record<string, unknown>;
   const admin = adminFromRequest(req);
-  const asAuthor = d.asAuthor === true && admin?.role === "pavel";
+  const asAuthor = d.asAuthor === true && admin?.role === "author";
   const user = asAuthor ? null : userFromRequest(req);
   if (!asAuthor) {
     if (!user) return fail(401, "Войдите, чтобы комментировать");
@@ -56,6 +56,6 @@ export async function POST(req: NextRequest) {
   }
   const id = addComment(slug, text, parent, user?.id ?? null, asAuthor);
   if (!asAuthor && user) tgComment({ id, slug, nick: user.nick || "Без ника", text, reply: !!parent });
-  if (asAuthor) logAction(`Павел (${admin!.login})`, `Ответил(а) в комментариях (${slug})`);
+  if (asAuthor) logAction(`Автор (${admin!.login})`, `Ответил(а) в комментариях (${slug})`);
   return json({ ok: true, id, list: listComments(slug) });
 }

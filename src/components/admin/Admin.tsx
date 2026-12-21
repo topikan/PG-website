@@ -143,7 +143,7 @@ export default function Admin() {
         });
         if (r.ok) {
           const j = await r.json();
-          if (j.role === "pavel" || j.role === "wife") {
+          if (j.role === "author" || j.role === "wife") {
             await loadContent(true); // полные данные: черновики и тексты глав
             setWho(j.role);
             mark(j.role);
@@ -406,7 +406,7 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
       <div className="cab">
         <aside className="cab__side adm__side">
           <nav className="cab__nav" aria-label="Разделы админки">
-            {TABS.filter((t) => t.id !== "news" || who === "pavel").map((t) => (
+            {TABS.filter((t) => t.id !== "news" || who === "author").map((t) => (
               <a
                 key={t.id}
                 href={`#${t.id}`}
@@ -467,7 +467,7 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
           {tab === "pages" && <PagesEditor />}
           {tab === "shop" && <ShopEditor onLog={() => {}} />}
           {tab === "news" &&
-            (who === "pavel" ? (
+            (who === "author" ? (
               <NewsEditor />
             ) : (
               <p className="cab__empty">Новости публикует только автор.</p>
@@ -615,7 +615,7 @@ function Overview({
             Уведомления о новых оплатах:{" "}
             <b>
               {[
-                data.settings.tgPavel && `Павел (${data.settings.tgPavel})`,
+                data.settings.tgAuthor && `Автор (${data.settings.tgAuthor})`,
                 data.settings.tgWife && `Алиса (${data.settings.tgWife})`,
               ]
                 .filter(Boolean)
@@ -1364,8 +1364,8 @@ function Settings({
       <Sec title="Уведомления">
         <div className="aset">
           {field(
-            "tgPavel",
-            "Telegram Павла",
+            "tgAuthor",
+            "Telegram автора",
             "@username",
             "Новые оплаты, жалобы на комментарии",
           )}
@@ -1424,7 +1424,7 @@ function Settings({
       <Sec title="Администраторы">
         <ul className="adm__facts">
           <li>
-            <b>Павел</b> — всё
+            <b>Автор</b> — всё
           </li>
           <li>
             <b>Алиса</b> — всё; у каждого свой вход, в &quot;Последних действиях&quot;

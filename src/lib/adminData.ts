@@ -36,7 +36,7 @@ export type APay = Payment & {
 };
 
 export type AdminSettings = {
-  tgPavel: string;
+  tgAuthor: string;
   tgWife: string;
   emailComments: string;
   card: string;
@@ -64,7 +64,7 @@ export type AdminData = {
   settings: AdminSettings;
 };
 
-export const ADMINS = { pavel: "Павел", wife: "Алиса" } as const;
+export const ADMINS = { author: "Автор", wife: "Алиса" } as const;
 export type AdminId = keyof typeof ADMINS;
 
 const KEY = "pg-admin-data";
@@ -78,7 +78,7 @@ function demo(): AdminData {
     bans: [],
     blocked: [],
     log: [],
-    settings: { tgPavel: "", tgWife: "", emailComments: "", card: "", yoomoney: "", donateBot: "", tributeSub: "", tributeDonate: "", yoomoneyLink: "", remindDays: "", rubMonth: "", rubYear: "", usdMonth: "", usdYear: "" },
+    settings: { tgAuthor: "", tgWife: "", emailComments: "", card: "", yoomoney: "", donateBot: "", tributeSub: "", tributeDonate: "", yoomoneyLink: "", remindDays: "", rubMonth: "", rubYear: "", usdMonth: "", usdYear: "" },
   };
 }
 

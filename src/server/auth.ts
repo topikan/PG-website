@@ -18,7 +18,7 @@ const MAX_FAILS = 10;
 
 export const COOKIE = process.env.NODE_ENV === "production" ? "__Host-pg_admin" : "pg_admin";
 
-export type AdminRole = "pavel" | "wife";
+export type AdminRole = "author" | "wife";
 export type Admin = { id: number; login: string; role: AdminRole };
 
 export function hashPassword(pw: string): string {

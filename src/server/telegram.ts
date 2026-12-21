@@ -10,7 +10,7 @@ import { getUser } from "./users";
 import { LIFETIME } from "@/data/payment";
 
 /*
-  Telegram-бот администраторов (Павел и Алиса).
+  Telegram-бот администраторов (автор и Алиса).
   Присылает: новые комментарии и жалобы (с кнопками «Скрыть / Изменить / Удалить / Бан»), новые оплаты
   (с кнопками «Подтвердить / Отклонить»), новые регистрации и сводку за сутки в 21:00 по Москве.
   Каждый привязывает свой Telegram из своей учётки админки — действия из бота записываются в журнал от его имени,
@@ -180,7 +180,7 @@ export async function tgLinkCode(admin: { id: number; role: string; login: strin
     kvSet("tgBotName", bot);
   }
   const code = crypto.randomBytes(12).toString("hex");
-  // несколько ссылок могут ждать одновременно (Павел и Алиса привязывают в одно время) — каждая 15 минут
+  // несколько ссылок могут ждать одновременно (автор и Алиса привязывают в одно время) — каждая 15 минут
   const list = links();
   list.push({ code, until: Date.now() + 15 * 60000, adminId: admin.id, role: admin.role, login: admin.login });
   kvSet("tgLink", JSON.stringify(list.slice(-10)));

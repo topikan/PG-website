@@ -86,7 +86,7 @@ export default function AccessModal({
           </div>
           {role !== "subscriber" && (
             <ul className="auth__perks">
-              {/* тот же список, что Павел пишет в админке: «Страницы» → «Подписка» → «Что даёт подписка» */}
+              {/* тот же список, что автор пишет в админке: «Страницы» → «Подписка» → «Что даёт подписка» */}
               {sitePages()
                 .sub.perks.filter((t) => t.trim())
                 .map((t, i) => (

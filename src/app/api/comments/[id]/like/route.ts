@@ -14,8 +14,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!body.ok) return body.res;
   const on = (body.data as { on?: unknown } | null)?.on === true;
   const admin = adminFromRequest(req);
-  const user = admin?.role === "pavel" ? null : userFromRequest(req);
-  if (!(admin?.role === "pavel") && !user) return fail(401, "Войдите, чтобы ставить лайки");
+  const user = admin?.role === "author" ? null : userFromRequest(req);
+  if (!(admin?.role === "author") && !user) return fail(401, "Войдите, чтобы ставить лайки");
   if (user && !user.confirmed) return fail(403, "Подтвердите почту, чтобы ставить лайки");
   if (isBanned(user)) return fail(403, BAN_LIKES);
   const who = user ? `u${user.id}` : "author";

@@ -29,7 +29,7 @@ export function getDb(): DatabaseSync {
     CREATE TABLE IF NOT EXISTS admins (
       id INTEGER PRIMARY KEY,
       login TEXT NOT NULL UNIQUE,
-      role TEXT NOT NULL CHECK (role IN ('pavel', 'wife')),
+      role TEXT NOT NULL CHECK (role IN ('author', 'wife')),
       pass TEXT NOT NULL,
       created INTEGER NOT NULL,
       failed INTEGER NOT NULL DEFAULT 0,
@@ -124,7 +124,7 @@ export function getDb(): DatabaseSync {
       hidden INTEGER NOT NULL DEFAULT 0
     );
     CREATE INDEX IF NOT EXISTS comments_slug ON comments(slug, created);
-    -- лайки комментариев: who = u<id пользователя> или author (Павел из админки)
+    -- лайки комментариев: who = u<id пользователя> или author (автор из админки)
     CREATE TABLE IF NOT EXISTS comment_likes (
       comment_id TEXT NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
       who TEXT NOT NULL,
@@ -160,6 +160,38 @@ export function getDb(): DatabaseSync {
   const ucols = new Set((d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).map((r) => r.name));
   if (!ucols.has("ban_until")) d.exec("ALTER TABLE users ADD COLUMN ban_until INTEGER NOT NULL DEFAULT 0");
   if (!ucols.has("ban_reason")) d.exec("ALTER TABLE users ADD COLUMN ban_reason TEXT");
+  // роль автора в админке называлась по его имени — переименовываем в "author" (анонимность автора).
+  // У SQLite проверку (CHECK) не поменять на месте — пересобираем таблицу, входы (sessions) сохраняются
+  const adm = d.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'admins'").get() as { sql: string } | undefined;
+  if (adm && !adm.sql.includes("'author'")) {
+    d.exec("PRAGMA foreign_keys = OFF");
+    try {
+      d.exec(`
+        BEGIN;
+        CREATE TABLE admins_new (
+          id INTEGER PRIMARY KEY,
+          login TEXT NOT NULL UNIQUE,
+          role TEXT NOT NULL CHECK (role IN ('author', 'wife')),
+          pass TEXT NOT NULL,
+          created INTEGER NOT NULL,
+          failed INTEGER NOT NULL DEFAULT 0,
+          locked_until INTEGER NOT NULL DEFAULT 0
+        );
+        INSERT INTO admins_new (id, login, role, pass, created, failed, locked_until)
+          SELECT id, login, CASE WHEN role = 'wife' THEN 'wife' ELSE 'author' END, pass, created, failed, locked_until FROM admins;
+        DROP TABLE admins;
+        ALTER TABLE admins_new RENAME TO admins;
+        COMMIT;
+      `);
+    } catch (e) {
+      try {
+        d.exec("ROLLBACK");
+      } catch {}
+      throw e;
+    } finally {
+      d.exec("PRAGMA foreign_keys = ON");
+    }
+  }
   migrate(d);
   db = d;
   return d;

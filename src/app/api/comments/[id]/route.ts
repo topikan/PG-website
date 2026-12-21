@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 // чей комментарий: свой может править и удалять только его автор (автор сайта — свои, из админки)
 function owner(req: NextRequest, c: { user_id: number | null; author: number }) {
-  if (c.author) return adminFromRequest(req)?.role === "pavel";
+  if (c.author) return adminFromRequest(req)?.role === "author";
   const u = userFromRequest(req);
   return !!u && c.user_id === u.id;
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
   Управление входом в админку (запускается на сервере, пароль вводится скрыто и никуда не пересылается):
-    node scripts/admin.mjs set <логин> <pavel|wife>   — создать или сменить пароль
+    node scripts/admin.mjs set <логин> <author|wife>   — создать или сменить пароль
     node scripts/admin.mjs list                         — кто есть
     node scripts/admin.mjs rename <старый> <новый>      — переименовать логин (пароль прежний)
     node scripts/admin.mjs remove <логин>               — удалить вход
@@ -21,7 +21,7 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS admins (
     id INTEGER PRIMARY KEY,
     login TEXT NOT NULL UNIQUE,
-    role TEXT NOT NULL CHECK (role IN ('pavel', 'wife')),
+    role TEXT NOT NULL CHECK (role IN ('author', 'wife')),
     pass TEXT NOT NULL,
     created INTEGER NOT NULL,
     failed INTEGER NOT NULL DEFAULT 0,
@@ -35,6 +35,21 @@ db.exec(`
     ip TEXT
   );
 `);
+// старая база: роль автора называлась по имени — переименовываем в "author" (то же делает сайт при запуске)
+{
+  const t = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'admins'").get();
+  if (t && !t.sql.includes("'author'")) {
+    db.exec("PRAGMA foreign_keys = OFF");
+    db.exec(`BEGIN;
+      CREATE TABLE admins_new (id INTEGER PRIMARY KEY, login TEXT NOT NULL UNIQUE, role TEXT NOT NULL CHECK (role IN ('author', 'wife')),
+        pass TEXT NOT NULL, created INTEGER NOT NULL, failed INTEGER NOT NULL DEFAULT 0, locked_until INTEGER NOT NULL DEFAULT 0);
+      INSERT INTO admins_new SELECT id, login, CASE WHEN role = 'wife' THEN 'wife' ELSE 'author' END, pass, created, failed, locked_until FROM admins;
+      DROP TABLE admins;
+      ALTER TABLE admins_new RENAME TO admins;
+      COMMIT;`);
+    db.exec("PRAGMA foreign_keys = ON");
+  }
+}
 
 const SCRYPT = { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
 const hash = (pw) => {
@@ -79,8 +94,8 @@ function ask(q) {
 
 const [cmd, login, role] = process.argv.slice(2);
 if (cmd === "set") {
-  if (!login || !/^[a-z0-9_.-]{3,64}$/.test(login) || !["pavel", "wife"].includes(role)) {
-    console.log("Пример: node scripts/admin.mjs set pavel pavel   (логин: латиница/цифры, роль: pavel или wife)");
+  if (!login || !/^[a-z0-9_.-]{3,64}$/.test(login) || !["author", "wife"].includes(role)) {
+    console.log("Пример: node scripts/admin.mjs set author author   (логин: латиница/цифры, роль: author или wife)");
     process.exit(1);
   }
   const p1 = await ask(`Новый пароль для «${login}» (символы не видны): `);
@@ -125,5 +140,5 @@ if (cmd === "set") {
   db.prepare("DELETE FROM sessions").run();
   console.log("Все сессии завершены.");
 } else {
-  console.log("Команды: set <логин> <pavel|wife> | list | rename <старый> <новый> | remove <логин> | logout-all");
+  console.log("Команды: set <логин> <author|wife> | list | rename <старый> <новый> | remove <логин> | logout-all");
 }

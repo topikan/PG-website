@@ -16,7 +16,7 @@ export function GET(req: NextRequest) {
   if (!/^[a-z0-9-]{1,80}$/.test(slug)) return fail(400, "Неверный адрес");
   const work = findWorkServer(slug);
   if (!work) return fail(404, "Нет такой книги");
-  // вошедший администратор (Павел, супруга) видит всё — для проверки опубликованного
+  // вошедший администратор (автор, супруга) видит всё — для проверки опубликованного
   const role = adminFromRequest(req) ? "subscriber" : roleOfUser(userFromRequest(req));
   // тексты лежат в полном каталоге из админки
   const full = readKey("catalog");

@@ -77,8 +77,8 @@ export function useIsAuthor() {
   const [is, set] = useState(false);
   useEffect(() => {
     try {
-      // от имени автора (со значком и рабочими ссылками) пишет только сам Павел
-      set(localStorage.getItem("pg-admin") === "pavel");
+      // от имени автора (со значком и рабочими ссылками) пишет только сам автор
+      set(localStorage.getItem("pg-admin") === "author");
     } catch {}
   }, []);
   return is;

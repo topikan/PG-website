@@ -15,7 +15,7 @@
   Флаг --exact-durations — длительность ставится по файлу всегда, даже если в админке вписана другая.
 
   Ничего не удаляет ни на Диске, ни на сайте. Тексты, обложки и прочее, что заполнено в админке, не трогает.
-  Длительность ставится только там, где она пустая (то, что вписал Павел, остаётся; расхождения — в отчёте).
+  Длительность ставится только там, где она пустая (то, что вписал автор, остаётся; расхождения — в отчёте).
 */
 import fs from "node:fs";
 import path from "node:path";
@@ -397,7 +397,7 @@ async function apply() {
   db.exec("CREATE TABLE IF NOT EXISTS content_prev (id INTEGER PRIMARY KEY, t INTEGER NOT NULL, key TEXT NOT NULL, json TEXT NOT NULL, reason TEXT NOT NULL)");
   if (before) db.prepare("INSERT INTO content_prev (t, key, json, reason) VALUES (?, 'catalog', ?, 'drive-import')").run(start, before.json);
 
-  // правка одной главы в свежем каталоге (Павел может параллельно что-то менять в админке)
+  // правка одной главы в свежем каталоге (автор может параллельно что-то менять в админке)
   const patch = (it, fn) => {
     db.exec("BEGIN IMMEDIATE");
     try {
