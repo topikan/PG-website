@@ -285,8 +285,8 @@ export function RegisterForm({
             onChange={(e) => setAgree(e.target.checked)}
           />
           <span>
-            Согласен с <Link href="/terms/">правилами сайта</Link> и{" "}
-            <Link href="/privacy/">политикой конфиденциальности</Link>
+            Мне есть 16 лет, я принимаю <Link href="/terms/">пользовательское соглашение</Link> и{" "}
+            <Link href="/privacy/">политику конфиденциальности</Link>
           </span>
         </label>
         {err.agree && (

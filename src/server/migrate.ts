@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import crypto from "node:crypto";
 import { MOY_PUT, ZOLOTYE_NITI } from "@/data/works";
+import { PRIVACY, TERMS } from "@/data/legal";
 
 /*
   Разовые правки данных, которые автор уже сохранил в админке (встроенные данные в коде правятся отдельно).
@@ -85,6 +86,16 @@ const FIXES: Fix[] = [
       let changed = false;
       const perks = v.sub.perks.map((p) => (typeof p === "string" && p.startsWith("Без автосписаний: платите переводом, когда удобно") ? ((changed = true), "Без автосписаний: платите переводом, за 3 дня напомним о продлении подписки") : p));
       return changed ? { ...v, sub: { ...v.sub, perks } } : undefined;
+    },
+  },
+  {
+    // Новые политика конфиденциальности и пользовательское соглашение (21.12.2026) — по тому, как сайт работает сейчас.
+    // Прежние тексты остаются в content_prev
+    name: "2026-12-21-legal-docs",
+    note: "Политика конфиденциальности и пользовательское соглашение — новая редакция от 21.12.2026",
+    run: (key, v) => {
+      if (key !== "pages" || !isObj(v)) return;
+      return { ...v, privacy: PRIVACY, terms: TERMS };
     },
   },
   {

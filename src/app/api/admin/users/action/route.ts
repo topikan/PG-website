@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { banUser, whoName } from "@/server/moderation";
+import { eraseUser } from "@/server/erase";
 import { LIFETIME } from "@/data/payment";
 import { logAction } from "@/server/content";
 import { getDb } from "@/server/db";
@@ -75,8 +76,7 @@ export async function POST(req: NextRequest) {
       logAction(by, `Подтвердил(а) почту вручную: ${u.nick}`);
       break;
     case "delete":
-      db.prepare("DELETE FROM users WHERE id = ?").run(id);
-      db.prepare("DELETE FROM comment_likes WHERE who = ?").run(`u${id}`);
+      eraseUser(id);
       logAction(by, `Удалил(а) пользователя: ${u.nick}`);
       break;
     case "ban": {
@@ -97,8 +97,7 @@ export async function POST(req: NextRequest) {
       const l = letterEmail({ title: "Аккаунт удалён", nick: u.nick, text, button: "Правила сайта", url: `${SITE}/faq/` });
       const mailed = await sendMail(u.email, "Ваш аккаунт удалён", l.html, l.text).catch(() => false);
       db.prepare("INSERT OR REPLACE INTO banned_emails (email_hash, nick, created, reason, by) VALUES (?, ?, ?, ?, ?)").run(emailHash(u.email), u.nick, Date.now(), reason || null, by);
-      db.prepare("DELETE FROM users WHERE id = ?").run(id);
-      db.prepare("DELETE FROM comment_likes WHERE who = ?").run(`u${id}`);
+      eraseUser(id);
       logAction(by, `Забанил(а) навсегда и удалил(а): ${u.nick}${mailed ? " (письмо отправлено)" : " (письмо не ушло)"}`);
       return json({ ok: true, mailed });
     }

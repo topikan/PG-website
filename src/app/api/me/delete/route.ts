@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { verifyPassword } from "@/server/auth";
-import { getDb } from "@/server/db";
+import { eraseUser } from "@/server/erase";
 import { guardUser, json, readJson } from "@/server/http";
 import { USER_COOKIE, userCookie } from "@/server/users";
 
@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
   if (!body.ok) return body.res;
   const p = (body.data as Record<string, unknown>)?.password;
   if (typeof p !== "string" || !verifyPassword(p, g.user.pass)) return json({ error: "Неверный пароль", fields: { password: "Неверный пароль" } }, 400);
-  getDb().prepare("DELETE FROM users WHERE id = ?").run(g.user.id);
+  eraseUser(g.user.id);
   const res = json({ ok: true });
   res.cookies.set(USER_COOKIE, "", { ...userCookie, maxAge: 0 });
   return res;
