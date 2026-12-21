@@ -32,10 +32,13 @@ else
 	}"
   ROBOTS='X-Robots-Tag "noindex, nofollow"'
 fi
-python3 - "$GATE" "$ROBOTS" <<'PY'
+# домен сайта: /etc/pg-site/domain (при переезде на новый домен — вписать туда, см. deploy/restore.sh)
+DOMAIN=$(tr -d ' \n\r' < /etc/pg-site/domain 2>/dev/null || true)
+DOMAIN=${DOMAIN:-gorodensky.net}
+python3 - "$GATE" "$ROBOTS" "$DOMAIN" <<'PY'
 import sys
 t = open("Caddyfile.tpl").read()
-t = t.replace("__GATE__", sys.argv[1]).replace("__ROBOTS__", sys.argv[2])
+t = t.replace("__GATE__", sys.argv[1]).replace("__ROBOTS__", sys.argv[2]).replace("__DOMAIN__", sys.argv[3])
 open("/etc/caddy/Caddyfile.new", "w").write(t)
 PY
 caddy validate --config /etc/caddy/Caddyfile.new --adapter caddyfile >/dev/null 2>&1 || { caddy validate --config /etc/caddy/Caddyfile.new --adapter caddyfile; exit 1; }

@@ -1,5 +1,5 @@
 # Сгенерировано deploy/caddy.sh — правки вносить в deploy/Caddyfile.tpl
-gorodensky.net {
+__DOMAIN__ {
 	encode zstd gzip
 
 	request_body {
@@ -33,6 +33,6 @@ gorodensky.net {
 	}
 }
 
-www.gorodensky.net {
-	redir https://gorodensky.net{uri} permanent
+www.__DOMAIN__ {
+	redir https://__DOMAIN__{uri} permanent
 }

@@ -12,6 +12,8 @@ Environment=PG_DATA_DIR=/var/lib/pg-site PG_MEDIA_DIR=/srv/pg-media/img SITE_URL
 EnvironmentFile=-/etc/pg-site/mail.env
 # доступ к хранилищу S3 для аудио и видео (вписывает владелец сервера; файл может отсутствовать)
 EnvironmentFile=-/etc/pg-site/s3.env
+# адрес сайта, если он не gorodensky.net (SITE_URL=https://новый-домен) — пишет deploy/restore.sh
+EnvironmentFile=-/etc/pg-site/site.env
 ExecStart=/usr/bin/node server.js
 Restart=always
 RestartSec=3
