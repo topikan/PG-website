@@ -699,6 +699,13 @@ function ArticleLinker({ taId, articles, onApply }: { taId: string; articles: { 
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const box = useRef<HTMLDivElement>(null);
+  const openRef = useRef(false);
+  openRef.current = open;
+  const close = () => {
+    setSel(null);
+    setOpen(false);
+    setQ("");
+  };
   useEffect(() => {
     const ta = document.getElementById(taId) as HTMLTextAreaElement | null;
     if (!ta) return;
@@ -736,7 +743,8 @@ function ArticleLinker({ taId, articles, onApply }: { taId: string; articles: { 
     const close = (e: Event) => {
       if (e instanceof KeyboardEvent && e.key !== "Escape") return;
       if (e.type === "mousedown" && box.current?.contains(e.target as Node)) return;
-      if (e.type === "mousedown" && (e.target as HTMLElement).id === taId) return;
+      // щелчок в текст: если список открыт — закрываем (иначе кнопка «Ссылка на статью» остаётся до нового выделения)
+      if (e.type === "mousedown" && (e.target as HTMLElement).id === taId && !openRef.current) return;
       // прокрутка самого поля или списка статей — не повод закрывать
       if (e.type === "scroll" && (e.target === document.getElementById(taId) || box.current?.contains(e.target as Node))) return;
       setSel(null);
@@ -784,7 +792,10 @@ function ArticleLinker({ taId, articles, onApply }: { taId: string; articles: { 
       ) : (
         <div className="alink__pop">
           <div className="alink__head">
-            &quot;{sel.text}&quot; → ссылка на статью:
+            <span>&quot;{sel.text}&quot; → ссылка на статью:</span>
+            <button type="button" className="alink__x" aria-label="Закрыть" title="Закрыть" onClick={close}>
+              ×
+            </button>
           </div>
           <input autoFocus placeholder="Поиск по названию" value={q} onChange={(e) => setQ(e.target.value)} />
           <ul className="alink__list">

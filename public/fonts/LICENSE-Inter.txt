@@ -1,0 +1,2 @@
+Inter (c) The Inter Project Authors (https://github.com/rsms/inter), SIL Open Font License 1.1 — https://openfontlicense.org
+Файлы inter-cyr-acc-*.woff2 — подмножество Inter 4.0 (русские буквы и надстрочные знаки).

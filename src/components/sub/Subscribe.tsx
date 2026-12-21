@@ -67,7 +67,8 @@ export default function Subscribe() {
 
   return (
     <div className="container page subpage">
-      <section className="subhero">
+      {/* ПК: слева — текст, аккаунт/оплата и частые вопросы, справа — таблица доступа. Телефон: всё по очереди */}
+      <section className="subhero sublayout">
         <div className="subhero__text">
           <div className="subhero__kicker">Подписка</div>
           <h1 className="subhero__title">
@@ -82,17 +83,19 @@ export default function Subscribe() {
               ))}
           </ul>
         </div>
-        <Compare />
+        <div className="sublayout__table">
+          <Compare />
+        </div>
+        <div className="sublayout__main">
+          <SubscribeFlow />
+          {txt.faq.length > 0 && (
+            <section className="subfaq">
+              <h2 className="subfaq__title">Частые вопросы</h2>
+              <SubFaq items={txt.faq} />
+            </section>
+          )}
+        </div>
       </section>
-
-      <SubscribeFlow />
-
-      {txt.faq.length > 0 && (
-        <section className="subfaq">
-          <h2 className="subfaq__title">Частые вопросы</h2>
-          <SubFaq items={txt.faq} />
-        </section>
-      )}
     </div>
   );
 }
