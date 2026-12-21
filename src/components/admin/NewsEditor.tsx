@@ -126,7 +126,7 @@ function PostForm({ p: init, onCancel, onSave }: { p: Post; onCancel: () => void
       <label className="field">
         <span className="field__label">Текст *</span>
         <textarea className="aform__ta" value={p.text} onChange={(e) => setP({ ...p, text: e.target.value })} rows={8} maxLength={8000} />
-        <span className="field__hint">Абзацы — через пустую строку. Ссылки работают: просто вставьте адрес https://…, или [слова](https://…), или на страницу сайта — [слушать](/book/gorod/)</span>
+        <span className="field__hint">Абзацы — через пустую строку. **Жирный**, ==другим цветом== (как в ЭСЗ — например, названия разделов). Ссылки работают: просто вставьте адрес https://…, или [слова](https://…), или на страницу сайта — [слушать](/book/gorod/)</span>
       </label>
       <div className="field">
         <span className="field__label">Картинка (по желанию)</span>
