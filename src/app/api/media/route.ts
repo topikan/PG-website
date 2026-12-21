@@ -26,9 +26,10 @@ export async function GET(req: NextRequest) {
   if (!s3Enabled()) return fail(404, "Файла нет");
   const work = catalogServer().find((w) => w.slug === slug);
   const admin = adminFromRequest(req);
-  // официальный саундтрек книги — открыт всем
+  // официальный саундтрек книги — после бесплатной регистрации (просьба автора 22.12.2026)
   const ost = /^ost-(\d{1,3})$/.exec(ch);
   if (ost && f === "audio") {
+    if (!admin && roleOfUser(userFromRequest(req)) === "guest") return fail(401, "Саундтрек откроется после бесплатной регистрации на сайте");
     const t = work && !(work.draft && !admin) ? work.soundtrack?.[Number(ost[1]) - 1] : undefined;
     if (!t || !isMediaKey(t.file)) return fail(404, "Файл ещё не загружен");
     const r = json({ url: await playUrl(t.file, TTL), ttl: TTL });

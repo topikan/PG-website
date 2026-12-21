@@ -312,7 +312,7 @@ export default function Episodes({ work }: { work: Work }) {
       </ol>
 
       {format === "audio" && work.soundtrack?.length ? (
-        <Soundtrack work={work} />
+        <Soundtrack work={work} onGate={() => setModal("register")} />
       ) : null}
 
       {modal && <AccessModal initial={modal} onClose={() => setModal(null)} />}
@@ -364,8 +364,11 @@ function PhotoThumb({ work, c, open, onOpen }: { work: string; c: Chapter; open:
 }
 
 // Официальный саундтрек: открыт всем, даже гостям
-function Soundtrack({ work }: { work: Work }) {
+// Официальный саундтрек — после бесплатной регистрации (просьба автора 22.12.2026), гостю — окно регистрации
+function Soundtrack({ work, onGate }: { work: Work; onGate: () => void }) {
   const p = usePlayer();
+  const { role } = useRole();
+  const locked = role === "guest";
   const tracks = work.soundtrack || [];
   return (
     <div className="ost">
@@ -387,27 +390,35 @@ function Soundtrack({ work }: { work: Work }) {
                 className="eps__main"
                 aria-label={on ? `Пауза: ${t.title}` : `Слушать: ${t.title}`}
                 onClick={() =>
-                  on
-                    ? p.toggle()
-                    : p.play({
-                        workSlug: work.slug,
-                        chapterSlug: slug,
-                        title: `${num}. ${t.title}`,
-                        subtitle: `Саундтрек "${work.title}" · ${t.author}`,
-                        level: "guest",
-                        cover: work.cover,
-                      })
+                  locked
+                    ? onGate()
+                    : on
+                      ? p.toggle()
+                      : p.play({
+                          workSlug: work.slug,
+                          chapterSlug: slug,
+                          title: `${num}. ${t.title}`,
+                          subtitle: `Саундтрек "${work.title}" · ${t.author}`,
+                          level: "user",
+                          cover: work.cover,
+                        })
                 }
               >
                 <span className={`eps__icon ${on ? "is-on" : ""}`}>
-                  {on ? <IconPause size={16} /> : <IconPlay size={16} />}
+                  {locked ? <IconLock size={16} /> : on ? <IconPause size={16} /> : <IconPlay size={16} />}
                 </span>
                 <span className="eps__name">
                   <span className="eps__label">{num}.</span> {t.title}
                   <span className="ost__author">Автор: {t.author}</span>
                 </span>
               </button>
-              <span className="acc acc--open">Открыто для прослушивания</span>
+              {locked ? (
+                <button type="button" className="acc acc--register" onClick={onGate}>
+                  Откроется после бесплатной регистрации на сайте
+                </button>
+              ) : (
+                <span className="acc acc--open">Открыто для прослушивания</span>
+              )}
             </li>
           );
         })}
