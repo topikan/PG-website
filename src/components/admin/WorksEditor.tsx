@@ -778,14 +778,20 @@ function ArticleLinker({ taId, articles, onApply }: { taId: string; articles: { 
     });
   const pick = (href: string) => {
     const md = `[${sel.text.replace(/[[\]]/g, "")}](${href})`;
+    // запоминаем прокрутку поля и страницы: после вставки текст не должен «улетать» вниз
+    const ta0 = document.getElementById(taId) as HTMLTextAreaElement | null;
+    const top = ta0?.scrollTop ?? 0;
+    const pageY = window.scrollY;
     onApply(sel.from, sel.to, md);
     setSel(null);
     setOpen(false);
     setQ("");
     setTimeout(() => {
       const ta = document.getElementById(taId) as HTMLTextAreaElement | null;
-      ta?.focus();
+      ta?.focus({ preventScroll: true });
       ta?.setSelectionRange(sel.from + md.length, sel.from + md.length);
+      if (ta) ta.scrollTop = top;
+      window.scrollTo({ top: pageY });
     }, 0);
   };
   return (
