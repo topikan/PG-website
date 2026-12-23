@@ -31,7 +31,8 @@ else
 		not path /soon/* /brand/* /enter /manifest.webmanifest /sw.js /icons/* /favicon.ico /api/version/
 		not header Authorization *
 	}
-	redir @noauth /soon/index.html 302
+	redir @noauth /soon/ 302
+	rewrite /soon/ /soon/index.html
 	route /enter {
 		basicauth {
 			pg $(cat "$GATE_FILE")
