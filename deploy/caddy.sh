@@ -26,7 +26,19 @@ else
     chmod 600 "$GATE_FILE"
   fi
   # иконка и сервис-воркер — без пароля: иначе браузер не может прочитать манифест и не предлагает установить иконку ПГ
-  GATE="@gated not path /manifest.webmanifest /sw.js /icons/* /favicon.ico /api/version/
+  # гости без пароля видят заглушку с таймером (/soon/), «вход» внизу заглушки спрашивает пароль
+  GATE="@noauth {
+		not path /soon/* /brand/* /enter /manifest.webmanifest /sw.js /icons/* /favicon.ico /api/version/
+		not header Authorization *
+	}
+	redir @noauth /soon/index.html 302
+	route /enter {
+		basicauth {
+			pg $(cat "$GATE_FILE")
+		}
+		redir * / 302
+	}
+	@gated not path /soon/* /brand/* /manifest.webmanifest /sw.js /icons/* /favicon.ico /api/version/
 	basicauth @gated {
 		pg $(cat "$GATE_FILE")
 	}"

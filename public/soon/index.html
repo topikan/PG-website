@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Паль Городенский — скоро открытие</title>
+<style>
+@font-face{font-family:O;src:url(o.woff2) format("woff2");font-weight:700}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#000;color:#fff;overflow:hidden;font-family:O,Oswald,Impact,sans-serif}
+.l{position:fixed;inset:-12%;background:url(bg.webp) center/cover no-repeat;will-change:transform,opacity;transition:transform .8s ease-out}
+.l2{opacity:.55;animation:f 13s ease-in-out infinite alternate}
+.a{animation:d 26s ease-in-out infinite alternate}
+@keyframes d{to{filter:brightness(1.15)}}@keyframes f{from{opacity:.1}to{opacity:.6}}
+main{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;text-align:center;padding:20px}
+img{width:min(440px,78vw);height:auto;filter:drop-shadow(0 6px 30px rgba(0,0,0,.8))}
+h1{font-size:clamp(18px,3vw,28px);letter-spacing:.18em;text-transform:uppercase;color:#e9e4dc}
+.t{display:flex;gap:clamp(10px,3vw,28px)}
+.t div{min-width:clamp(64px,16vw,130px);padding:14px 8px;background:rgba(0,0,0,.45);border:1px solid rgba(255,80,60,.45);border-radius:10px}
+.t b{display:block;font-size:clamp(36px,9vw,84px);line-height:1;color:#ff4a3a;text-shadow:0 0 24px rgba(255,60,40,.5)}
+.t span{font-size:clamp(11px,1.6vw,15px);letter-spacing:.15em;color:#bbb;text-transform:uppercase}
+p{color:#aaa;font:15px/1.4 system-ui,sans-serif}
+a.e{position:fixed;right:14px;bottom:10px;z-index:3;color:#555;font:12px system-ui,sans-serif;text-decoration:none}
+</style></head><body>
+<div class="l a" id="l1"></div><div class="l l2" id="l2" style="transform:scaleX(-1)"></div>
+<main>
+<img src="/brand/pg-logo-metal.webp" alt="Паль Городенский">
+<h1>Открытие сайта</h1>
+<div class="t"><div><b id="d">00</b><span>дней</span></div><div><b id="h">00</b><span>часов</span></div><div><b id="m">00</b><span>минут</span></div><div><b id="s">00</b><span>секунд</span></div></div>
+<p>25 декабря в 19:00 по Москве</p>
+</main>
+<a class="e" href="/enter">вход</a>
+<script>
+var T=Date.parse("2026-12-25T19:00:00+03:00"),p=function(n){return(n<10?"0":"")+n};
+function tick(){var x=Math.max(0,T-Date.now()),s=Math.floor(x/1e3);
+d.textContent=p(Math.floor(s/86400));h.textContent=p(Math.floor(s%86400/3600));m.textContent=p(Math.floor(s%3600/60));s_.textContent=p(s%60);
+if(x<=0){setTimeout(function(){location.href="/"},3000+Math.random()*7000);clearInterval(I)}}
+var s_=document.getElementById("s"),I=setInterval(tick,1000);tick();
+addEventListener("pointermove",function(e){var x=(e.clientX/innerWidth-.5),y=(e.clientY/innerHeight-.5);
+l1.style.transform="translate("+(-x*40)+"px,"+(-y*30)+"px) scale(1.06)";l2.style.transform="scaleX(-1) translate("+(x*60)+"px,"+(y*40)+"px) scale(1.1)"});
+</script></body></html>
