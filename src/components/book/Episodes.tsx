@@ -13,6 +13,8 @@ import {
 } from "@/lib/access";
 import { coverSrc } from "@/lib/asset";
 import RichText from "../RichText";
+import Rich from "../Rich";
+import { api } from "@/lib/api";
 import { formatStart, mixedName, useFormat, workFormats } from "@/lib/format";
 import { asset } from "@/lib/asset";
 import { useRole } from "../RoleProvider";
@@ -325,8 +327,41 @@ export default function Episodes({ work }: { work: Work }) {
       ) : null}
 
       {modal && <AccessModal initial={modal} onClose={() => setModal(null)} />}
-      {photos && <Gallery work={work.slug} ch={photos.slug} title={chName(photos)} onClose={() => setPhotos(null)} />}
+      {photos && (
+        <Gallery
+          key={photos.slug}
+          work={work.slug}
+          ch={photos.slug}
+          title={chName(photos)}
+          onClose={() => setPhotos(null)}
+          // «Графика»: на одном экране видео, картинки и текст — всё, что автор добавил к странице
+          before={
+            photos.formats.includes("image") && hasMedia(photos, "video") && (!photos.formats.includes("video") || canOpen(role, work, photos, "video") === "full") ? (
+              <VideoStage work={work} c={photos} open bare onGate={() => {}} onClose={() => {}} />
+            ) : undefined
+          }
+          after={photos.formats.includes("image") && (photos.hasText || photos.text?.trim()) ? <GraphicText work={work.slug} ch={photos.slug} /> : undefined}
+        />
+      )}
     </section>
+  );
+}
+
+// текст на странице «Графики» — под картинками
+function GraphicText({ work, ch }: { work: string; ch: string }) {
+  const [text, setText] = useState("");
+  useEffect(() => {
+    let live = true;
+    void api<{ texts?: Record<string, string> }>(`texts/?work=${encodeURIComponent(work)}&ch=${encodeURIComponent(ch)}`).then((r) => live && r.ok && setText(r.data.texts?.[ch] || ""));
+    return () => {
+      live = false;
+    };
+  }, [work, ch]);
+  if (!text) return null;
+  return (
+    <div className="gal__text">
+      <Rich text={text} />
+    </div>
   );
 }
 
@@ -443,12 +478,14 @@ function VideoStage({
   open,
   onGate,
   onClose,
+  bare = false,
 }: {
   work: Work;
   c: Chapter;
   open: boolean;
   onGate: () => void;
   onClose: () => void;
+  bare?: boolean; // внутри окна «Графики»: заголовок и крестик уже есть у окна
 }) {
   const v = useRef<HTMLVideoElement>(null);
   const player = usePlayer();
@@ -498,12 +535,14 @@ function VideoStage({
   };
   return (
     <div className="vstage">
-      <div className="vstage__head">
-        <div className="vstage__title">{chName(c)}</div>
-        <button className="vstage__close" onClick={onClose} aria-label="Закрыть видео" title="Закрыть видео">
-          <IconClose size={20} />
-        </button>
-      </div>
+      {!bare && (
+        <div className="vstage__head">
+          <div className="vstage__title">{chName(c)}</div>
+          <button className="vstage__close" onClick={onClose} aria-label="Закрыть видео" title="Закрыть видео">
+            <IconClose size={20} />
+          </button>
+        </div>
+      )}
       {open && !videoSrc && state === "loading" ? (
         <div className="video video--locked video--soon">
           <span className="acc acc--soon">Загружаем видео…</span>

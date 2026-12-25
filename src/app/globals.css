@@ -11923,3 +11923,13 @@ html:not(.pg-ready) .slider__pic-img {
   color: #a39e98;
   font-size: 14px;
 }
+.gal__box .vstage {
+  margin: 0 0 16px;
+}
+.gal__text {
+  margin-top: 18px;
+  color: #ded9d3;
+  font-size: 16px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}

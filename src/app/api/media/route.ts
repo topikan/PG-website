@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { adminFromRequest, clientIp } from "@/server/auth";
-import { canOpenServer, catalogServer, roleOfUser } from "@/server/catalog";
+import { canOpenPart, catalogServer, roleOfUser } from "@/server/catalog";
 import { fail, json } from "@/server/http";
 import { limited } from "@/server/limit";
 import { isMediaKey, playUrl, s3Enabled } from "@/server/s3";
@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
   const c = work?.chapters?.find((x) => x.slug === ch);
   if (!work || !c || (work.draft && !admin)) return fail(404, "Нет такой главы");
   const role = admin ? "subscriber" : roleOfUser(userFromRequest(req));
-  if (!canOpenServer(role, work, c, f)) return fail(403, "Эта глава вам пока закрыта");
+  if (!canOpenPart(role, work, c, f)) return fail(403, "Эта глава вам пока закрыта");
   const key = c.files?.[f];
   if (!isMediaKey(key)) return fail(404, "Файл ещё не загружен");
   const res = json({ url: await playUrl(key, TTL), ttl: TTL });

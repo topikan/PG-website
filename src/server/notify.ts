@@ -103,7 +103,7 @@ function enqueue(u: U, kind: UnsubKind, dedupe: string, subject: string, title: 
 const chapterOut = (w: Work, c: NonNullable<Work["chapters"]>[number]) => {
   if (w.draft || c.soon) return false;
   const files = (c as { files?: Record<string, unknown> }).files || {};
-  return (c.formats || []).some((f) => !c.soonIn?.includes(f) && (f === "text" ? typeof c.text === "string" && c.text.trim().length > 0 : f === "image" ? !!(c as { photos?: unknown[] }).photos?.length : typeof files[f] === "string" && !!files[f]));
+  return (c.formats || []).some((f) => !c.soonIn?.includes(f) && (f === "text" ? typeof c.text === "string" && c.text.trim().length > 0 : f === "image" ? !!(c as { photos?: unknown[] }).photos?.length || !!files.video || !!(typeof c.text === "string" && c.text.trim()) : typeof files[f] === "string" && !!files[f]));
 };
 
 // раз в минуту: что вышло нового с прошлого раза — в очередь подписчикам книги

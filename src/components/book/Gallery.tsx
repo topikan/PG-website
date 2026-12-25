@@ -10,7 +10,7 @@ import { IconChevron, IconClose } from "../Icons";
   с листанием (стрелки, свайп, клавиши ← →). Ссылки временные, дает их сервер только тем, кому запись открыта.
   Сохранить картинку правой кнопкой или перетаскиванием нельзя.
 */
-export default function Gallery({ work, ch, title, onClose }: { work: string; ch: string; title: string; onClose: () => void }) {
+export default function Gallery({ work, ch, title, onClose, before, after }: { work: string; ch: string; title: string; onClose: () => void; before?: React.ReactNode; after?: React.ReactNode }) {
   const [items, setItems] = useState<PhotoItem[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [i, setI] = useState<number | null>(null); // открытое на весь экран фото
@@ -62,12 +62,13 @@ export default function Gallery({ work, ch, title, onClose }: { work: string; ch
             <IconClose size={20} />
           </button>
         </div>
+        {before}
         {failed ? (
           <p className="gal__msg">Не получилось загрузить фото. Обновите страницу и попробуйте ещё раз.</p>
         ) : !items ? (
           <p className="gal__msg">Загружаем…</p>
         ) : !n ? (
-          <p className="gal__msg">Иллюстраций пока нет.</p>
+          before || after ? null : <p className="gal__msg">Иллюстраций пока нет.</p>
         ) : (
           <div className="gal__grid">
             {items.map((p, k) => (
@@ -78,6 +79,7 @@ export default function Gallery({ work, ch, title, onClose }: { work: string; ch
             ))}
           </div>
         )}
+        {after}
       </div>
 
       {i !== null && items?.[i] && (

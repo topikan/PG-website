@@ -417,7 +417,7 @@ function Editor({
               <span>{l}</span>
             </label>
           ))}
-          <div className="field__hint">На сайте порядок всегда один: текст, аудио, видео, графика. "Графика" — картинки: загружаются у главы в блоке с фото</div>
+          <div className="field__hint">На сайте порядок всегда один: текст, аудио, видео, графика. "Графика" — картинки, к ним можно добавить видео и текст: всё загружается у самой главы и открывается на одном экране</div>
         </fieldset>
         <fieldset className="aed__set">
           <legend>Части называются</legend>
@@ -587,7 +587,8 @@ function Editor({
                 </F>
                 <div className="ach__files">
                   {(["audio", "video"] as const)
-                    .filter((f) => c.formats.includes(f))
+                    // к странице "Графики" можно приложить и видео — оно откроется вместе с картинками
+                    .filter((f) => c.formats.includes(f) || (f === "video" && c.formats.includes("image")))
                     .map((f) => (
                       <MediaSlot
                         key={f}
@@ -599,7 +600,7 @@ function Editor({
                             ...x,
                             files: { ...(x.files || {}), [f]: key },
                             // длительность ставится сама (по аудио; у видео — если аудио нет)
-                            ...(dur && (f === "audio" || !x.formats.includes("audio")) ? { duration: fmtDuration(dur) } : {}),
+                            ...(dur && x.formats.includes(f) && (f === "audio" || !x.formats.includes("audio")) ? { duration: fmtDuration(dur) } : {}),
                           }))
                         }
                         onRemove={() => patchCh(c.slug, (x) => ({ ...x, files: { ...(x.files || {}), [f]: undefined } }))}
@@ -611,12 +612,14 @@ function Editor({
                   onBusy={(d) => setUploading((n) => Math.max(0, n + d))}
                   onChange={(fn) => patchCh(c.slug, (x) => ({ ...x, photos: fn(x.photos || []) }))}
                 />}
-                {c.formats.includes("text") && (
+                {(c.formats.includes("text") || c.formats.includes("image")) && (
                   <F
-                    label={w.encyclopedia ? "Текст статьи" : "Текст главы"}
+                    label={w.encyclopedia ? "Текст статьи" : c.formats.includes("text") ? "Текст главы" : "Текст под картинками"}
                     hint={
                       w.encyclopedia
                         ? "Абзацы — через пустую строку. Картинка: поставьте курсор и нажмите \"Вставить картинку\" — появится строка [[фото … | подпись]], подпись поменяйте на свою. Ссылки: [слова](/book/gorod/) или [слова](https://сайт), на другую статью: выделите слово — появится кнопка \"Ссылка на статью\", выберите статью из списка. Жирный: **слова**. Цветом: ==слова==. Заголовок раздела: отдельная строка, начинается с \"## \". Список: каждая строка начинается с \"- \""
+                        : !c.formats.includes("text")
+                          ? "Необязательно. Покажется на странице \"Графики\" под картинками. Абзацы — через пустую строку. Пусто — не показывать"
                         : "Можно вставить из Word или загрузить .txt. Абзацы — через пустую строку. Пока пусто — в читалке тестовый текст"
                     }
                   >
