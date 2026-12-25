@@ -86,9 +86,9 @@ export default function Shop() {
     return l.length > 1 ? l[0].id : id;
   };
   const isFirst = (id: string) => subs.some((s) => s.id === id && firstSub(s.section) === id);
-  useAnchor((h) => setSel(ids.split(",").includes(h) ? firstSub(h) : "all"), ids);
-  const go = (id0: string) => {
-    const id = firstSub(id0);
+  // код раздела и подраздела может совпадать (так у "Снаряжения") — поэтому сначала смотрим подраздел
+  useAnchor((h) => setSel(subs.some((s) => s.id === h) ? h : ids.split(",").includes(h) ? firstSub(h) : "all"), ids);
+  const go = (id: string) => {
     setSel(id);
     clearHash(id);
   };
@@ -110,7 +110,7 @@ export default function Shop() {
 
       <nav className="shop__tabs" aria-label="Разделы магазина">
         {[{ id: "all", title: "Всё" }, ...sections].map((s) => (
-          <button key={s.id} className={curSection === s.id ? "is-on" : ""} aria-pressed={curSection === s.id} onClick={() => go(s.id)}>
+          <button key={s.id} className={curSection === s.id ? "is-on" : ""} aria-pressed={curSection === s.id} onClick={() => go(firstSub(s.id))}>
             {s.title}
             {products.some((p) => fresh.has(p.slug) && (s.id === "all" || subs.some((x) => x.id === p.cat && x.section === s.id))) && <span className="newdot" aria-label="Есть новое" />}
           </button>
