@@ -1,5 +1,6 @@
 "use client";
 
+import { subFrom, type SubFrom } from "@/lib/gate";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -64,6 +65,7 @@ export const methodName = (m: PayMethod) =>
 export default function Subscribe() {
   useSiteVersion();
   const txt = sitePages().sub;
+  const { role } = useAccount();
 
   return (
     <div className="container page subpage">
@@ -82,6 +84,10 @@ export default function Subscribe() {
                 <li key={i}>{withPrices(t)}</li>
               ))}
           </ul>
+          {/* телефон: таблица длинная — сразу к оформлению */}
+          <button className="btn btn--red subhero__go" onClick={() => document.querySelector(".sublayout__main")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+            {role === "subscriber" ? "Продлить" : "Оформить"}
+          </button>
         </div>
         <div className="sublayout__table">
           <Compare />
@@ -101,7 +107,7 @@ export default function Subscribe() {
 }
 
 
-// Оформление/продление: статус, заявки на проверке, выбор срока и способа. На странице «Подписка» и в окне из шапки.
+// Оформление/продление: статус, заявки на проверке, выбор срока и способа. На странице «Подписка».
 export function SubscribeFlow() {
   const { ready, account, role, payments } = useAccount();
   const pending = payments.filter((p) => p.status === "pending");
@@ -276,6 +282,8 @@ function Wizard({
   const [open, setOpen] = useState(!hasPending);
   const [paid, setPaid] = useState(false);
   const [sent, setSent] = useState(false);
+  const [from, setFrom] = useState<SubFrom | null>(null);
+  useEffect(() => setFrom(subFrom()), []);
   const formRef = useRef<HTMLDivElement>(null);
   useSiteVersion();
   const pay = sitePages().pay;
@@ -322,8 +330,8 @@ function Wizard({
           <Link href="/account/#sub" className="btn btn--ghost">
             Мои платежи
           </Link>
-          <Link href="/" className="btn btn--red">
-            В каталог
+          <Link href={from?.href || "/"} className="btn btn--red">
+            {from ? "Вернуться к книге" : "В каталог"}
           </Link>
         </div>
       </div>

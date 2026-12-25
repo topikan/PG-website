@@ -1,6 +1,8 @@
 "use client";
 
+import { rememberFrom } from "@/lib/gate";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { findWork, useCatalogVersion } from "@/lib/catalog";
@@ -26,7 +28,8 @@ export default function Article({ slug, ch }: { slug: string; ch: string }) {
   const [text, setText] = useState<string | null>(null);
   const [pics, setPics] = useState<Record<string, PhotoItem>>({});
   const [view, setView] = useState<number | null>(null);
-  const [gate, setGate] = useState<"register" | "subscribe" | null>(null);
+  const router = useRouter();
+  const [gate, setGate] = useState<"register" | null>(null);
   const w = findWork(slug);
   const c = w?.chapters?.find((x) => x.slug === ch);
   const open = !!w && !!c && canOpen(role, w, c, "text") === "full";
@@ -67,7 +70,11 @@ export default function Article({ slug, ch }: { slug: string; ch: string }) {
         {!open ? (
           <div className="cmts__guest">
             <p>{needs(role, levelOf(w, c, "text")) === "register" ? "Статья откроется после бесплатной регистрации на сайте." : "Статья откроется после оформления платной подписки."}</p>
-            <button className="btn btn--red btn--sm" onClick={() => setGate(needs(role, levelOf(w, c, "text")) === "register" ? "register" : "subscribe")}>
+            <button className="btn btn--red btn--sm" onClick={() => {
+                if (needs(role, levelOf(w, c, "text")) === "register") return setGate("register");
+                rememberFrom({ href: `/book/${w.slug}/a/${c.slug}/`, name: c.title });
+                router.push("/subscribe/");
+              }}>
               {needs(role, levelOf(w, c, "text")) === "register" ? "Зарегистрироваться" : "Оформить подписку"}
             </button>
           </div>

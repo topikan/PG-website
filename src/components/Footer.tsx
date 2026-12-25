@@ -35,7 +35,7 @@ export default function Footer() {
             </span>
           )}
           <span className="footer__legal">
-            <Link href="/contacts/#donate">Поддержать автора</Link>
+            <Link href="/donate/">Поддержать автора</Link>
             <Link href="/privacy/">Политика конфиденциальности</Link>
             <Link href="/terms/">Пользовательское соглашение</Link>
           </span>

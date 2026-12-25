@@ -1,5 +1,6 @@
 "use client";
 
+import { clearHash, useAnchor } from "@/lib/anchor";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Product } from "@/data/shop";
@@ -85,20 +86,11 @@ export default function Shop() {
     return l.length > 1 ? l[0].id : id;
   };
   const isFirst = (id: string) => subs.some((s) => s.id === id && firstSub(s.section) === id);
-  useEffect(() => {
-    const read = () => {
-      const h = decodeURIComponent(window.location.hash.slice(1));
-      setSel(h && ids.split(",").includes(h) ? firstSub(h) : "all");
-    };
-    read();
-    window.addEventListener("hashchange", read);
-    return () => window.removeEventListener("hashchange", read);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ids]);
+  useAnchor((h) => setSel(ids.split(",").includes(h) ? firstSub(h) : "all"), ids);
   const go = (id0: string) => {
     const id = firstSub(id0);
     setSel(id);
-    history.replaceState(null, "", id === "all" ? window.location.pathname : `#${id}`);
+    clearHash(id);
   };
 
   const products = ready ? loadProducts().filter((p) => !p.off) : [];

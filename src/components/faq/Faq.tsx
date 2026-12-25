@@ -1,5 +1,6 @@
 "use client";
 
+import { useAnchor } from "@/lib/anchor";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -26,18 +27,11 @@ export default function Faq() {
     });
 
   // открыть вопрос из адреса (/faq/#audiofilm)
-  useEffect(() => {
-    const read = () => {
-      const h = window.location.hash.slice(1);
-      if (h && ids.split(",").includes(h)) {
-        toggle(h, true);
-        setTimeout(() => document.getElementById(h)?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
-      }
-    };
-    read();
-    window.addEventListener("hashchange", read);
-    return () => window.removeEventListener("hashchange", read);
-  }, [ids]);
+  useAnchor((h) => {
+    if (!ids.split(",").includes(h)) return;
+    toggle(h, true);
+    setTimeout(() => document.getElementById(h)?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  }, ids);
 
   const all = open.size === items.length;
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { clearHash, useAnchor } from "@/lib/anchor";
 import { daysWord, remindDays } from "@/lib/site";
 import { keepPanelInView } from "@/lib/ui";
 import { isLifetime, LIFETIME } from "@/data/payment";
@@ -84,21 +85,12 @@ type Tab = (typeof TABS)[number]["id"];
 
 function useTab(): [Tab, (t: Tab) => void] {
   const [tab, setTab] = useState<Tab>("overview");
-  useEffect(() => {
-    const read = () =>
-      setTab(
-        (TABS.find((t) => t.id === window.location.hash.slice(1))?.id as Tab) ||
-          "overview",
-      );
-    read();
-    window.addEventListener("hashchange", read);
-    return () => window.removeEventListener("hashchange", read);
-  }, []);
+  useAnchor((h) => setTab((TABS.find((t) => t.id === h)?.id as Tab) || "overview"));
   // смена вкладки без рывков: страница остаётся на месте; только если начало раздела уехало вверх за экран —
   // мягко возвращаем к началу раздела (а не к самому верху сайта)
   const go = (t: Tab) => {
     if (hasUnsaved() && !confirm("Есть несохранённые изменения. Уйти без сохранения?")) return;
-    history.replaceState(null, "", `#${t}`);
+    clearHash(t);
     setTab(t);
     keepPanelInView();
   };

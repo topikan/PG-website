@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { rememberFrom } from "@/lib/gate";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { chName, type Chapter, type Format, type Work } from "@/data/works";
 import {
@@ -63,11 +65,12 @@ const unitTitle: Record<string, string> = {
 
 export default function Episodes({ work }: { work: Work }) {
   const { role } = useRole();
+  const router = useRouter();
   const p = usePlayer();
   const list = work.chapters || [];
   const formats = workFormats(work);
   const [format, setFormat] = useFormat(formats);
-  const [modal, setModal] = useState<"register" | "subscribe" | null>(null);
+  const [modal, setModal] = useState<"register" | null>(null);
   const [video, setVideo] = useState<string | null>(null);
   const [photos, setPhotos] = useState<Chapter | null>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -86,7 +89,10 @@ export default function Episodes({ work }: { work: Work }) {
 
   const openGate = (c: Chapter, f: Format = fmtOf(c)) => {
     const n = needs(role, levelOf(work, c, f));
-    if (n === "register" || n === "subscribe") setModal(n);
+    if (n === "register") return setModal("register");
+    if (n !== "subscribe") return;
+    rememberFrom({ href: `/book/${work.slug}/`, name: work.title });
+    router.push("/subscribe/");
   };
 
   return (

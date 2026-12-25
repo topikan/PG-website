@@ -1,5 +1,6 @@
 "use client";
 
+import { clearHash } from "@/lib/anchor";
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
@@ -37,7 +38,6 @@ export default function WorksScroll() {
       if (href !== "/#works") return;
       e.preventDefault();
       if (location.pathname === "/") {
-        history.replaceState(null, "", "/#works");
         smoothToWorks(0);
         return;
       }
@@ -53,15 +53,24 @@ export default function WorksScroll() {
   // пришли на главную после такого клика — плавно вниз к каталогу
   useEffect(() => {
     if (pathname !== "/") return;
-    let go = false;
+    let go = location.hash === "#works"; // пришли по ссылке /#works извне
+    if (go) clearHash();
     try {
-      go = sessionStorage.getItem(FLAG) === "1";
+      go = sessionStorage.getItem(FLAG) === "1" || go;
       sessionStorage.removeItem(FLAG);
     } catch {}
-    if (!go) return;
+    // адрес /#works вписали, уже находясь на главной
+    const onHash = () => {
+      if (location.hash !== "#works") return;
+      clearHash();
+      smoothToWorks(0);
+    };
+    window.addEventListener("hashchange", onHash);
+    const off = () => window.removeEventListener("hashchange", onHash);
+    if (!go) return off;
     window.scrollTo(0, 0);
-    history.replaceState(null, "", "/#works");
     smoothToWorks(450);
+    return off;
   }, [pathname]);
 
   return null;

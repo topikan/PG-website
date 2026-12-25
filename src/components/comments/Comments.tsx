@@ -1,5 +1,6 @@
 "use client";
 
+import { clearHash } from "@/lib/anchor";
 import Link from "next/link";
 import AuthorText from "../AuthorText";
 
@@ -117,7 +118,10 @@ export default function Comments({
   useEffect(() => {
     if (bare || !ready || location.hash !== "#comments") return;
     const go = () => document.getElementById("comments")?.scrollIntoView({ block: "start" });
-    const a = setTimeout(go, 80);
+    const a = setTimeout(() => {
+      go();
+      clearHash();
+    }, 80);
     const b = setTimeout(go, 700); // картинка записи могла догрузиться и сдвинуть страницу
     const stop = () => clearTimeout(b);
     window.addEventListener("wheel", stop, { once: true, passive: true });

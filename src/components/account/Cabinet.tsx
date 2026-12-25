@@ -1,5 +1,6 @@
 "use client";
 
+import { clearHash, useAnchor } from "@/lib/anchor";
 import { PLACES_EVT } from "@/lib/places";
 import { pushOff, pushOn, pushState, pushTest, type PushState } from "@/lib/push";
 import { daysWord, remindDays, useSiteVersion } from "@/lib/site";
@@ -116,18 +117,16 @@ const TABS = [
 type Tab = (typeof TABS)[number]["id"];
 
 // какая вкладка открыта — по адресу (#sub и т. п.), чтобы работали ссылки и кнопка «Назад»
-function useTab(): Tab {
+function useTab(): [Tab, (t: Tab) => void] {
   const [tab, setTab] = useState<Tab>("books");
-  useEffect(() => {
-    const read = () => {
-      const h = window.location.hash.slice(1);
-      setTab((TABS.find((t) => t.id === h)?.id as Tab) || "books");
-    };
-    read();
-    window.addEventListener("hashchange", read);
-    return () => window.removeEventListener("hashchange", read);
-  }, []);
-  return tab;
+  useAnchor((h) => setTab((TABS.find((t) => t.id === h)?.id as Tab) || "books"));
+  return [
+    tab,
+    (t) => {
+      clearHash(t);
+      setTab(t);
+    },
+  ];
 }
 
 // бан — как просил автор: временный — до какой даты, ПОЖИЗНЕННО — без срока; причина, если автор её написал
@@ -173,7 +172,7 @@ function CabinetView({
   logout: () => void;
 }) {
   const router = useRouter();
-  const tab = useTab();
+  const [tab, goTab] = useTab();
   const nav = useRef<HTMLElement>(null);
   // на телефоне вкладки листаются вбок: держим выбранную в поле зрения (без прокрутки страницы)
   useEffect(() => {
@@ -209,8 +208,7 @@ function CabinetView({
                 onClick={(e) => {
                   // меняем вкладку без прыжка страницы
                   e.preventDefault();
-                  history.replaceState(null, "", `#${t.id}`);
-                  window.dispatchEvent(new HashChangeEvent("hashchange"));
+                  goTab(t.id);
                   keepPanelInView();
                 }}
               >

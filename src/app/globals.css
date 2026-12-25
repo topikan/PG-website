@@ -12099,3 +12099,33 @@ button,
     overflow-wrap: break-word;
   }
 }
+.atabs--two {
+  grid-template-columns: 1fr 1fr;
+}
+/* страницы подписки и доната: текст на тёмной подложке — на светлом дыме красное не читалось */
+.donatepage .donate,
+.subpage .subhero__text {
+  padding: 22px 24px;
+  border: 1px solid #262626;
+  border-top: 2px solid var(--red);
+  background: rgba(14, 14, 14, 0.92);
+}
+@media (max-width: 640px) {
+  .donatepage .donate,
+  .subpage .subhero__text {
+    padding: 16px 14px;
+  }
+}
+.subhero__go {
+  display: none;
+}
+@media (max-width: 760px) {
+  .subhero__go {
+    display: flex;
+    width: 100%;
+    margin-top: 16px;
+  }
+  .sublayout__main {
+    scroll-margin-top: 120px;
+  }
+}
