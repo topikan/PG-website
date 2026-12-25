@@ -11214,7 +11214,7 @@ video.fslot__play {
   align-items: start;
   max-height: max(440px, calc(100svh - var(--nav-h) - 110px));
   overflow-y: auto;
-  padding-right: 6px;
+  padding-right: 0;
   scrollbar-color: #5a1a1a transparent;
 }
 .thanks__main .nfeed {
@@ -11943,14 +11943,17 @@ body * {
 }
 /* компьютер: длинное окно подписки прокручивается вместе с фоном, без полосы внутри окна */
 @media (min-width: 641px) {
-  .modal--access {
+  .modal--access,
+  .modal--donate {
     overflow-y: auto;
     overscroll-behavior: contain;
   }
+  .modal--donate .modal__box,
   .modal--access .modal__box {
     max-height: none;
     overflow: visible;
   }
+  .modal--donate .modal__head,
   .modal--access .modal__head {
     position: sticky;
     top: -16px;
@@ -12017,4 +12020,82 @@ body * {
 .cmts--bare .cmts__replies {
   margin-left: 0;
   padding-left: 12px;
+}
+/* очень широкая картинка (логотип) в карточке — целиком, без обрезки по краям */
+.ncard--row .ncard__img.is-wide {
+  object-fit: contain;
+  background: #0b0b0b;
+}
+
+/* названия версий не рвутся посреди слова; четыре версии на телефоне — в два ряда */
+.ftabs__tab {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+@media (max-width: 640px) {
+  .eps__versions .ftabs:has(.ftabs__tab:nth-child(4)) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 400px) {
+  .eps__versions .ftabs:has(.ftabs__tab:nth-child(3)) .ftabs__tab {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+}
+/* длинный ник в шапке — с многоточием */
+.top__who {
+  min-width: 0;
+}
+.top__who > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* слова на кнопках не рвутся по буквам на узких телефонах */
+button,
+.btn {
+  overflow-wrap: break-word;
+}
+.install-btn svg,
+.install__mark {
+  flex: none;
+}
+.rd__btn,
+.rd__mode button {
+  white-space: nowrap;
+}
+.search input::-webkit-search-cancel-button {
+  filter: grayscale(1) brightness(1.7);
+}
+@media (max-width: 400px) {
+  .atabs button {
+    padding: 10px 2px;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+  }
+  .drawer__actions .install-btn {
+    padding: 0 8px;
+    font-size: 14px;
+    letter-spacing: 0.03em;
+  }
+  .rd__tools {
+    gap: 6px;
+  }
+  .rd__mode button {
+    padding-left: 6px;
+    padding-right: 6px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 480px) {
+  .adm__head {
+    flex-wrap: wrap;
+  }
+  .adm__head .cab__h,
+  .awork__name {
+    overflow-wrap: break-word;
+  }
 }

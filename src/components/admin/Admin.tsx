@@ -35,20 +35,7 @@ import { methodName } from "../sub/Subscribe";
 import { useAccount } from "../RoleProvider";
 import Avatar from "../account/Avatar";
 import Modal from "../Modal";
-import {
-  IconBag,
-  IconBell,
-  IconTelegram,
-  IconBooks,
-  IconText,
-  IconChat,
-  IconCheck,
-  IconCrown,
-  IconGear,
-  IconGrid,
-  IconImage,
-  IconUser,
-} from "../Icons";
+import { IconBag, IconBell, IconTelegram, IconBooks, IconText, IconChat, IconCheck, IconCrown, IconGear, IconGrid, IconImage, IconUser, IconUpload, IconGift } from "../Icons";
 
 /*
   Админка (этап 8). Для автора и супруги: подтверждение оплат, пользователи, комментарии,
@@ -390,6 +377,8 @@ function Panel({ who, onLogout }: { who: AdminId; onLogout: () => void }) {
     shop: <IconBag size={18} />,
     pages: <IconText size={18} />,
     notify: <IconTelegram size={18} />,
+    drive: <IconUpload size={18} />,
+    gifts: <IconGift size={18} />,
   };
 
   return (

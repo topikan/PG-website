@@ -36,7 +36,7 @@ export function ThankCard({ h }: { h: Helper }) {
       <Link href={href} className="ncard__pic" onClick={() => rememberFeed("thanks", h.id || "")} tabIndex={-1} aria-hidden>
         {h.photo ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img className="ncard__img" src={isMedia(h.photo) ? mediaSrc(h.photo) : h.photo} alt="" loading="lazy" />
+          <img className="ncard__img" onLoad={(e) => e.currentTarget.classList.toggle("is-wide", e.currentTarget.naturalWidth / e.currentTarget.naturalHeight > 2.45)} src={isMedia(h.photo) ? mediaSrc(h.photo) : h.photo} alt="" loading="lazy" />
         ) : (
           <span className="ncard__noimg" />
         )}

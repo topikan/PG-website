@@ -100,7 +100,7 @@ function NewsCard({ p }: { p: Post }) {
       <Link href={href} className="ncard__pic" onClick={() => rememberFeed("news", p.id)} tabIndex={-1} aria-hidden>
         {p.image ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img className="ncard__img" src={p.image} alt="" loading="lazy" />
+          <img className="ncard__img" onLoad={(e) => e.currentTarget.classList.toggle("is-wide", e.currentTarget.naturalWidth / e.currentTarget.naturalHeight > 2.45)} src={p.image} alt="" loading="lazy" />
         ) : (
           <span className="ncard__noimg" />
         )}
