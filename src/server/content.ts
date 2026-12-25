@@ -120,6 +120,8 @@ function shape(key: Key, v: unknown): unknown {
           for (const c of w.chapters) {
             if (!isObj(c) || typeof c.slug !== "string" || !SLUG.test(c.slug)) throw new BadData("Неверная глава");
             imagesOwn([c.cover]);
+            if (c.gphotos !== undefined && (!Array.isArray(c.gphotos) || c.gphotos.length > 200 || !c.gphotos.every(isPhotoKey))) throw new BadData("Неверный список картинок графики");
+            if (c.gtitle !== undefined && (typeof c.gtitle !== "string" || c.gtitle.length > 300)) throw new BadData("Слишком длинное название графики");
             if (c.gtext !== undefined && (typeof c.gtext !== "string" || c.gtext.length > 20000)) throw new BadData("Слишком длинный текст к графике");
             if (c.photos !== undefined && (!Array.isArray(c.photos) || c.photos.length > 200 || !c.photos.every(isPhotoKey))) throw new BadData("Неверный список фото");
           }
@@ -218,9 +220,34 @@ function shape(key: Key, v: unknown): unknown {
 
 type Row = { json: string };
 
+/*
+  Разобранные данные держим в памяти: каталог с текстами книг весит мегабайты, и разбирать его на каждый запрос — сайт
+  встаёт уже от пары десятков человек. Свежесть — по времени правки в базе (его меняют и админка, и скрипты).
+  Полученное НЕ МЕНЯТЬ: это общий объект для всех запросов. PG_FREEZE=1 (проверки) ловит такие места.
+*/
+const cache = new Map<string, { t: number; v: unknown }>();
+const freeze = (v: unknown): unknown => {
+  if (v && typeof v === "object" && !Object.isFrozen(v)) {
+    Object.freeze(v);
+    Object.values(v).forEach(freeze);
+  }
+  return v;
+};
 export function readKey(key: Key): unknown {
-  const row = getDb().prepare("SELECT json FROM content WHERE key = ?").get(key) as Row | undefined;
-  return row ? JSON.parse(row.json) : null;
+  const db = getDb();
+  const m = db.prepare("SELECT updated AS t FROM content INDEXED BY content_updated WHERE key = ?").get(key) as { t: number } | undefined;
+  if (!m) {
+    cache.delete(key);
+    return null;
+  }
+  const c = cache.get(key);
+  if (c && c.t === m.t) return c.v;
+  const row = db.prepare("SELECT json, updated AS t FROM content WHERE key = ?").get(key) as (Row & { t: number }) | undefined;
+  if (!row) return null;
+  const v = JSON.parse(row.json);
+  if (process.env.PG_FREEZE) freeze(v);
+  cache.set(key, { t: row.t, v });
+  return v;
 }
 
 // Тексты глав, которых нет в присланном каталоге (поле не прислано), сохраняем из базы — чтобы их нельзя было потерять случайно
@@ -245,12 +272,15 @@ function keepFiles(next: unknown[]): unknown[] {
   const durs = new Map<string, unknown>();
   const ost = new Map<string, unknown>();
   const photos = new Map<string, unknown[]>();
+  const gphotos = new Map<string, unknown[]>();
   for (const w of prev as { slug: string; chapters?: { slug: string; files?: Record<string, unknown> }[]; soundtrack?: { file?: unknown }[] }[]) {
     for (const c of (w.chapters || []) as { slug: string; files?: Record<string, unknown>; duration?: unknown }[]) {
       if (c.files) files.set(`${w.slug}/${c.slug}`, c.files);
       if (typeof c.duration === "string" && c.duration) durs.set(`${w.slug}/${c.slug}`, c.duration);
       const ph = (c as { photos?: unknown }).photos;
       if (Array.isArray(ph) && ph.length) photos.set(`${w.slug}/${c.slug}`, ph);
+      const gp = (c as { gphotos?: unknown }).gphotos;
+      if (Array.isArray(gp) && gp.length) gphotos.set(`${w.slug}/${c.slug}`, gp);
     }
     (w.soundtrack || []).forEach((t, i) => isMediaKey(t.file) && ost.set(`${w.slug}/${i}`, t.file));
   }
@@ -263,7 +293,8 @@ function keepFiles(next: unknown[]): unknown[] {
       // длительность (её ставит загрузка) не стирается устаревшей страницей админки
       const c1 = !c0.duration && durs.has(`${w.slug}/${c0.slug}`) ? { ...c0, duration: durs.get(`${w.slug}/${c0.slug}`) } : c0;
       // фото (их кладёт и перенос с Диска): нет поля вовсе — страница открыта раньше, оставляем из базы; [] — убрали все
-      const c = c1.photos === undefined && photos.has(`${w.slug}/${c1.slug}`) ? { ...c1, photos: photos.get(`${w.slug}/${c1.slug}`) } : c1;
+      const c2 = c1.gphotos === undefined && gphotos.has(`${w.slug}/${c1.slug}`) ? { ...c1, gphotos: gphotos.get(`${w.slug}/${c1.slug}`) } : c1;
+      const c = c2.photos === undefined && photos.has(`${w.slug}/${c1.slug}`) ? { ...c2, photos: photos.get(`${w.slug}/${c1.slug}`) } : c2;
       const old = files.get(`${w.slug}/${c.slug}`);
       const nf = c.files as Record<string, unknown> | undefined;
       if (!old) return c;
@@ -367,7 +398,8 @@ export function writeKey(key: Key, value: unknown, who: string): unknown {
   const json = JSON.stringify(v);
   if (json.length > MAX_JSON) throw new BadData("Слишком много данных");
   const db = getDb();
-  const now = Date.now();
+  const prevT = (db.prepare("SELECT updated AS t FROM content WHERE key = ?").get(key) as { t: number } | undefined)?.t || 0;
+  const now = Math.max(Date.now(), prevT + 1); // время правки всегда растёт — по нему обновляется память
   db.prepare("INSERT INTO content (key, json, updated, by) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET json = excluded.json, updated = excluded.updated, by = excluded.by").run(key, json, now, who);
   db.prepare("INSERT INTO content_log (t, who, key, size) VALUES (?, ?, ?, ?)").run(now, who, key, json.length);
   const lines = describe(key, before, v);
@@ -399,8 +431,7 @@ export function deleteKey(key: Key, who: string) {
 
 export function allContent(): Record<Key, unknown> {
   const out = Object.fromEntries(KEYS.map((k) => [k, null])) as Record<Key, unknown>;
-  const rows = getDb().prepare("SELECT key, json FROM content").all() as { key: string; json: string }[];
-  for (const r of rows) if (isKey(r.key)) out[r.key] = JSON.parse(r.json);
+  for (const k of KEYS) out[k] = readKey(k);
   return out;
 }
 
@@ -418,19 +449,29 @@ export function publicContent(): Record<Key, unknown> {
               soundtrack: ((w as { soundtrack: { file?: unknown }[] }).soundtrack).map(({ file, ...t }) => ({ ...t, ...(isMediaKey(file) ? { has: true } : {}) })),
             }
           : {}),
-        chapters: w.chapters?.map(({ text, gtext, files, photos, ...c }) => {
+        chapters: w.chapters?.map(({ text, gtext, files, photos, gphotos, ...c }) => {
           // имена файлов наружу не отдаём — только отметку «аудио/видео загружено» (ссылку даёт /api/media/ тем, кому открыто)
           const has = (["audio", "video"] as const).filter((f) => isMediaKey((files as Record<string, unknown> | undefined)?.[f]));
           const pn = Array.isArray(photos) ? photos.filter(isPhotoKey).length : 0;
-          return { ...c, ...(typeof text === "string" && text.trim() ? { hasText: true } : {}), ...(typeof gtext === "string" && gtext.trim() ? { hasGtext: true } : {}), ...(has.length ? { has } : {}), ...(pn ? { photoN: pn } : {}) };
+          const gn = Array.isArray(gphotos) ? gphotos.filter(isPhotoKey).length : 0;
+          return { ...c, ...(typeof text === "string" && text.trim() ? { hasText: true } : {}), ...(typeof gtext === "string" && gtext.trim() ? { hasGtext: true } : {}), ...(has.length ? { has } : {}), ...(pn ? { photoN: pn } : {}), ...(gn ? { gphotoN: gn } : {}) };
         }),
       }));
   return all;
 }
 
+// готовый ответ для посетителей — собираем один раз на каждую правку, а не на каждый запрос
+let pub: { rev: string; body: string } | null = null;
+export function publicContentJson(): string {
+  const rows = getDb().prepare("SELECT key, updated FROM content INDEXED BY content_updated ORDER BY key").all() as { key: string; updated: number }[];
+  const rev = rows.map((r) => `${r.key}:${r.updated}`).join(",");
+  if (pub?.rev !== rev) pub = { rev, body: JSON.stringify(publicContent()) };
+  return pub.body;
+}
+
 // Номер «ревизии» контента — время последнего изменения из админки. Открытые вкладки спрашивают его раз в минуту
 // и перезагружают данные, только если он поменялся (сам контент каждый раз не гоняется).
 export function contentRev(): number {
-  const r = getDb().prepare("SELECT MAX(updated) AS t FROM content").get() as { t: number | null } | undefined;
+  const r = getDb().prepare("SELECT MAX(updated) AS t FROM content INDEXED BY content_updated").get() as { t: number | null } | undefined;
   return r?.t || 0;
 }

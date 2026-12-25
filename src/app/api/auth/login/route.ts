@@ -10,7 +10,7 @@ export async function POST(req: NextRequest) {
   const bad = guardOrigin(req);
   if (bad) return bad;
   const ip = clientIp(req);
-  if (limited(`login:${ip}`, 20, 15 * 60000)) return fail(429, "Слишком много попыток входа. Подождите 15 минут.");
+  if (limited(`login:${ip}`, 60, 15 * 60000)) return fail(429, "Слишком много попыток входа. Подождите 15 минут.");
   const body = await readJson(req, 4096);
   if (!body.ok) return body.res;
   const d = (body.data || {}) as Record<string, unknown>;

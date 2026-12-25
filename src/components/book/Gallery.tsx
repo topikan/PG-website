@@ -10,7 +10,7 @@ import { IconChevron, IconClose } from "../Icons";
   с листанием (стрелки, свайп, клавиши ← →). Ссылки временные, дает их сервер только тем, кому запись открыта.
   Сохранить картинку правой кнопкой или перетаскиванием нельзя.
 */
-export default function Gallery({ work, ch, title, onClose, before, after }: { work: string; ch: string; title: string; onClose: () => void; before?: React.ReactNode; after?: React.ReactNode }) {
+export default function Gallery({ work, ch, title, onClose, before, after, graphic = false }: { graphic?: boolean; work: string; ch: string; title: string; onClose: () => void; before?: React.ReactNode; after?: React.ReactNode }) {
   const [items, setItems] = useState<PhotoItem[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [i, setI] = useState<number | null>(null); // открытое на весь экран фото
@@ -21,10 +21,10 @@ export default function Gallery({ work, ch, title, onClose, before, after }: { w
     // ссылки истекли (окно открыто дольше 15 минут) — берём новые, но не чаще раза в 30 секунд
     if (Date.now() - last.current < 30000) return;
     last.current = Date.now();
-    const r = await photoUrls(work, ch);
+    const r = await photoUrls(work, ch, graphic);
     if (r === null) setFailed(true);
     else setItems(r);
-  }, [work, ch]);
+  }, [work, ch, graphic]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -54,7 +54,7 @@ export default function Gallery({ work, ch, title, onClose, before, after }: { w
   const block = (e: React.SyntheticEvent) => e.preventDefault();
 
   return createPortal(
-    <div className="gal" role="dialog" aria-modal="true" aria-label={title} onClick={onClose} onContextMenu={block}>
+    <div className={`gal ${graphic ? "gal--graphic" : ""}`} role="dialog" aria-modal="true" aria-label={title} onClick={onClose} onContextMenu={block}>
       <div className="gal__box" onClick={(e) => e.stopPropagation()}>
         <div className="gal__head">
           <div className="gal__title">{title}</div>

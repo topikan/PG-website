@@ -233,7 +233,7 @@ export default function RoleProvider({
   // место в книге и в аудио: отправляем понемногу, при возврате на вкладку забираем новое с других устройств
   useEffect(() => {
     if (!ready) return;
-    const t = setInterval(() => void flushPlaces(), 15_000);
+    const t = setInterval(() => void flushPlaces(), 30_000);
     const vis = () => (document.hidden ? void flushPlaces(true) : void pullPlaces());
     const bye = () => void flushPlaces(true);
     document.addEventListener("visibilitychange", vis);

@@ -12129,3 +12129,10 @@ button,
     scroll-margin-top: 120px;
   }
 }
+/* страницы комикса — вертикальные */
+.gal--graphic .gal__grid {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.gal--graphic .gal__thumb {
+  aspect-ratio: 2 / 3;
+}

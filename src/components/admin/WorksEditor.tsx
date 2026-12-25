@@ -295,6 +295,7 @@ function Editor({
         tag: c.tag?.trim() || undefined,
         note: c.note?.trim() || undefined,
         gtext: c.gtext?.trim() || undefined,
+        gtitle: c.formats.length > 1 ? c.gtitle?.trim() || undefined : undefined,
         // в энциклопедии фото — только те, что вставлены в текст статьи
         ...(w.encyclopedia ? { photos: [...new Set([...(c.text || "").matchAll(/\[\[фото (photo\/[a-f0-9]{32}\.jpg)/g)].map((m) => m[1]))] } : {}),
         duration: c.duration?.trim() || undefined,
@@ -608,11 +609,23 @@ function Editor({
                       />
                     ))}
                 </div>
-                {!w.encyclopedia && <PhotoSlot
+                {!w.encyclopedia && c.formats.some((f) => f !== "image") && <PhotoSlot
+                  label={c.formats.includes("image") ? "Фото к главе (в \"Графике\" не видны)" : "Фото"}
                   value={c.photos || []}
                   onBusy={(d) => setUploading((n) => Math.max(0, n + d))}
                   onChange={(fn) => patchCh(c.slug, (x) => ({ ...x, photos: fn(x.photos || []) }))}
                 />}
+                {!w.encyclopedia && c.formats.includes("image") && <PhotoSlot
+                  label="Картинки графики (страницы комикса)"
+                  value={c.gphotos || []}
+                  onBusy={(d) => setUploading((n) => Math.max(0, n + d))}
+                  onChange={(fn) => patchCh(c.slug, (x) => ({ ...x, gphotos: fn(x.gphotos || []) }))}
+                />}
+                {!w.encyclopedia && c.formats.includes("image") && c.formats.length > 1 && (
+                  <F label="Название в графике" hint="Например, &quot;Страницы 1-10&quot;. Пусто — как у главы">
+                    <input value={c.gtitle || ""} onChange={(e) => setCh(i, { gtitle: e.target.value })} maxLength={300} />
+                  </F>
+                )}
                 {c.formats.includes("image") && !w.encyclopedia && (
                   <F label="Текст к графике" hint="Необязательно. Показывается под картинками, доступ — как у &quot;Графики&quot;. С текстом главы не связан. Абзацы — через пустую строку">
                     <textarea value={c.gtext || ""} onChange={(e) => setCh(i, { gtext: e.target.value })} rows={4} maxLength={20000} />
@@ -881,7 +894,9 @@ function InsertPicture({ onInsert, onBusy }: { onInsert: (key: string) => void; 
 /* Фото к главе / записи (бонус для просмотра): видно тем, кому глава открыта.
    Браузер сам уменьшает фото и кладёт в хранилище; порядок — стрелками, убрать — крестиком.
    Изменения, как и всё остальное, сохраняются кнопкой "Сохранить". */
-function PhotoSlot({ value, onChange, onBusy }: { value: string[]; onChange: (fn: (p: string[]) => string[]) => void; onBusy: (d: number) => void }) {
+function PhotoSlot({
+  label, value, onChange, onBusy }: {
+  label: string; value: string[]; onChange: (fn: (p: string[]) => string[]) => void; onBusy: (d: number) => void }) {
   const [urls, setUrls] = useState<Record<string, PhotoItem>>({});
   const [busy, setBusy] = useState<{ done: number; total: number } | null>(null);
   const [err, setErr] = useState("");
@@ -927,7 +942,7 @@ function PhotoSlot({ value, onChange, onBusy }: { value: string[]; onChange: (fn
     });
   return (
     <div className="field aed__f pslot" role="group" aria-label="Фото">
-      <span className="field__label">Фото {value.length ? `(${value.length})` : ""}</span>
+      <span className="field__label">{label} {value.length ? `(${value.length})` : ""}</span>
       {value.length > 0 && (
         <div className="pslot__grid">
           {value.map((k, i) => (

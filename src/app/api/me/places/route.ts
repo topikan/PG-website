@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { getDb } from "@/server/db";
 import { fail, guardUser, json, readJson } from "@/server/http";
-import { limited } from "@/server/limit";
+import { limitedFast } from "@/server/limit";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +33,7 @@ export function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const g = guardUser(req, { write: true });
   if (!g.ok) return g.res;
-  if (limited(`places:${g.user.id}`, 600, 10 * 60000)) return fail(429, "Слишком много запросов — подождите немного");
+  if (limitedFast(`places:${g.user.id}`, 600, 10 * 60000)) return fail(429, "Слишком много запросов — подождите немного");
   const body = await readJson(req, 40000);
   if (!body.ok) return body.res;
   const list = (body.data as { items?: unknown } | null)?.items;

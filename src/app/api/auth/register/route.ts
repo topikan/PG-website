@@ -13,8 +13,8 @@ export async function POST(req: NextRequest) {
   if (bad) return bad;
   const ip = clientIp(req);
   // попыток (с ошибками в полях) — до 30 в час, созданных аккаунтов — не больше 5 в час с одного адреса
-  if (limited(`reg-try:${ip}`, 30, H)) return fail(429, "Слишком много попыток. Попробуйте через час.");
-  if (tooMany(`reg:${ip}`, 5, H)) return fail(429, "Слишком много регистраций с вашего адреса. Попробуйте через час.");
+  if (limited(`reg-try:${ip}`, 90, H)) return fail(429, "Слишком много попыток. Попробуйте через час.");
+  if (tooMany(`reg:${ip}`, 25, H)) return fail(429, "Слишком много регистраций с вашего адреса. Попробуйте через час.");
   const body = await readJson(req, 4096);
   if (!body.ok) return body.res;
   const d = (body.data || {}) as Record<string, unknown>;

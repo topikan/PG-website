@@ -29,3 +29,21 @@ export function limited(key: string, max: number, window: number): boolean {
   hit(key);
   return false;
 }
+
+/*
+  То же, но в памяти — для частых запросов (место прослушивания, ссылки на аудио и фото): запись в базу на каждый
+  такой запрос при большом числе слушателей сама стала бы нагрузкой. После перезапуска сайта счёт начинается заново.
+*/
+const g = globalThis as { pgRate?: Map<string, { n: number; till: number }> };
+export function limitedFast(key: string, max: number, window: number): boolean {
+  const map = (g.pgRate ??= new Map());
+  const now = Date.now();
+  if (map.size > 50_000) for (const [k, v] of map) if (v.till < now) map.delete(k);
+  if (map.size > 200_000) map.clear();
+  const c = map.get(key);
+  if (!c || c.till < now) {
+    map.set(key, { n: 1, till: now + window });
+    return false;
+  }
+  return ++c.n > max;
+}

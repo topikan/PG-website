@@ -72,7 +72,7 @@ export default function Episodes({ work }: { work: Work }) {
   const [format, setFormat] = useFormat(formats);
   const [modal, setModal] = useState<"register" | null>(null);
   const [video, setVideo] = useState<string | null>(null);
-  const [photos, setPhotos] = useState<Chapter | null>(null);
+  const [photos, setPhotos] = useState<{ c: Chapter; graphic: boolean } | null>(null);
   const stage = useRef<HTMLDivElement>(null);
   // «Аудио | Видео»: в одном списке и рассказы, и ролики
   const shown = work.mixed
@@ -198,6 +198,8 @@ export default function Episodes({ work }: { work: Work }) {
             <IconPlay size={16} />
           );
 
+          const title = f === "image" && c.gtitle ? c.gtitle : c.title;
+
           const head = (
             <>
               <span
@@ -215,8 +217,8 @@ export default function Episodes({ work }: { work: Work }) {
                 </span>
               )}
               <span className="eps__name">
-                {c.label && <span className="eps__label">{c.label}{c.title ? "." : ""}</span>}{" "}
-                {c.title}
+                {c.label && !(f === "image" && c.gtitle) && <span className="eps__label">{c.label}{title ? "." : ""}</span>}{" "}
+                {title}
                 {thumb && work.mixed && (
                   <span className="eps__kind">видео</span>
                 )}
@@ -226,9 +228,11 @@ export default function Episodes({ work }: { work: Work }) {
             </>
           );
 
-          // фото: у «Графики» свой доступ, у остальных — как у главы
-          const pf: Format = c.formats.includes("image") ? "image" : f;
-          const photosOpen = canOpen(role, work, c, pf) === "full";
+          // картинки «Графики» и фото к главе — разные наборы: в «Графике» видны только её картинки, в остальных версиях — только фото главы.
+          // Исключение — «Аудио | Графика» одним списком: у записи с обеими версиями показываем оба
+          const fans: { graphic: boolean; n: number; open: boolean; f: Format }[] = [];
+          if (f !== "image" && photoCount(c)) fans.push({ graphic: false, n: photoCount(c), open, f });
+          if ((f === "image" || (work.mixed && c.formats.includes("image"))) && graphicCount(c)) fans.push({ graphic: true, n: graphicCount(c), open: canOpen(role, work, c, "image") === "full", f: "image" });
 
           // главное действие строки
           let main: React.ReactNode;
@@ -255,7 +259,7 @@ export default function Episodes({ work }: { work: Work }) {
                 onClick={() => {
                   if (f === "audio")
                     return isPlaying ? p.toggle() : p.play(trackOf(work, c));
-                  if (f === "image") return setPhotos(c);
+                  if (f === "image") return setPhotos({ c, graphic: true });
                   setVideo(c.slug);
                 }}
               >
@@ -316,9 +320,9 @@ export default function Episodes({ work }: { work: Work }) {
                   </p>
                 )}
                 {label}
-                {photoCount(c) > 0 && (
-                  <PhotoThumb work={work.slug} c={c} open={photosOpen} onOpen={() => (photosOpen ? setPhotos(c) : openGate(c, pf))} />
-                )}
+                {fans.map((x) => (
+                  <PhotoThumb key={String(x.graphic)} work={work.slug} c={c} n={x.n} graphic={x.graphic} open={x.open} onOpen={() => (x.open ? setPhotos({ c, graphic: x.graphic }) : openGate(c, x.f))} />
+                ))}
                 {c.note && (
                   <span className="eps__notex">{c.note}</span>
                 )}
@@ -335,19 +339,20 @@ export default function Episodes({ work }: { work: Work }) {
       {modal && <AccessModal initial={modal} onClose={() => setModal(null)} />}
       {photos && (
         <Gallery
-          key={photos.slug}
+          key={`${photos.c.slug}${photos.graphic}`}
+          graphic={photos.graphic}
           work={work.slug}
-          ch={photos.slug}
-          title={chName(photos)}
+          ch={photos.c.slug}
+          title={photos.graphic && photos.c.gtitle ? photos.c.gtitle : chName(photos.c)}
           onClose={() => setPhotos(null)}
           // «Графика»: картинки, подпись автора к ним и видео, если оно приложено именно к графике.
           // Текст и видео самой главы сюда не попадают — у них свои версии и свой доступ (просьба автора 25.12.2026)
           before={
-            photos.formats.includes("image") && !photos.formats.includes("video") && hasMedia(photos, "video") ? (
-              <VideoStage work={work} c={photos} open bare onGate={() => {}} onClose={() => {}} />
+            photos.graphic && !photos.c.formats.includes("video") && hasMedia(photos.c, "video") ? (
+              <VideoStage work={work} c={photos.c} open bare onGate={() => {}} onClose={() => {}} />
             ) : undefined
           }
-          after={photos.formats.includes("image") && (photos.hasGtext || photos.gtext?.trim()) ? <GraphicText work={work.slug} ch={photos.slug} /> : undefined}
+          after={photos.graphic && (photos.c.hasGtext || photos.c.gtext?.trim()) ? <GraphicText work={work.slug} ch={photos.c.slug} /> : undefined}
         />
       )}
     </section>
@@ -374,22 +379,22 @@ function GraphicText({ work, ch }: { work: string; ch: string }) {
 
 // сколько фото у главы: посетителям сервер присылает число, админке — сам список
 const photoCount = (c: Chapter) => c.photoN || c.photos?.length || 0;
+const graphicCount = (c: Chapter) => c.gphotoN || c.gphotos?.length || 0;
 
 // миниатюра первого фото в строке главы (+N, если их несколько); нажатие открывает просмотр
-function PhotoThumb({ work, c, open, onOpen }: { work: string; c: Chapter; open: boolean; onOpen: () => void }) {
+function PhotoThumb({ work, c, n, graphic, open, onOpen }: { work: string; c: Chapter; n: number; graphic: boolean; open: boolean; onOpen: () => void }) {
   // «веер» из первых фото: первое спереди, за ним чуть видны второе и третье. Миниатюры видны всем,
   // открыть фото может только тот, у кого есть доступ к главе (иначе — окно с доступом)
   const [srcs, setSrcs] = useState<string[]>([]);
-  const n = photoCount(c);
   useEffect(() => {
     let live = true;
-    photoUrls(work, c.slug)
+    photoUrls(work, c.slug, graphic)
       .then((r) => live && r && setSrcs(r.slice(0, 3).map((x) => x.thumb)))
       .catch(() => {});
     return () => {
       live = false;
     };
-  }, [work, c.slug, open, n]);
+  }, [work, c.slug, open, n, graphic]);
   const shown = srcs.length ? srcs : [""];
   return (
     <button className={`eps__fan ${open ? "" : "is-locked"} n${Math.min(3, Math.max(1, n))}`} onClick={onOpen} aria-label={open ? `Иллюстрации к "${c.title}"` : `Иллюстрации к "${c.title}" — откроются вместе с главой`}>

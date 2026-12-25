@@ -142,8 +142,8 @@ export async function previewUrl(key: string): Promise<string> {
 export type PhotoItem = { thumb: string; full?: string; key?: string }; // full — только если глава открыта
 
 // ссылки на фото главы (только если глава открыта; ссылки живут 15 минут)
-export async function photoUrls(work: string, ch: string): Promise<PhotoItem[] | null> {
-  const r = await fetch(`${base}/api/media/photos/?work=${encodeURIComponent(work)}&ch=${encodeURIComponent(ch)}`, { credentials: "same-origin", cache: "no-store" });
+export async function photoUrls(work: string, ch: string, graphic = false): Promise<PhotoItem[] | null> {
+  const r = await fetch(`${base}/api/media/photos/?work=${encodeURIComponent(work)}&ch=${encodeURIComponent(ch)}${graphic ? "&part=graphic" : ""}`, { credentials: "same-origin", cache: "no-store" });
   if (!r.ok) return null;
   const j = (await r.json().catch(() => null)) as { items?: PhotoItem[] } | null;
   return j?.items || [];

@@ -17,6 +17,26 @@ const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 
 
 const FIXES: Fix[] = [
   {
+    // у «Графики» теперь свои картинки: у записей, где есть только графика, загруженные фото — это они и есть
+    name: "2026-12-25-graphic-photos",
+    note: "Картинки \"Графики\" хранятся отдельно от фото к главам (у записей только с графикой — перенесены)",
+    run: (key, v) => {
+      if (key !== "catalog" || !Array.isArray(v)) return;
+      let changed = false;
+      const out = v.map((w) => {
+        if (!isObj(w) || !Array.isArray(w.chapters)) return w;
+        const chapters = w.chapters.map((c) => {
+          if (!isObj(c) || !Array.isArray(c.formats) || c.formats.length !== 1 || c.formats[0] !== "image" || !Array.isArray(c.photos) || !c.photos.length || c.gphotos) return c;
+          changed = true;
+          const { photos, ...rest } = c;
+          return { ...rest, gphotos: photos };
+        });
+        return { ...w, chapters };
+      });
+      return changed ? out : undefined;
+    },
+  },
+  {
     // админка стирала «видео» у выпусков в книгах «Аудио | Видео» (у книги отмечено только аудио) — возвращаем по загруженному файлу
     name: "2026-12-20-restore-empty-formats",
     note: "Вернули версию (аудио/видео) выпускам, у которых она стёрлась при сохранении, — по загруженным файлам",

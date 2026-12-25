@@ -155,6 +155,9 @@ export function getDb(): DatabaseSync {
       PRIMARY KEY (user_id, slug)
     );
     CREATE INDEX IF NOT EXISTS attempts_ip ON attempts(ip, t);
+    CREATE INDEX IF NOT EXISTS attempts_t ON attempts(t);
+    -- время правки — отдельно от самих данных: каталог с текстами весит мегабайты, а время спрашивают на каждый запрос
+    CREATE INDEX IF NOT EXISTS content_updated ON content(key, updated);
     -- почты, удалённые навсегда (бан навсегда): хранится только хеш адреса — заново с неё не зарегистрироваться
     CREATE TABLE IF NOT EXISTS banned_emails (
       email_hash TEXT PRIMARY KEY,

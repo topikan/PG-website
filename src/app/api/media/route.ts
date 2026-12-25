@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { adminFromRequest, clientIp } from "@/server/auth";
 import { canOpenPart, catalogServer, roleOfUser } from "@/server/catalog";
 import { fail, json } from "@/server/http";
-import { limited } from "@/server/limit";
+import { limitedFast } from "@/server/limit";
 import { isMediaKey, playUrl, s3Enabled } from "@/server/s3";
 import { userFromRequest } from "@/server/users";
 
@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
   const ch = q.get("ch") || "";
   const f = q.get("f");
   if (!/^[a-z0-9-]{1,80}$/.test(slug) || !/^[a-z0-9-]{1,80}$/.test(ch) || (f !== "audio" && f !== "video")) return fail(400, "Неверный адрес");
-  if (limited(`media:${clientIp(req)}`, 300, 10 * 60000)) return fail(429, "Слишком много запросов — подождите немного");
+  if (limitedFast(`media:${clientIp(req)}`, 900, 10 * 60000)) return fail(429, "Слишком много запросов — подождите немного");
   if (!s3Enabled()) return fail(404, "Файла нет");
   const work = catalogServer().find((w) => w.slug === slug);
   const admin = adminFromRequest(req);
