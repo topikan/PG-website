@@ -96,7 +96,7 @@ export const priceNum = (s: unknown) => {
   return Number.isFinite(n) && n > 0 && n < 1_000_000 ? Math.round(n * 100) / 100 : 0;
 };
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
-const SETTINGS = ["card", "yoomoney", "donateBot", "tributeSub", "tributeDonate", "yoomoneyLink", "remindDays", "rubMonth", "rubYear", "usdMonth", "usdYear"] as const;
+const SETTINGS = ["card", "yoomoney", "donateBot", "tributeSub", "tributeSubYear", "tributeDonate", "yoomoneyLink", "remindDays", "rubMonth", "rubYear", "usdMonth", "usdYear"] as const;
 
 // форма данных по ключу (подробная проверка полей — ещё и на клиенте при чтении)
 // картинка в данных — только своя: встроенная обложка/фото товара или загруженная в админке
@@ -159,7 +159,7 @@ function shape(key: Key, v: unknown): unknown {
       if (out.donateBot && !/^https:\/\/t\.me\/[A-Za-z0-9_]{4,64}\/?$/.test(out.donateBot)) throw new BadData("Ссылка на донат-бота должна быть вида https://t.me/имя_бота");
       if (out.yoomoneyLink && !/^https:\/\/(yoomoney\.ru|yookassa\.ru|money\.yandex\.ru)\/[A-Za-z0-9_/?=&.%-]{1,300}$/.test(out.yoomoneyLink))
         throw new BadData("Ссылка ЮMoney должна быть вида https://yoomoney.ru/…");
-      for (const k of ["tributeSub", "tributeDonate"] as const)
+      for (const k of ["tributeSub", "tributeSubYear", "tributeDonate"] as const)
         if (out[k] && !/^https:\/\/(web\.tribute\.tg|t\.me)\/[A-Za-z0-9_/?=&.-]{1,150}$/.test(out[k])) throw new BadData("Ссылка Tribute должна быть вида https://web.tribute.tg/…");
       if (out.remindDays && !/^([1-9]|[12][0-9]|30)$/.test(out.remindDays.trim())) throw new BadData("За сколько дней напоминать — число от 1 до 30");
       for (const k of ["usdMonth", "usdYear", "rubMonth", "rubYear"] as const)
@@ -364,7 +364,8 @@ function describe(key: Key, prev: unknown, next: unknown): string[] {
         card: "номер карты",
         yoomoney: "кошелёк ЮMoney",
         donateBot: "ссылку на донат-бота",
-        tributeSub: "ссылку Tribute для подписки",
+        tributeSub: "ссылку Tribute для подписки на месяц",
+        tributeSubYear: "ссылку Tribute для подписки на год",
         yoomoneyLink: "ссылку ЮMoney для оплаты картой",
         tributeDonate: "ссылку Tribute для донатов",
       };

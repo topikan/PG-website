@@ -42,7 +42,8 @@ export type AdminSettings = {
   card: string;
   yoomoney: string;
   donateBot: string;
-  tributeSub: string; // ссылка Tribute для оплаты подписки
+  tributeSub: string; // ссылка Tribute для оплаты подписки на месяц
+  tributeSubYear: string; // … и на год
   yoomoneyLink: string;
   remindDays: string; // за сколько дней до конца подписки напоминать (мигает кнопка и т. д.), по умолчанию 5 // страница ЮMoney для перевода на кошелёк картой любого банка
   tributeDonate: string; // ссылка Tribute для разовых донатов
@@ -78,7 +79,7 @@ function demo(): AdminData {
     bans: [],
     blocked: [],
     log: [],
-    settings: { tgAuthor: "", tgWife: "", emailComments: "", card: "", yoomoney: "", donateBot: "", tributeSub: "", tributeDonate: "", yoomoneyLink: "", remindDays: "", rubMonth: "", rubYear: "", usdMonth: "", usdYear: "" },
+    settings: { tgAuthor: "", tgWife: "", emailComments: "", card: "", yoomoney: "", donateBot: "", tributeSub: "", tributeSubYear: "", tributeDonate: "", yoomoneyLink: "", remindDays: "", rubMonth: "", rubYear: "", usdMonth: "", usdYear: "" },
   };
 }
 
@@ -140,6 +141,7 @@ export const PUBLIC_SETTINGS = [
   "yoomoney",
   "donateBot",
   "tributeSub",
+  "tributeSubYear",
   "tributeDonate",
   "yoomoneyLink",
   "remindDays",

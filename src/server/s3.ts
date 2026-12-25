@@ -1,5 +1,6 @@
 import "server-only";
 import crypto from "node:crypto";
+import type { Readable } from "node:stream";
 import {
   AbortMultipartUploadCommand,
   CompleteMultipartUploadCommand,
@@ -74,6 +75,7 @@ function s3(): S3Client {
   client = new S3Client({
     endpoint: e.endpoint,
     region: e.region,
+    requestHandler: { httpAgent: { keepAlive: true, maxSockets: 200 }, httpsAgent: { keepAlive: true, maxSockets: 200 }, connectionTimeout: 10_000 },
     forcePathStyle: true, // https://s3.twcstorage.ru/<бакет>/<ключ>
     credentials: { accessKeyId: e.key, secretAccessKey: e.secret },
     // только по необходимости считаем контрольные суммы — так работают и не-Amazon хранилища
@@ -168,6 +170,12 @@ export async function putSmall(key: string, body: Buffer, type: string) {
 // ссылка, по которой браузер админки кладёт файл целиком (фото — небольшие, без частей)
 export async function putUrl(key: string, type: string, seconds = 900) {
   return getSignedUrl(s3(), new PutObjectCommand({ Bucket: bucket(), Key: key, ContentType: type }), { expiresIn: seconds });
+}
+
+// сам файл (или его кусок) — для запасного пути через сайт, см. api/media/file
+export async function openObject(key: string, range?: string) {
+  const r = await s3().send(new GetObjectCommand({ Bucket: bucket(), Key: key, Range: range }));
+  return { body: r.Body as Readable, length: r.ContentLength, range: r.ContentRange, type: typeOf(key.split(".").pop() || "") };
 }
 
 // временная ссылка на прослушивание / просмотр

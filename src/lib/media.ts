@@ -13,13 +13,36 @@ export const MEDIA_KEY = /^(audio|video)\/[a-f0-9]{32}\.[a-z0-9]{2,4}$/;
 // загружен ли файл этой версии (у посетителей — отметка has, у админки — сам ключ файла)
 export const hasMedia = (c: Chapter, f: Format) => !!c.has?.includes(f) || MEDIA_KEY.test(c.files?.[f] || "");
 
-// временная ссылка на прослушивание/просмотр; null — закрыто или файла нет
-export async function mediaUrl(work: string, ch: string, f: "audio" | "video"): Promise<{ url: string; ttl: number } | null> {
+/*
+  У части слушателей провайдер не пропускает адрес хранилища: сайт открывается, а звук, видео и фото — нет.
+  Тогда берём те же файлы через сам сайт (/api/media/file/). Запоминаем это на 12 часов, потом снова пробуем напрямую.
+*/
+const OFF = "pg-direct-off";
+export function directOff(): boolean {
+  try {
+    return Date.now() - Number(localStorage.getItem(OFF) || 0) < 12 * 3600000;
+  } catch {
+    return false;
+  }
+}
+export function setDirectOff(on: boolean) {
+  try {
+    if (on) localStorage.setItem(OFF, String(Date.now()));
+    else localStorage.removeItem(OFF);
+  } catch {}
+}
+// сколько секунд ждём прямую ссылку, прежде чем перейти на запасной путь
+export const DIRECT_WAIT = 9;
+const viaSite = (work: string, ch: string, rest: string) => `${base}/api/media/file/?work=${encodeURIComponent(work)}&ch=${encodeURIComponent(ch)}&${rest}`;
+
+// временная ссылка на прослушивание/просмотр; null — закрыто или файла нет. direct — прямо из хранилища
+export async function mediaUrl(work: string, ch: string, f: "audio" | "video", site = directOff()): Promise<{ url: string; ttl: number; direct: boolean } | null> {
   try {
     const r = await fetch(`${base}/api/media/?work=${encodeURIComponent(work)}&ch=${encodeURIComponent(ch)}&f=${f}`, { cache: "no-store", credentials: "same-origin" });
     if (!r.ok) return null;
     const j = await r.json();
-    return typeof j?.url === "string" && /^https?:\/\//.test(j.url) ? { url: j.url, ttl: Number(j.ttl) || 3600 } : null;
+    if (typeof j?.url !== "string" || !/^https?:\/\//.test(j.url)) return null;
+    return site ? { url: viaSite(work, ch, `f=${f}`), ttl: 12 * 3600, direct: false } : { url: j.url, ttl: Number(j.ttl) || 3600, direct: true };
   } catch {
     return null;
   }
@@ -146,7 +169,30 @@ export async function photoUrls(work: string, ch: string, graphic = false): Prom
   const r = await fetch(`${base}/api/media/photos/?work=${encodeURIComponent(work)}&ch=${encodeURIComponent(ch)}${graphic ? "&part=graphic" : ""}`, { credentials: "same-origin", cache: "no-store" });
   if (!r.ok) return null;
   const j = (await r.json().catch(() => null)) as { items?: PhotoItem[] } | null;
-  return j?.items || [];
+  const items = j?.items || [];
+  if (!items.length) return items;
+  const url = (n: number, size: string) => viaSite(work, ch, `f=photo&n=${n}&size=${size}${graphic ? "&part=graphic" : ""}`);
+  if (!directOff() && (await directWorks(items[0].thumb, url(0, "thumb")))) return items;
+  return items.map((x, n) => ({ ...x, thumb: url(n, "thumb"), full: x.full ? url(n, "full") : undefined }));
+}
+
+const loads = (src: string, ms: number) =>
+  new Promise<boolean>((ok) => {
+    const i = new Image();
+    const t = setTimeout(() => ok(false), ms);
+    i.onload = () => (clearTimeout(t), ok(true));
+    i.onerror = () => (clearTimeout(t), ok(false));
+    i.src = src;
+  });
+// один раз за визит: открывается ли хранилище напрямую. Не открылось, а через сайт то же фото открылось — значит, адрес закрыт
+let probe: Promise<boolean> | null = null;
+function directWorks(direct: string, site: string): Promise<boolean> {
+  return (probe ??= (async () => {
+    if (await loads(direct, DIRECT_WAIT * 1000)) return true;
+    if (!(await loads(site, 15000))) return true; // не открылось нигде — дело не в адресе хранилища
+    setDirectOff(true);
+    return false;
+  })());
 }
 
 // уменьшить картинку в браузере и сохранить в JPEG (без лишних данных вроде геометки из EXIF)

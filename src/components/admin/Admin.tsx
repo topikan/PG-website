@@ -1372,7 +1372,8 @@ function Settings({
           {field("yoomoney", "Кошелёк ЮMoney", "4100 0000 0000 000")}
           {field("yoomoneyLink", "ЮMoney — ссылка для оплаты картой любого банка (по желанию)", "https://yoomoney.ru/…")}
           {field("card", "Номер карты Альфа-Банка", "2200 0000 0000 0000")}
-          {field("tributeSub", "Tribute — ссылка для подписки", "https://web.tribute.tg/…")}
+          {field("tributeSub", "Tribute — ссылка для подписки на месяц", "https://web.tribute.tg/…")}
+          {field("tributeSubYear", "Tribute — ссылка для подписки на год", "https://web.tribute.tg/…")}
           {field("tributeDonate", "Tribute — ссылка для донатов", "https://web.tribute.tg/…")}
         </div>
       </Sec>

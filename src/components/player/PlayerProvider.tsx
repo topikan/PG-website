@@ -6,7 +6,7 @@ import { asset, coverSrc } from "@/lib/asset";
 import { audioLimit, levelOf, type Level } from "@/lib/access";
 import { chName } from "@/data/works";
 import { useAccount, useRole } from "../RoleProvider";
-import { hasMedia, MEDIA_KEY, mediaUrl } from "@/lib/media";
+import { DIRECT_WAIT, directOff, hasMedia, MEDIA_KEY, mediaUrl, setDirectOff } from "@/lib/media";
 import { flushPlaces, PLACES_EVT, pullPlaces, savePlace } from "@/lib/places";
 
 /*
@@ -258,12 +258,16 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
     return () => window.removeEventListener(PLACES_EVT, on);
   }, [track, full]);
 
+  const wantPlay = useRef(false); // включали главу нажатием — после смены пути играем дальше сами
+  const slow = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const reload = useRef<(t: Track, at: number, autoplay: boolean) => Promise<void>>(async () => {});
   // ссылку на файл даёт сервер — только если глава открыта; ссылка временная
   const load = useCallback(
     async (t: Track, at: number, autoplay: boolean, fresh = false) => {
       const a = audio.current;
       if (!a) return;
       const my = ++req.current;
+      wantPlay.current = autoplay;
       loading.current = true;
       want.current = at;
       // включили главу: заодно спрашиваем, не слушал ли человек её на другом устройстве (ждём не дольше полутора секунд)
@@ -286,6 +290,14 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
       exp.current = Date.now() + (r.ttl - 30) * 1000;
       a.src = r.url;
       a.playbackRate = rate;
+      clearTimeout(slow.current);
+      // хранилище молчит — у провайдера может быть закрыт его адрес: берём тот же файл через сайт
+      if (r.direct)
+        slow.current = setTimeout(() => {
+          if (my !== req.current || a.readyState > 0) return;
+          setDirectOff(true);
+          void reload.current(t, want.current, autoplay);
+        }, DIRECT_WAIT * 1000);
       const go = () => {
         if (at > 0) a.currentTime = at;
         if (autoplay) a.play().catch(() => {});
@@ -295,6 +307,9 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
     },
     [rate],
   );
+  useEffect(() => {
+    reload.current = load;
+  }, [load]);
 
   const play = useCallback(
     (t: Track) => {
@@ -352,8 +367,11 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
     const onErr = () => {
       if (!live.current || tries >= 3) return;
       tries++;
+      // файл не открылся совсем — пробуем другой путь (через сайт или снова напрямую)
+      const never = a.readyState === 0;
+      if (never) setDirectOff(!directOff());
       const at = Math.max(want.current, a.currentTime || 0) || time;
-      load(track, at, !a.paused || playing);
+      load(track, at, !a.paused || playing || (never && wantPlay.current));
     };
     const onOk = () => (tries = 0);
     a.addEventListener("error", onErr);

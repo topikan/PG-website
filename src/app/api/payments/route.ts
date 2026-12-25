@@ -47,13 +47,13 @@ export async function POST(req: NextRequest) {
   const pending = (db.prepare("SELECT COUNT(*) AS n FROM payments WHERE user_id = ? AND status = 'pending'").get(g.user.id) as { n: number }).n;
   if (pending >= 3) return fail(429, "У вас уже 3 заявки на проверке — дождитесь ответа");
   const id = crypto.randomBytes(8).toString("hex");
-  let receipt: string | null = null;
-  if (typeof d.receipt === "string" && d.receipt) {
-    try {
-      receipt = saveReceipt(d.receipt, id);
-    } catch (e) {
-      return fail(400, (e as Error).message);
-    }
+  // снимок оплаты обязателен (просьба автора 26.12.2026): без него перевод не найти
+  if (typeof d.receipt !== "string" || !d.receipt) return fail(400, "Приложите снимок оплаты — без него перевод не найти. Если такого поля нет, обновите страницу");
+  let receipt: string;
+  try {
+    receipt = saveReceipt(d.receipt, id);
+  } catch (e) {
+    return fail(400, (e as Error).message);
   }
   const cur = method === "tg" ? "USD" : "RUB";
   const amount = cur === "USD" ? usdFor(months) : rubFor(months);
@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
     receipt,
     Date.now(),
   );
-  tgPayment({ id, nick: g.user.nick, amount, cur, months, method, sender, note, receipt: !!receipt });
+  tgPayment({ id, nick: g.user.nick, amount, cur, months, method, sender, note, receipt: true });
   logAction(`Пользователь ${g.user.nick}`, `Отправил(а) заявку об оплате: ${amount}${cur === "USD" ? " $" : " ₽"} за ${months === 12 ? "год" : "месяц"}`);
   return json({ ok: true, id, amount, cur });
 }

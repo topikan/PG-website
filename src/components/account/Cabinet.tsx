@@ -229,6 +229,7 @@ function CabinetView({
         </aside>
 
         <div className="cab__main">
+          <PayNotice />
           <SubCounter account={account} />
           {banActive(account) && <BanBlock ban={account.ban!} />}
           {account.via === "email" && account.emailConfirmed === false && (
@@ -262,6 +263,59 @@ function CabinetView({
   );
 }
 
+// Автор проверил оплату — сообщаем в кабинете, пока человек не нажмёт "Понятно"
+function PayNotice() {
+  const { account, payments, refresh } = useAccount();
+  const [seen, setSeen] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      setSeen(localStorage.getItem("pg-pay-seen") || "");
+    } catch {
+      setSeen("");
+    }
+  }, []);
+  // заявка на проверке — раз в минуту узнаём, не решена ли она
+  const wait = payments.some((p) => p.status === "pending");
+  useEffect(() => {
+    void refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!wait) return;
+    const id = setInterval(() => !document.hidden && void refresh(), 60_000);
+    return () => clearInterval(id);
+  }, [wait, refresh]);
+  const p = payments.filter((x) => x.status !== "pending" && x.decided && Date.now() - x.decided < 14 * DAY).sort((a, b) => b.decided! - a.decided!)[0];
+  if (seen === null || !p || seen === p.id) return null;
+  const ok = p.status === "ok";
+  const until = account?.subUntil;
+  return (
+    <div className={`cab__alert ${ok ? "cab__alert--ok" : ""}`} role="status">
+      <div className="cab__alert-text">
+        <b>{ok ? "Оплата подтверждена" : "Оплата не подтверждена"}</b>
+        <p>
+          {ok
+            ? `Спасибо! Подписка на ${p.months === 12 ? "год" : "месяц"} включена, счётчик обновлён.${until && until > Date.now() && !isLifetime(until) ? ` Действует до ${shortDate(until)}.` : ""}`
+            : `${money(p.amount, p.cur)} за ${p.months} ${months(p.months)}. ${p.reason ? `Причина: ${p.reason}` : "Проверьте перевод и отправьте заявку ещё раз."}`}
+        </p>
+      </div>
+      <div className="cab__alert-btns">
+        <button
+          className="btn btn--outline btn--sm"
+          onClick={() => {
+            setSeen(p.id);
+            try {
+              localStorage.setItem("pg-pay-seen", p.id);
+            } catch {}
+          }}
+        >
+          Понятно
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // Почта не подтверждена: ввести код из письма прямо здесь
 function ConfirmBanner({ account }: { account: Account }) {
   const [open, setOpen] = useState(false);
@@ -275,8 +329,9 @@ function ConfirmBanner({ account }: { account: Account }) {
         <p>
           {open
             ? "Введите 6 цифр из письма или нажмите в письме кнопку \"Подтвердить создание аккаунта\"."
-            : "Без этого нельзя оставлять комментарии, ставить лайки и оформлять подписку."}
+            : "Пока почта не подтверждена, нельзя оставлять комментарии, ставить лайки и оформлять подписку, а через 7 дней после регистрации такой аккаунт удаляется."}
         </p>
+        <p>Письмо с кодом пришло при регистрации. Если его нет во входящих, поищите письмо от сайта в папках &quot;Спам&quot;, &quot;Оповещения&quot; или &quot;Рассылки&quot;.</p>
       </div>
       {!open && (
         <div className="cab__alert-btns">

@@ -22,7 +22,7 @@ import { asset } from "@/lib/asset";
 import { useRole } from "../RoleProvider";
 import { usePlayer } from "../player/PlayerProvider";
 import { PLACES_EVT } from "@/lib/places";
-import { hasMedia, mediaUrl, photoUrls } from "@/lib/media";
+import { DIRECT_WAIT, directOff, hasMedia, mediaUrl, photoUrls, setDirectOff } from "@/lib/media";
 import Gallery from "./Gallery";
 import VideoPlayer from "./VideoPlayer";
 import {
@@ -123,7 +123,7 @@ export default function Episodes({ work }: { work: Work }) {
           в наушниках
         </p>
       )}
-      {work.listNote && (
+      {work.listNote?.trim() && (
         <p className="eps__note eps__note--plain">
           <RichText text={work.listNote} />
         </p>
@@ -531,6 +531,7 @@ function VideoStage({
     tries.current++;
     const at = el.currentTime;
     const wasPlaying = !el.paused;
+    if (el.readyState === 0) setDirectOff(!directOff()); // не открылось совсем — другой путь к файлу
     const r = await mediaUrl(work.slug, c.slug, "video");
     if (!r) return;
     setVideoSrc(r.url);
@@ -545,6 +546,24 @@ function VideoStage({
       else e2.addEventListener("loadedmetadata", go, { once: true });
     });
   };
+  // хранилище молчит — у провайдера может быть закрыт его адрес: берём видео через сайт
+  const again = useRef(refresh);
+  useEffect(() => {
+    again.current = refresh;
+  });
+  useEffect(() => {
+    if (!videoSrc || directOff()) return;
+    let sec = 0;
+    const id = setInterval(() => {
+      const el = v.current;
+      if (!el || el.readyState > 0) return el && clearInterval(id);
+      if (el.networkState === 2 && ++sec >= DIRECT_WAIT) {
+        clearInterval(id);
+        void again.current();
+      }
+    }, 1000);
+    return () => clearInterval(id);
+  }, [videoSrc]);
   return (
     <div className="vstage">
       {!bare && (

@@ -3060,6 +3060,16 @@ body.has-player {
 .cab__alert > div:nth-child(2) {
   flex: 1 1 220px;
 }
+.cab__alert > .cab__alert-text {
+  flex: 1 1 220px;
+}
+.cab__alert > .cab__alert-btns.cab__alert-btns {
+  flex: 0 0 auto;
+}
+.cab__alert--ok {
+  border-color: #2f7d4a;
+  background: rgba(47, 125, 74, 0.14);
+}
 .cab__alert p {
   margin: 2px 0 0;
   font-size: 14px;
@@ -9391,7 +9401,7 @@ html {
 /* способ оплаты: две панели рядом (Мир/Белкарт | остальные), внутри — строки-кнопки */
 .paygroups {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
   gap: 14px;
   align-items: stretch;
 }
@@ -9409,6 +9419,7 @@ html {
 }
 .paygroup__ways {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   margin-top: auto;
 }
@@ -9452,7 +9463,6 @@ html {
   font-size: 17px;
   font-weight: 600;
   color: #fff;
-  white-space: nowrap;
   letter-spacing: 0.02em;
 }
 .payway__txt small {
@@ -9469,11 +9479,6 @@ html {
 .payway.is-on .payway__dot {
   border-color: var(--red);
   background: radial-gradient(circle, var(--red) 0 4px, transparent 5px);
-}
-@media (max-width: 640px) {
-  .paygroups {
-    grid-template-columns: 1fr;
-  }
 }
 .paygroup__h {
   margin: 0 0 6px;

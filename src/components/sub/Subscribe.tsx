@@ -268,6 +268,16 @@ function Copy({ value, label }: { value: string; label: string }) {
   );
 }
 
+const PAY_KEY = "pg-pay";
+function readPay(): { n: number; m: string; paid: boolean } | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(PAY_KEY) || "null");
+    return v && plans.some((p) => p.months === v.n) && Date.now() - v.t < DAY ? { n: v.n, m: String(v.m), paid: v.paid === true } : null;
+  } catch {
+    return null;
+  }
+}
+
 function Wizard({
   renew,
   hasPending,
@@ -277,6 +287,7 @@ function Wizard({
 }) {
   const { account, refresh } = useAccount();
   const [n, setN] = useState(1);
+  const kept = useRef(false);
   const plan = plans.find((p) => p.months === n) || plans[0];
   const [m, setM] = useState<Method>(methods[0]);
   const [open, setOpen] = useState(!hasPending);
@@ -285,6 +296,27 @@ function Wizard({
   const [from, setFrom] = useState<SubFrom | null>(null);
   useEffect(() => setFrom(subFrom()), []);
   const formRef = useRef<HTMLDivElement>(null);
+  // Человек уходит платить в банк или Tribute, и телефон может выгрузить страницу.
+  // Поэтому срок, способ и открытую форму "Я оплатил" запоминаем (на сутки), иначе срок сбрасывался на месяц.
+  useEffect(() => {
+    const s = readPay();
+    if (s) {
+      setN(s.n);
+      setM(methods.find((x) => x.id === s.m) || methods[0]);
+      if (s.paid) {
+        setPaid(true);
+        setOpen(true);
+      }
+    }
+    kept.current = true;
+  }, []);
+  useEffect(() => {
+    if (!kept.current) return;
+    try {
+      if (sent) localStorage.removeItem(PAY_KEY);
+      else localStorage.setItem(PAY_KEY, JSON.stringify({ n, m: m.id, paid, t: Date.now() }));
+    } catch {}
+  }, [n, m, paid, sent]);
   useSiteVersion();
   const pay = sitePages().pay;
   const [req, setReq] = useState<ReturnType<typeof adminRequisites>>({});
@@ -304,6 +336,7 @@ function Wizard({
   const cur = isUsd(m.id) ? "USD" : "RUB";
   const amount = cur === "USD" ? priceFor(n) : rubFor(n);
   const sum = money(amount, cur);
+  const tribute = (n === 12 && req.tributeSubYear) || req.tributeSub;
   const reqValue = (x: Method) =>
     (x.id === "card" && req.card) ||
     (x.id === "yoomoney" && req.yoomoney) ||
@@ -430,12 +463,15 @@ function Wizard({
           </h3>
           {m.id === "tg" ? (
             <div className="reqs guard-off">
-              {req.tributeSub ? (
-                <a href={req.tributeSub} target="_blank" rel="noopener noreferrer" className="sbtn sbtn--tribute reqs__tg">
-                  Tribute
+              {tribute ? (
+                <a href={tribute} target="_blank" rel="noopener noreferrer" className="sbtn sbtn--tribute reqs__tg">
+                  Tribute — {n === 12 ? "на год" : "на месяц"}, {usd(priceFor(n))}
                 </a>
               ) : (
                 <p className="reqs__text">Ссылка на Tribute появится здесь после запуска сайта.</p>
+              )}
+              {tribute && n === 12 && !req.tributeSubYear && (
+                <p className="reqs__text">В Tribute выберите &quot;Другая сумма&quot; (Other Amount) и впишите {usd(priceFor(12))}.</p>
               )}
             </div>
           ) : (
@@ -474,10 +510,11 @@ function Wizard({
           ) : (
             <PaidForm
               method={m.id}
+              terms={plans.map((p) => ({ months: p.months, label: p.label, price: cur === "USD" ? usd(priceFor(p.months)) : `${usd(priceFor(p.months))} (≈ ${rub(rubFor(p.months))})` }))}
+              onTerm={setN}
               onSubmit={async (data) => {
                 // сумму сервер считает сам — по цене и реквизитам из админки
                 const r = await api("payments/", "POST", {
-                  months: n,
                   method: m.id,
                   ...data,
                 });
@@ -524,22 +561,37 @@ async function shrink(file: File): Promise<string> {
   }
 }
 
+// что должно быть на снимке — у каждого способа своё
+const shotHint: Record<PayMethod, string> = {
+  card: "Снимок экрана с оплатой целиком: сумма, дата, время и печать банка. Если банк отдаёт чек файлом PDF, откройте его и сделайте снимок экрана.",
+  yoomoney: "Снимок экрана с переводом: сумма, дата и номер операции.",
+  tg: "Снимок экрана с оплатой из Tribute: сумма и дата.",
+  crypto: "Снимок экрана с переводом: сумма и дата.",
+};
+
 function PaidForm({
   method,
+  terms,
+  onTerm,
   onSubmit,
 }: {
   method: PayMethod;
+  terms: { months: number; label: string; price: string }[];
+  onTerm: (months: number) => void;
   onSubmit: (d: {
+    months: number;
+    receipt: string;
     sender: string;
     note?: string;
-    receipt?: string;
   }) => Promise<string | null>;
 }) {
   const [sender, setSender] = useState("");
+  const [term, setTerm] = useState(0); // за какой срок заплатил — человек отвечает сам, ничего не отмечено заранее
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
   const [receipt, setReceipt] = useState<string>();
   const [err, setErr] = useState<{
+    term?: string;
     sender?: string;
     name?: string;
     file?: string;
@@ -585,6 +637,7 @@ function PaidForm({
       noValidate
       onSubmit={async (e) => {
         e.preventDefault();
+        if (!term) return setErr({ term: "Отметьте, за какой срок вы заплатили" });
         const n = name.trim().slice(0, 60);
         let s = sender.trim();
         if (method === "card") {
@@ -603,8 +656,11 @@ function PaidForm({
           s = `${n ? `${n}, ` : ""}кошелёк ${digits.replace(/(\d{4})(?=\d)/g, "$1 ")}`;
         } else if (s.length < 2)
           return setErr({ sender: "Напишите ник, с которого платили" });
+        if (!receipt) return setErr({ file: "Приложите снимок оплаты — без него заявка не отправится" });
+        setErr({});
         setSending(true);
         const problem = await onSubmit({
+          months: term,
           sender: s.slice(0, 100),
           note: note.trim().slice(0, 300) || undefined,
           receipt,
@@ -613,6 +669,35 @@ function PaidForm({
         if (problem) setErr({ form: problem });
       }}
     >
+      <div className={`field ${err.term ? "has-error" : ""}`}>
+        <span className="field__label" id="pf-term">
+          За какой срок вы заплатили?
+        </span>
+        <div className="choice choice--period" role="radiogroup" aria-labelledby="pf-term">
+          {terms.map((t) => (
+            <button
+              key={t.months}
+              type="button"
+              role="radio"
+              aria-checked={term === t.months}
+              className={`choice__item ${term === t.months ? "is-on" : ""}`}
+              onClick={() => {
+                setTerm(t.months);
+                onTerm(t.months);
+                setErr((e) => ({ ...e, term: undefined }));
+              }}
+            >
+              <span className="choice__title">{t.label}</span>
+              <span className="choice__sub">{t.price}</span>
+            </button>
+          ))}
+        </div>
+        {err.term && (
+          <div className="field__err" role="alert">
+            {err.term}
+          </div>
+        )}
+      </div>
       {method !== "tg" && (
         <div className={`field ${err.name ? "has-error" : ""}`}>
           <label htmlFor="pf-name">
@@ -675,8 +760,8 @@ function PaidForm({
         )}
       </div>
 
-      <div className="field">
-        <span className="field__label">Чек или снимок экрана (по желанию)</span>
+      <div className={`field ${err.file ? "has-error" : ""}`}>
+        <span className="field__label">Снимок оплаты (обязательно)</span>
         {receipt ? (
           <div className="receipt">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -696,9 +781,10 @@ function PaidForm({
             onClick={() => file.current?.click()}
             disabled={busy}
           >
-            <IconUpload size={20} /> {busy ? "Загружаю…" : "Приложить чек"}
+            <IconUpload size={20} /> {busy ? "Загружаю…" : "Приложить снимок"}
           </button>
         )}
+        <div className="field__hint">{shotHint[method]}</div>
         {err.file && (
           <div className="field__err" role="alert">
             {err.file}

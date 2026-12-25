@@ -132,7 +132,7 @@ export function contactLinks(c: ShopContacts, product: string) {
     emailText: email,
     tg: tg ? `https://t.me/${tg}` : "",
     tgText: tg ? `@${tg}` : "",
-    vk: vk ? `https://vk.me/${vk}` : "",
+    vk: vk ? `https://vk.ru/${vk}` : "",
     vkText: vk ? `vk.ru/${vk}` : "",
   };
 }
