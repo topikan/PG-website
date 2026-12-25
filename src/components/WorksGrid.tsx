@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Format } from "@/data/works";
 import { catalog, useCatalogVersion } from "@/lib/catalog";
-import { workFormats } from "@/lib/format";
+import { allFormats } from "@/lib/format";
 import WorkCard from "./WorkCard";
 import { useAccount } from "./RoleProvider";
 import { applyOrder, getOverrides } from "@/lib/overrides";
@@ -32,9 +32,10 @@ const DEFAULT: F = { format: "all", age: "all", series: "all", sort: "popular" }
 const OPTIONS = {
   format: [
     ["all", "Все"],
-    ["audio", "Аудио"],
     ["text", "Текст"],
+    ["audio", "Аудио"],
     ["video", "Видео"],
+    ["image", "Графика"],
   ],
   age: [
     ["all", "Все"],
@@ -109,7 +110,7 @@ function Segmented<K extends "format" | "age" | "sort">({
   );
 }
 
-export default function WorksGrid({ title = "Произведения", pageSize = 12 }: { title?: string; pageSize?: number }) {
+export default function WorksGrid({ title = "Творчество", pageSize = 12 }: { title?: string; pageSize?: number }) {
   const [f, setF] = useState<F>(DEFAULT);
   const [shown, setShown] = useState(pageSize);
   const [sheet, setSheet] = useState(false);
@@ -142,7 +143,7 @@ export default function WorksGrid({ title = "Произведения", pageSize
     const out = applyOrder(catalog(), ready ? getOverrides().order : undefined).filter(
       (w) =>
         (adult !== "hide" || !w.adult) &&
-        (f.format === "all" || workFormats(w).includes(f.format)) &&
+        (f.format === "all" || allFormats(w).includes(f.format)) &&
         (f.age === "all" || (f.age === "adult" ? !!w.adult : !w.adult)) &&
         (f.series === "all" || w.series === f.series),
     );

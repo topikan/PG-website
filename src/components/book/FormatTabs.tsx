@@ -2,10 +2,10 @@
 
 import type { Format } from "@/data/works";
 import { formatName } from "@/lib/format";
-import { IconHeadphones, IconPlay, IconText } from "../Icons";
+import { IconHeadphones, IconImage, IconPlay, IconText } from "../Icons";
 
 export const formatIcon = (f: Format, size = 16) =>
-  f === "audio" ? <IconHeadphones size={size} /> : f === "text" ? <IconText size={size} /> : <IconPlay size={size - 2} />;
+  f === "audio" ? <IconHeadphones size={size} /> : f === "text" ? <IconText size={size} /> : f === "image" ? <IconImage size={size} /> : <IconPlay size={size - 2} />;
 
 // Переключатель формата: Аудио / Текст / Видео
 export default function FormatTabs({

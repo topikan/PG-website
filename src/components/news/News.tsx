@@ -113,7 +113,9 @@ function NewsCard({ p }: { p: Post }) {
           <Link href={href} className="ncard__read" onClick={() => rememberFeed("news", p.id)}>
             Читать
           </Link>
-          <span className="ncard__meta">Комментарии: {count ?? "…"}</span>
+          <Link href={`${href}#comments`} className="ncard__meta ncard__cmts" onClick={() => rememberFeed("news", p.id)}>
+            Комментарии: {count ?? "…"}
+          </Link>
           <span className="ncard__meta ncard__likes" aria-label={`Лайков: ${likes}`}>
             <IconHeart size={15} /> {likes}
           </span>

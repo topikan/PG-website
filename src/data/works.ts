@@ -1,7 +1,7 @@
 // Данные произведений. Потом их заменит база данных и админка.
 import type { Level } from "@/lib/access";
 
-export type Format = "audio" | "text" | "video";
+export type Format = "audio" | "text" | "video" | "image";
 export type Access = "free" | "sub";
 
 // Глава большой книги, рассказ (эпизод) сборника или серия сериала
@@ -55,7 +55,7 @@ export interface Work {
   chapters?: Chapter[];
   addedAt?: number; // когда добавлено — для баннера «Новая книга»
   draft?: boolean; // черновик: на сайте не показывается
-  mixed?: boolean; // аудио и видео в одном списке, одна кнопка «Аудио | Видео»
+  mixed?: boolean | "image"; // всё одним списком, одна кнопка: true — «Аудио | Видео», "image" — «Аудио | Графика»
   status?: "done" | "ongoing"; // плашка на странице книги: «Проект завершён» / «Проект в работе»
   statusText?: string; // текст плашки целиком — пишет автор (цвет — по status: done зелёная, ongoing красная)
   statusWhat?: string; // «Проект в работе, <это> выходят по мере готовности» — главы, рассказы, эпизоды…
@@ -771,4 +771,5 @@ export const formatLabel: Record<Format, string> = {
   audio: "Аудио",
   text: "Текст",
   video: "Видео",
+  image: "Графика",
 };

@@ -27,6 +27,7 @@ const FORMATS: [Format, string][] = [
   ["text", "Текст"],
   ["audio", "Аудио"],
   ["video", "Видео"],
+  ["image", "Графика"],
 ];
 const UNITS: [string, string, string][] = [
   // единица, как называется во множественном, метка
@@ -34,6 +35,9 @@ const UNITS: [string, string, string][] = [
   ["эпизод", "Эпизоды", "Эпизод"],
   ["рассказ", "Рассказы", "Рассказ"],
   ["серия", "Серии", "Серия"],
+  ["запись", "Записи", "Запись"],
+  ["выпуск", "Выпуски", "Выпуск"],
+  ["страница", "Страницы", "Страница"],
   ["статья", "Статьи (энциклопедия)", "Статья"],
 ];
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX"];
@@ -51,7 +55,7 @@ const blank = (): Work => ({
 });
 
 // какие версии можно отметить у главы: у книги «Аудио | Видео» одним списком — и аудио, и видео
-const chFormats = (w: Work): Format[] => (w.mixed ? [...new Set<Format>([...w.formats, "audio", "video"])] : w.formats);
+const chFormats = (w: Work): Format[] => (w.mixed ? [...new Set<Format>([...w.formats, "audio", w.mixed === "image" ? "image" : "video"])] : w.formats);
 
 export default function WorksEditor() {
   const [list, setList] = useState<Work[]>([]);
@@ -263,7 +267,7 @@ function Editor({
     if (!title) return setErr("Напишите название");
     const slug = slugify(w.slug);
     if (taken.includes(slug)) return setErr("Такой адрес уже занят другой книгой — поменяйте \"Адрес страницы\"");
-    if (!w.formats.length) return setErr("Отметьте хотя бы одну версию: текст, аудио или видео");
+    if (!w.formats.length) return setErr("Отметьте хотя бы одну версию: текст, аудио, видео или графика");
     if (chapters.some((c) => !c.title.trim() && !c.label.trim())) return setErr("У каждой главы должно быть название или номер");
     const paragraphs = about
       .split(/\n\s*\n/)
@@ -413,7 +417,7 @@ function Editor({
               <span>{l}</span>
             </label>
           ))}
-          <div className="field__hint">Порядок кнопок на сайте — как отмечено</div>
+          <div className="field__hint">На сайте порядок всегда один: текст, аудио, видео, графика. "Графика" — картинки: загружаются у главы в блоке с фото</div>
         </fieldset>
         <fieldset className="aed__set">
           <legend>Части называются</legend>
@@ -461,8 +465,12 @@ function Editor({
             <span>Новые части добавлять наверх списка</span>
           </label>
           <label className="check">
-            <input type="checkbox" checked={!!w.mixed} onChange={(e) => set({ mixed: e.target.checked || undefined })} />
+            <input type="checkbox" checked={w.mixed === true} onChange={(e) => set({ mixed: e.target.checked || undefined })} />
             <span>Аудио и видео одним списком, кнопка "Аудио | Видео" (как в "Послесловии")</span>
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={w.mixed === "image"} onChange={(e) => set({ mixed: e.target.checked ? "image" : undefined })} />
+            <span>Аудио и графика одним списком, кнопка "Аудио | Графика"</span>
           </label>
         </fieldset>
       </div>

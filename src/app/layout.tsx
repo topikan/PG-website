@@ -38,8 +38,8 @@ export const metadata: Metadata = {
     locale: "ru_RU",
     images: [{ url: "/icons/icon-512.png", width: 512, height: 512, alt: "ПГ" }],
   },
-  // Прототип: закрыт от поисковиков
-  robots: { index: false, follow: false },
+  // открыт для поисковиков; пока сайт закрыт таймером, индексацию запрещает Caddy (X-Robots-Tag)
+  robots: { index: true, follow: true },
   manifest: asset("/manifest.webmanifest"),
   icons: {
     icon: [

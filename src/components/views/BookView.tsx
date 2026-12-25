@@ -17,7 +17,7 @@ import Comments from "@/components/comments/Comments";
 import { Placeholder } from "@/components/Blocks";
 
 // что «выходит по мере готовности», если автор не вписал своё слово
-const UNIT_PLURAL: Record<string, string> = { глава: "главы", рассказ: "рассказы", серия: "серии", эпизод: "эпизоды", запись: "записи" };
+const UNIT_PLURAL: Record<string, string> = { глава: "главы", рассказ: "рассказы", серия: "серии", эпизод: "эпизоды", запись: "записи", страница: "страницы" };
 
 // Страница произведения. Данные — из каталога, который автор правит в админке.
 export default function BookView({ slug }: { slug: string }) {
@@ -28,6 +28,8 @@ export default function BookView({ slug }: { slug: string }) {
   useEffect(() => {
     if (ready && w) markWorkSeen(w.slug);
   }, [ready, w]);
+  // новой книги нет во встроенном списке — ждём данные с сервера, а не показываем «404» на миг
+  if (!w && !ready) return <div className="container page"><div className="auth__skeleton" aria-hidden /></div>;
   if (!w || (w.draft && ready && !localStorage.getItem("pg-admin")))
     return <Placeholder title="Произведение не найдено" stage="404" />;
   // другие книги серии: та же «Серия» (без учёта регистра и пробелов) или книга выбрана в «Связанные книги» (в любую сторону)
@@ -42,7 +44,7 @@ export default function BookView({ slug }: { slug: string }) {
     <div className="container page">
       <AdultGate adult={!!w.adult || !!w.chapters?.some((c) => c.adult)} />
       <nav className="crumbs" aria-label="Навигация">
-        <Link href="/#works">Произведения</Link>
+        <Link href="/#works">Творчество</Link>
         <span>/</span>
         <span>{name}</span>
       </nav>
@@ -123,7 +125,7 @@ export default function BookView({ slug }: { slug: string }) {
       )}
 
       <Link href="/#works" className="btn btn--ghost back-btn">
-        ← Ко всем произведениям
+        ← Ко всему творчеству
       </Link>
     </div>
   );

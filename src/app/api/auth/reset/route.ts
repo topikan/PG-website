@@ -37,6 +37,6 @@ export async function POST(req: NextRequest) {
   // письмо со ссылкой дошло — значит, почта настоящая
   getDb().prepare("UPDATE users SET confirmed = 1 WHERE id = ?").run(u.id);
   const res = json({ ok: true });
-  res.cookies.set(USER_COOKIE, createSession(u.id, ip), userCookie);
+  res.cookies.set(USER_COOKIE, createSession(u.id, ip, req), userCookie);
   return res;
 }

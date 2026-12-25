@@ -7,6 +7,7 @@ import { audioLimit, levelOf, type Level } from "@/lib/access";
 import { chName } from "@/data/works";
 import { useAccount, useRole } from "../RoleProvider";
 import { hasMedia, MEDIA_KEY, mediaUrl } from "@/lib/media";
+import { flushPlaces, PLACES_EVT, pullPlaces, savePlace } from "@/lib/places";
 
 /*
   Общий аудиоплеер сайта. Живёт в общем каркасе страницы, поэтому звук
@@ -58,6 +59,14 @@ const SILENCE = "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2
 const RATES = [1, 1.25, 1.5, 1.75, 2, 0.75];
 const posKey = (t: Track) => `pg-pos:${t.workSlug}/${t.chapterSlug}`;
 // что играло — чтобы после обновления страницы плеер остался на месте (на паузе), как в YouTube Music
+const readPos = (t: Track): number => {
+  try {
+    const n = Number(localStorage.getItem(posKey(t)) || 0);
+    return Number.isFinite(n) && n > 0 ? n : 0; // испорченное сохранение не ломает плеер
+  } catch {
+    return 0;
+  }
+};
 const SAVED = "pg-player";
 interface Saved {
   track: Track;
@@ -113,6 +122,20 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
   const limit = track ? limitFor(track) : Infinity;
   const full = limit === Infinity;
 
+  // запомнить место в главе (для кнопки "Продолжить" и для других устройств человека)
+  const now = useRef<{ track: Track | null; full: boolean }>({ track: null, full: false });
+  useEffect(() => {
+    now.current = { track, full };
+  }, [track, full]);
+  const keepPos = useCallback(() => {
+    const { track: t, full: f } = now.current;
+    const a = audio.current;
+    if (!t || !f || !a) return;
+    if (live.current && a.ended) return savePlace(posKey(t), "0"); // дослушали — в следующий раз с начала
+    const at = Math.floor((live.current ? a.currentTime : want.current) || 0);
+    if (at > 0 && !(live.current && a.readyState < 1)) savePlace(posKey(t), String(at));
+  }, []);
+
   // один <audio> на весь сайт
   useEffect(() => {
     const a = new Audio();
@@ -133,7 +156,12 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
     };
     const onMeta = () => live.current && setDuration(a.duration || 0);
     const onPlay = () => live.current && setPlaying(true);
-    const onPause = () => setPlaying(false);
+    const onPause = () => {
+      setPlaying(false);
+      if (!live.current) return;
+      keepPos();
+      void flushPlaces();
+    };
     a.addEventListener("timeupdate", onTime);
     a.addEventListener("loadedmetadata", onMeta);
     a.addEventListener("play", onPlay);
@@ -145,7 +173,7 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
       a.removeEventListener("play", onPlay);
       a.removeEventListener("pause", onPause);
     };
-  }, []);
+  }, [keepPos]);
 
   // после обновления страницы — тот же трек на том же месте, на паузе (браузер не даёт включить звук без нажатия)
   const restored = useRef(false);
@@ -157,7 +185,8 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
     if (!v) return;
     const lim = limitFor(v.track);
     if (lim === 0) return; // глава больше не открыта этому человеку
-    const at = Math.min(v.at, lim === Infinity ? v.at : lim);
+    // место могло уйти вперёд на другом устройстве — тогда оно уже в сохранённых местах
+    const at = lim === Infinity ? readPos(v.track) || v.at : Math.min(v.at, lim);
     live.current = false;
     want.current = at;
     setTrack(v.track);
@@ -208,23 +237,43 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
     if (!track || !full) return;
     const id = setInterval(() => {
       try {
-        if (audio.current) localStorage.setItem(posKey(track), String(Math.floor(audio.current.currentTime)));
+        keepPos();
       } catch {}
     }, 4000);
     return () => clearInterval(id);
+  }, [track, full, keepPos]);
+
+  // человек послушал дальше на другом устройстве, а здесь стоит на паузе — переставляем и здесь
+  useEffect(() => {
+    if (!track || !full) return;
+    const on = (e: Event) => {
+      const a = audio.current;
+      if (!a || loading.current || !a.paused || !(e as CustomEvent<string[]>).detail?.includes(posKey(track))) return;
+      const at = readPos(track);
+      want.current = at;
+      setTime(at);
+      if (live.current && a.readyState >= 1) a.currentTime = at;
+    };
+    window.addEventListener(PLACES_EVT, on);
+    return () => window.removeEventListener(PLACES_EVT, on);
   }, [track, full]);
 
   // ссылку на файл даёт сервер — только если глава открыта; ссылка временная
   const load = useCallback(
-    async (t: Track, at: number, autoplay: boolean) => {
+    async (t: Track, at: number, autoplay: boolean, fresh = false) => {
       const a = audio.current;
       if (!a) return;
       const my = ++req.current;
       loading.current = true;
       want.current = at;
-      const r = await mediaUrl(t.workSlug, t.chapterSlug, "audio");
+      // включили главу: заодно спрашиваем, не слушал ли человек её на другом устройстве (ждём не дольше полутора секунд)
+      const [r] = await Promise.all([
+        mediaUrl(t.workSlug, t.chapterSlug, "audio"),
+        fresh ? Promise.race([pullPlaces(), new Promise<void>((ok) => setTimeout(ok, 1500))]) : null,
+      ]);
       if (my !== req.current) return; // пока ждали, включили другую главу
       loading.current = false;
+      if (fresh && want.current === at) want.current = readPos(t);
       at = want.current; // пока ждали ссылку, могли перемотать
       if (!r) {
         live.current = false;
@@ -263,6 +312,8 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
         a.play().catch(() => {});
         return void load(t, want.current, true);
       }
+      keepPos(); // где остановились в прошлой главе
+      now.current = { track: t, full: limitFor(t) === Infinity };
       setTrack(t);
       setPreviewEnded(false);
       const w = getWork(t.workSlug);
@@ -273,26 +324,24 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
       setMissing(!has);
       if (!has) {
         req.current++;
+        loading.current = false;
+        want.current = 0;
         live.current = false;
         a.pause();
         a.removeAttribute("src");
         return;
       }
       try {
-        if (!t.chapterSlug.startsWith("ost-")) localStorage.setItem(`pg-last:${t.workSlug}`, t.chapterSlug); // для кнопки «Продолжить слушать»
+        if (!t.chapterSlug.startsWith("ost-")) savePlace(`pg-last:${t.workSlug}`, t.chapterSlug); // для кнопки «Продолжить слушать»
       } catch {}
       // разрешение на звук — прямо сейчас, пока длится нажатие
       live.current = false;
       a.src = SILENCE;
       a.play().catch(() => {});
-      let start = 0;
-      try {
-        start = Number(localStorage.getItem(posKey(t)) || 0);
-      } catch {}
-      if (!Number.isFinite(start) || start < 0) start = 0; // испорченное сохранение не ломает плеер
-      load(t, limitFor(t) === Infinity ? start : 0, true);
+      const whole = limitFor(t) === Infinity;
+      load(t, whole ? readPos(t) : 0, true, whole);
     },
-    [track, previewEnded, missing, limitFor, load],
+    [track, previewEnded, missing, limitFor, load, keepPos],
   );
 
   // ссылка истекла (долгая пауза) или связь моргнула — берём новую и продолжаем с того же места
@@ -403,9 +452,11 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
   }, [muted, volume, setVolume]);
 
   const close = useCallback(() => {
+    keepPos();
+    void flushPlaces();
     audio.current?.pause();
     setTrack(null);
-  }, []);
+  }, [keepPos]);
 
   // следующая глава после окончания
   useEffect(() => {

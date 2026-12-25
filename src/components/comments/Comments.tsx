@@ -113,6 +113,22 @@ export default function Comments({
   useEffect(() => {
     void reload();
   }, [reload]);
+  // пришли по ссылке "Комментарии" с карточки (…#comments) — сразу к комментариям
+  useEffect(() => {
+    if (bare || !ready || location.hash !== "#comments") return;
+    const go = () => document.getElementById("comments")?.scrollIntoView({ block: "start" });
+    const a = setTimeout(go, 80);
+    const b = setTimeout(go, 700); // картинка записи могла догрузиться и сдвинуть страницу
+    const stop = () => clearTimeout(b);
+    window.addEventListener("wheel", stop, { once: true, passive: true });
+    window.addEventListener("touchstart", stop, { once: true, passive: true });
+    return () => {
+      clearTimeout(a);
+      clearTimeout(b);
+      window.removeEventListener("wheel", stop);
+      window.removeEventListener("touchstart", stop);
+    };
+  }, [bare, ready]);
 
   const me = isAuthor ? AUTHOR.id : account ? `u${account.id}` : null;
 
@@ -219,7 +235,7 @@ export default function Comments({
 
   if (membersOnly && ready && !account && !isAuthor)
     return (
-      <section className={`block cmts ${bare ? "cmts--bare" : ""}`}>
+      <section className={`block cmts ${bare ? "cmts--bare" : ""}`} id={bare ? undefined : "comments"}>
         <div className="cmts__guest">
           <p>Комментарии здесь видят и пишут зарегистрированные пользователи.</p>
           <button className="btn btn--red btn--sm" onClick={() => setGate(true)}>

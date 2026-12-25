@@ -20,6 +20,6 @@ export async function POST(req: NextRequest) {
   if (!r.user) return fail(401, r.error!);
   clearHits(`login:${ip}`);
   const res = json({ ok: true });
-  res.cookies.set(USER_COOKIE, createSession(r.user.id, ip), userCookie);
+  res.cookies.set(USER_COOKIE, createSession(r.user.id, ip, req), userCookie);
   return res;
 }

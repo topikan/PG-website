@@ -79,16 +79,24 @@ export default function Shop() {
   const { intro, allText, sections, subs } = siteShop();
   const ids = [...sections, ...subs].map((s) => s.id).join(",");
   const [sel, setSel] = useState("all");
+  // раздел с подразделами сразу открывается на первом из них (просьба автора)
+  const firstSub = (id: string) => {
+    const l = subs.filter((s) => s.section === id);
+    return l.length > 1 ? l[0].id : id;
+  };
+  const isFirst = (id: string) => subs.some((s) => s.id === id && firstSub(s.section) === id);
   useEffect(() => {
     const read = () => {
       const h = decodeURIComponent(window.location.hash.slice(1));
-      setSel(h && ids.split(",").includes(h) ? h : "all");
+      setSel(h && ids.split(",").includes(h) ? firstSub(h) : "all");
     };
     read();
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids]);
-  const go = (id: string) => {
+  const go = (id0: string) => {
+    const id = firstSub(id0);
     setSel(id);
     history.replaceState(null, "", id === "all" ? window.location.pathname : `#${id}`);
   };
@@ -123,7 +131,7 @@ export default function Shop() {
           {subs
             .filter((s) => s.section === curSection)
             .map((s) => (
-              <button key={s.id} className={sel === s.id ? "is-on" : ""} aria-pressed={sel === s.id} onClick={() => go(sel === s.id ? s.section : s.id)}>
+              <button key={s.id} className={sel === s.id ? "is-on" : ""} aria-pressed={sel === s.id} onClick={() => go(s.id)}>
                 {s.title}
                 {!products.some((p) => p.cat === s.id) && <small> · скоро</small>}
                 {products.some((p) => p.cat === s.id && fresh.has(p.slug)) && <span className="newdot" aria-label="Есть новое" />}
@@ -141,7 +149,7 @@ export default function Shop() {
       ) : (
         shownSections.map((sec) => (
           <section key={sec.id} className="shop__sec">
-            {!curSub && (
+            {(!curSub || isFirst(curSub.id)) && (
               <>
                 <h2 className="shop__h2">{sec.title}</h2>
                 <Texts list={sec.text} cls="shop__desc" />

@@ -6,7 +6,7 @@ import HomeBanners from "@/components/HomeBanners";
 export default function Home() {
   return (
     <div className="container">
-      <WorksGrid title="Произведения" pageSize={12} />
+      <WorksGrid title="Творчество" pageSize={12} />
 
       {/* Рекламные баннеры — управляются из админки */}
       <HomeBanners />

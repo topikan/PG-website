@@ -251,6 +251,12 @@ export default function Header() {
               </div>
             )}
             <InstallButton className="btn btn--ghost" label="Ярлык на экран &quot;Домой&quot;" />
+            {/* вход в админку — в самом низу меню, видят только администраторы */}
+            {admin && (
+              <Link href="/admin/" className="drawer__admin">
+                Админка
+              </Link>
+            )}
           </div>
         </div>
       </div>

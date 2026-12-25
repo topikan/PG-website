@@ -20,6 +20,8 @@ export default function ReadView({ slug }: { slug: string }) {
     api<{ texts: Record<string, string> }>(`texts/?work=${encodeURIComponent(slug)}`).then((r) => setServer(r.ok ? r.data.texts || {} : {}));
   }, [slug, ready, role]);
   const w = findWork(slug);
+  // новой книги нет во встроенном списке — ждём данные с сервера, а не показываем «404» на миг
+  if (!w?.chapters?.some((c) => c.formats.includes("text")) && !ready) return <div className="container page"><div className="auth__skeleton" aria-hidden /></div>;
   if (!w || !w.chapters?.some((c) => c.formats.includes("text"))) return <Placeholder title="Текста нет" stage="404" />;
   if (!server) return <div className="container page"><div className="auth__skeleton" aria-hidden /></div>;
   const texts = Object.fromEntries(

@@ -12,6 +12,7 @@ import { markHydrated } from "@/lib/overrides";
 import { loadContent } from "@/lib/store";
 import { api } from "@/lib/api";
 import { setMyLikes } from "@/lib/likes";
+import { flushPlaces, pullPlaces, setPlacesUser } from "@/lib/places";
 
 /*
   Аккаунт посетителя — на сервере (/api/me): почта, ник, подписка, оплаты, книги, за которыми следит.
@@ -146,7 +147,12 @@ export default function RoleProvider({
 
   const refresh = useCallback(async () => {
     const r = await api<Me>("me/");
-    if (r.ok) setMe(r.data && (r.data as Me)?.account ? (r.data as Me) : null);
+    if (r.ok) {
+      const m = r.data && (r.data as Me)?.account ? (r.data as Me) : null;
+      // места, где остановился на других устройствах, — до показа страницы (но ждём не дольше полутора секунд)
+      await Promise.race([setPlacesUser(m?.account.id ?? null), new Promise((ok) => setTimeout(ok, 1500))]);
+      setMe(m);
+    }
     window.dispatchEvent(new Event("pg-stats")); // счётчики в шапке — пересчитать
   }, []);
 
@@ -224,8 +230,25 @@ export default function RoleProvider({
     };
   }, [ready, staff]);
 
+  // место в книге и в аудио: отправляем понемногу, при возврате на вкладку забираем новое с других устройств
+  useEffect(() => {
+    if (!ready) return;
+    const t = setInterval(() => void flushPlaces(), 15_000);
+    const vis = () => (document.hidden ? void flushPlaces(true) : void pullPlaces());
+    const bye = () => void flushPlaces(true);
+    document.addEventListener("visibilitychange", vis);
+    window.addEventListener("pagehide", bye);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", vis);
+      window.removeEventListener("pagehide", bye);
+    };
+  }, [ready]);
+
   const logout = useCallback(async () => {
+    await flushPlaces();
     await api("auth/logout/", "POST", {});
+    void setPlacesUser(null);
     setMe(null);
   }, []);
 

@@ -46,8 +46,9 @@ export default function Roulette() {
       <div className="roul__win">
         {info?.winner ? (
           <>
-            <span className="roul__k">Победитель этого месяца!</span>
+            <span className="roul__k">Победитель этого месяца:</span>
             <b className="roul__nick">{info.winner}</b>
+            {nextDate && <span className="roul__next">Следующий победитель будет определён {nextDate}</span>}
           </>
         ) : (
           <>

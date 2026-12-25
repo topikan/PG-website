@@ -56,7 +56,7 @@ export default function Article({ slug, ch }: { slug: string; ch: string }) {
   return (
     <div className="container page art">
       <nav className="crumbs" aria-label="Навигация">
-        <Link href="/#works">Произведения</Link>
+        <Link href="/#works">Творчество</Link>
         <span>/</span>
         <Link href={`/book/${w.slug}/`}>{w.title}</Link>
         <span>/</span>

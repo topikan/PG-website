@@ -10,6 +10,7 @@ import "@fontsource/pt-serif/400-italic.css";
 import "@fontsource/pt-serif/700.css";
 import { chName, type Chapter, type Work } from "@/data/works";
 import { canOpen, levelOf, needs } from "@/lib/access";
+import { savePlace } from "@/lib/places";
 import { useRole } from "../RoleProvider";
 import { IconChevron, IconClose, IconLock, IconMenu } from "../Icons";
 
@@ -306,7 +307,7 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
     if (!ready || mode !== "pages" || !currentChapter) return;
     const t = setTimeout(() => {
       try {
-        localStorage.setItem(storeKey, JSON.stringify({ ch: currentChapter.slug, i: currentAnchorRef.current() }));
+        savePlace(storeKey, JSON.stringify({ ch: currentChapter.slug, i: currentAnchorRef.current() }));
       } catch {}
     }, 300);
     return () => clearTimeout(t);
@@ -498,7 +499,7 @@ export default function Reader({ work, texts }: { work: Work; texts: Record<stri
           clearTimeout(scrollSave.current);
           scrollSave.current = window.setTimeout(() => {
             try {
-              if (ch) localStorage.setItem(storeKey, JSON.stringify({ ch, i: currentAnchorRef.current() }));
+              if (ch) savePlace(storeKey, JSON.stringify({ ch, i: currentAnchorRef.current() }));
             } catch {}
           }, 400);
         }}

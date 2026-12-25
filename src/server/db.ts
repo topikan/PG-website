@@ -83,6 +83,14 @@ export function getDb(): DatabaseSync {
       expires INTEGER NOT NULL,
       ip TEXT
     );
+    -- где человек остановился (аудио, текст) — общее для всех его устройств
+    CREATE TABLE IF NOT EXISTS places (
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      k TEXT NOT NULL,
+      v TEXT NOT NULL,
+      t INTEGER NOT NULL,
+      PRIMARY KEY (user_id, k)
+    );
     -- одноразовые коды и ссылки из писем: подтверждение почты, сброс пароля, смена почты
     CREATE TABLE IF NOT EXISTS codes (
       id INTEGER PRIMARY KEY,
@@ -158,6 +166,9 @@ export function getDb(): DatabaseSync {
   `);
   // бан на время: до какого момента и за что (новые колонки — к уже существующей таблице)
   const ucols = new Set((d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).map((r) => r.name));
+  const scols = new Set((d.prepare("PRAGMA table_info(user_sessions)").all() as { name: string }[]).map((c) => c.name));
+  if (!scols.has("seen")) d.exec("ALTER TABLE user_sessions ADD COLUMN seen INTEGER NOT NULL DEFAULT 0");
+  if (!scols.has("dev")) d.exec("ALTER TABLE user_sessions ADD COLUMN dev TEXT");
   if (!ucols.has("ban_until")) d.exec("ALTER TABLE users ADD COLUMN ban_until INTEGER NOT NULL DEFAULT 0");
   if (!ucols.has("ban_reason")) d.exec("ALTER TABLE users ADD COLUMN ban_reason TEXT");
   // роль автора в админке называлась по его имени — переименовываем в "author" (анонимность автора).

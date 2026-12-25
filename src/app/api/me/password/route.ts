@@ -20,6 +20,6 @@ export async function POST(req: NextRequest) {
   if (pp) return json({ error: pp, fields: { password: pp } }, 400);
   setPassword(g.user.id, d.password as string);
   const res = json({ ok: true });
-  res.cookies.set(USER_COOKIE, createSession(g.user.id, clientIp(req)), userCookie);
+  res.cookies.set(USER_COOKIE, createSession(g.user.id, clientIp(req), req), userCookie);
   return res;
 }

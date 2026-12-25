@@ -42,6 +42,6 @@ export async function POST(req: NextRequest) {
   const { code, link } = newCode(user.id, "confirm");
   sendLater(sendConfirm(user.email, user.nick, code, link));
   const res = json({ ok: true });
-  res.cookies.set(USER_COOKIE, createSession(user.id, ip), userCookie);
+  res.cookies.set(USER_COOKIE, createSession(user.id, ip, req), userCookie);
   return res;
 }

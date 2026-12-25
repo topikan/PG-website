@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { asset, coverSrc } from "@/lib/asset";
 import type { Work } from "@/data/works";
-import { IconHeadphones, IconPlay, IconText } from "./Icons";
+import { mixedName, sortFormats } from "@/lib/format";
+import { IconHeadphones, IconImage, IconPlay, IconText } from "./Icons";
 import { LikeMark } from "./Likes";
 import NewMark from "./NewMark";
 
@@ -9,8 +10,9 @@ const formatIcon = {
   audio: <IconHeadphones size={17} />,
   text: <IconText size={17} />,
   video: <IconPlay size={15} />,
+  image: <IconImage size={16} />,
 };
-const formatText = { audio: "Аудио", text: "Текст", video: "Видео" };
+const formatText = { audio: "Аудио", text: "Текст", video: "Видео", image: "Графика" };
 
 // Обложка: настоящая (WebP 600 или 1200 px), а пока её нет — заглушка в стиле сайта
 export function Cover({ work, large = false }: { work: Work; large?: boolean }) {
@@ -65,10 +67,10 @@ export default function WorkCard({ work }: { work: Work }) {
       <div className="card__formats" aria-label="Форматы">
         {work.mixed ? (
           <span className="fbtn">
-            {formatIcon.audio} Аудио | Видео
+            {formatIcon.audio} {mixedName(work)}
           </span>
         ) : (
-          work.formats.map((f) => (
+          sortFormats(work.formats).map((f) => (
             <span key={f} className="fbtn">
               {formatIcon[f]} {formatText[f]}
             </span>

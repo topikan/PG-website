@@ -10,6 +10,7 @@ import { siteThanks, useSiteVersion } from "@/lib/site";
 import { markThanksSeen } from "@/lib/updates";
 import { useAccount } from "../RoleProvider";
 import { isMedia, mediaSrc } from "@/lib/store";
+import { LikeButton } from "../Likes";
 import { IconBell, IconHeart } from "../Icons";
 import AccessModal from "../auth/AccessModal";
 import Rich from "../Rich";
@@ -49,7 +50,9 @@ export function ThankCard({ h }: { h: Helper }) {
           <Link href={href} className="ncard__read" onClick={() => rememberFeed("thanks", h.id || "")}>
             Читать
           </Link>
-          <span className="ncard__meta">Комментарии: {count ?? "…"}</span>
+          <Link href={`${href}#comments`} className="ncard__meta ncard__cmts" onClick={() => rememberFeed("thanks", h.id || "")}>
+            Комментарии: {count ?? "…"}
+          </Link>
           <span className="ncard__meta ncard__likes" aria-label={`Лайков: ${likes}`}>
             <IconHeart size={15} /> {likes}
           </span>
@@ -78,11 +81,27 @@ function FollowThanks() {
 // комментарии под колонкой платников: свёрнуты, открываются по нажатию
 function ThankComments({ slug }: { slug: string }) {
   const [open, setOpen] = useState(false);
+  const [count, setCount] = useState<number | null>(null);
+  // число комментариев; закрыли список — пересчитываем (могли написать новый)
+  useEffect(() => {
+    if (open) return;
+    let live = true;
+    void api<{ deleted?: boolean; hidden?: boolean }[]>(`comments/?slug=${encodeURIComponent(slug)}`).then((r) => {
+      if (live && r.ok && Array.isArray(r.data)) setCount(r.data.filter((c) => !c.deleted && !c.hidden).length);
+    });
+    return () => {
+      live = false;
+    };
+  }, [slug, open]);
   return (
     <div className="thank__cmts">
-      <button className="thank__cmts-btn" onClick={() => setOpen(!open)} aria-expanded={open}>
-        {open ? "Скрыть комментарии" : "Комментарии"}
-      </button>
+      <div className="thank__cmts-row">
+        <LikeButton slug={slug} />
+        <button className="thank__cmts-btn" onClick={() => setOpen(!open)} aria-expanded={open}>
+          {open ? "Скрыть комментарии" : "Комментарии"}
+        </button>
+        {!open && count !== null && <span className="thank__cmts-n">{count}</span>}
+      </div>
       {open && <Comments slug={slug} bare />}
     </div>
   );

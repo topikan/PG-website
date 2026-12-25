@@ -27,7 +27,8 @@ export async function GET(req: NextRequest) {
   const c = work?.chapters?.find((x) => x.slug === ch);
   if (!work || !c || (work.draft && !admin)) return fail(404, "Нет такой записи");
   const role = admin ? "subscriber" : roleOfUser(userFromRequest(req));
-  const open = c.formats.some((f) => canOpenServer(role, work, c, f));
+  // у «Графики» — свой уровень доступа; у остальных фото открываются вместе с главой
+  const open = c.formats.includes("image") ? canOpenServer(role, work, c, "image") : c.formats.some((f) => canOpenServer(role, work, c, f));
   // ключи фото есть только в полном каталоге (наружу не отдаются)
   const full = readKey("catalog");
   const src = Array.isArray(full) ? (full as { slug: string; chapters?: { slug: string; photos?: unknown[] }[] }[]).find((w) => w.slug === slug) : undefined;

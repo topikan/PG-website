@@ -115,16 +115,16 @@ async function sendMailRaw(to: string, subject: string, html: string, text: stri
     return true;
   }
   if (API) {
-    if (!API_KEY || !FROM_ADDR) {
-      console.error("Почта не настроена: нужны MAIL_API_KEY и MAIL_FROM в /etc/pg-site/mail.env");
-      return false;
-    }
-    try {
-      return await sendViaApi(to, subject, html, text, headers);
-    } catch (e) {
-      console.error("Письмо не отправлено:", (e as Error).message);
-      return false;
-    }
+    if (!API_KEY || !FROM_ADDR) console.error("Почта: нужны MAIL_API_KEY и MAIL_FROM в /etc/pg-site/mail.env");
+    else
+      try {
+        if (await sendViaApi(to, subject, html, text, headers)) return true;
+      } catch (e) {
+        console.error("Письмо не отправлено:", (e as Error).message);
+      }
+    // сервис не принял письмо (кончился лимит, сбой) — пробуем обычную почту, если она тоже настроена
+    if (!smtp()) return false;
+    console.error("Отправляем через запасной SMTP");
   }
   const t = smtp();
   if (!t) {

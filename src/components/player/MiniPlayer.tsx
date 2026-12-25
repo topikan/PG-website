@@ -1,20 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
-import { asset, coverSrc } from "@/lib/asset";
+import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { coverSrc } from "@/lib/asset";
 import { useRole } from "../RoleProvider";
 import { usePlayer } from "./PlayerProvider";
+import SeekBar from "./SeekBar";
+import PlayerSheet from "./PlayerSheet";
+import { fmtTime } from "./time";
 import { needs } from "@/lib/access";
-import { IconBack15, IconClose, IconFwd15, IconMute, IconNext, IconPause, IconPlay, IconVolume } from "../Icons";
+import { IconBack15, IconChevronUp, IconClose, IconFwd15, IconMute, IconNext, IconPause, IconPlay, IconVolume } from "../Icons";
 
-export const fmtTime = (s: number) => {
-  if (!isFinite(s) || s < 0) s = 0;
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const sec = Math.floor(s % 60);
-  return h ? `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}` : `${m}:${String(sec).padStart(2, "0")}`;
-};
 
 // Мини-плеер внизу экрана: виден на всех страницах, пока что-то играет
 export default function MiniPlayer() {
@@ -25,29 +22,54 @@ export default function MiniPlayer() {
     document.body.classList.toggle("has-player", !!p.track);
   }, [p.track]);
 
+  // развёрнутый плеер; перешли на другую страницу — сворачивается
+  const [big, setBig] = useState(false);
+  const path = usePathname();
+  useEffect(() => setBig(false), [path]);
+  useEffect(() => {
+    if (!p.track) setBig(false);
+  }, [p.track]);
+
+  // клавиши ← → перематывают на 15 секунд (кроме читалки, просмотра фото, видео и полей ввода)
+  const pr = useRef(p);
+  useEffect(() => {
+    pr.current = p;
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key !== "ArrowLeft" && e.key !== "ArrowRight") || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const cur = pr.current;
+      if (!cur.track || cur.missing) return;
+      const el = e.target as HTMLElement | null;
+      if (el?.closest?.("input:not([data-seek]), textarea, select, [contenteditable='true'], [role='tablist'], .video")) return;
+      if (document.querySelector(".rd, .gal, .lbox, .modal, .drawer.is-open")) return;
+      if ([...document.querySelectorAll("video")].some((v) => !v.paused && !v.muted)) return;
+      e.preventDefault();
+      cur.skip(e.key === "ArrowLeft" ? -15 : 15);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   if (!p.track) return null;
   const t = p.track;
-  const total = p.duration || 1;
-  const pct = Math.min(100, (p.time / total) * 100);
-  const previewPct = p.full ? 100 : Math.min(100, (p.limit / total) * 100);
 
   return (
+    <>
+    {big && <PlayerSheet onClose={() => setBig(false)} />}
     <div className="player" role="region" aria-label="Плеер">
-      <div className="player__progress">
-        {!p.full && <div className="player__preview" style={{ width: `${previewPct}%` }} />}
-        <div className="player__fill" style={{ width: `${pct}%` }} />
-        <input
-          type="range"
-          min={0}
-          max={total}
-          step={1}
-          value={p.time}
-          onChange={(e) => p.seek(Number(e.target.value))}
-          aria-label="Перемотка"
-        />
-      </div>
+      <SeekBar time={p.time} total={p.duration} limit={p.limit} onSeek={p.seek} />
       <div className="container player__row">
-        <Link href={`/book/${t.workSlug}/?format=audio`} className="player__info">
+        <Link
+          href={`/book/${t.workSlug}/?format=audio`}
+          className="player__info"
+          onClick={(e) => {
+            // на телефоне нажатие на название разворачивает плеер (на страницу книги — из развёрнутого)
+            if (!window.matchMedia("(max-width: 640px)").matches) return;
+            e.preventDefault();
+            setBig(true);
+          }}
+        >
           {t.cover ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={coverSrc(t.cover)} alt="" className="player__cover" />
@@ -57,6 +79,9 @@ export default function MiniPlayer() {
           <span className="player__text">
             <span className="player__title">{t.title}</span>
             <span className="player__sub">{t.subtitle}</span>
+            <span className="player__mtime">
+              {fmtTime(p.time)} / {fmtTime(p.duration)}
+            </span>
           </span>
         </Link>
 
@@ -98,6 +123,9 @@ export default function MiniPlayer() {
           <button className="player__rate" onClick={p.cycleRate} aria-label="Скорость">
             {p.rate}×
           </button>
+          <button className="icon-btn" onClick={() => setBig(true)} aria-label="Развернуть плеер" title="Развернуть плеер">
+            <IconChevronUp size={22} />
+          </button>
           <button className="icon-btn" onClick={p.close} aria-label="Закрыть плеер">
             <IconClose size={20} />
           </button>
@@ -124,5 +152,6 @@ export default function MiniPlayer() {
         </div>
       )}
     </div>
+    </>
   );
 }

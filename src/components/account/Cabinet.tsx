@@ -1,5 +1,6 @@
 "use client";
 
+import { PLACES_EVT } from "@/lib/places";
 import { pushOff, pushOn, pushState, pushTest, type PushState } from "@/lib/push";
 import { daysWord, remindDays, useSiteVersion } from "@/lib/site";
 import { keepPanelInView } from "@/lib/ui";
@@ -46,6 +47,12 @@ type Cont = { work: Work; kind: "audio" | "text"; label: string; href: string };
 // Что человек начал слушать или читать — из сохранённых мест в этом браузере
 function useContinue(): Cont[] {
   const [items, setItems] = useState<Cont[]>([]);
+  const [ver, setVer] = useState(0); // места пришли с другого устройства
+  useEffect(() => {
+    const on = () => setVer((x) => x + 1);
+    window.addEventListener(PLACES_EVT, on);
+    return () => window.removeEventListener(PLACES_EVT, on);
+  }, []);
   useEffect(() => {
     const out: Cont[] = [];
     try {
@@ -77,7 +84,7 @@ function useContinue(): Cont[] {
       }
     } catch {}
     setItems(out);
-  }, []);
+  }, [ver]);
   return items;
 }
 
@@ -1049,6 +1056,51 @@ function PushBlock() {
   );
 }
 
+// Устройства, на которых открыт аккаунт: не больше пяти, вход на шестом закрывает самое давнее
+function Devices() {
+  const [d, setD] = useState<{ max: number; list: { name: string; seen: number; me: boolean }[] } | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    void api<{ max: number; list: { name: string; seen: number; me: boolean }[] }>("me/devices/").then((r) => r.ok && setD(r.data));
+  }, []);
+  if (!d) return null;
+  const others = d.list.filter((x) => !x.me).length;
+  return (
+    <>
+      <h3 className="cab__sub-h">
+        Устройства: {d.list.length} из {d.max}
+      </h3>
+      <p className="cab__devs-note">
+        Аккаунт может быть открыт на {d.max} устройствах. Если войти ещё на одном, сайт сам выйдет из аккаунта там, где им не пользовались дольше всего. Место, где вы
+        остановились, общее для всех устройств.
+      </p>
+      <ul className="cab__devs">
+        {d.list.map((x, i) => (
+          <li key={i}>
+            <b>{x.name}</b>
+            <span>{x.me ? "это устройство" : `последний раз ${new Date(x.seen).toLocaleDateString("ru-RU", { day: "numeric", month: "long" })}`}</span>
+          </li>
+        ))}
+      </ul>
+      {others > 0 && (
+        <button
+          className="btn btn--ghost btn--sm cab__devs-out"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            const r = await api<typeof d>("me/devices/", "DELETE");
+            setBusy(false);
+            if (r.ok) setD(r.data);
+            else alert(r.data.error || "Не получилось. Попробуйте ещё раз.");
+          }}
+        >
+          Выйти на остальных устройствах
+        </button>
+      )}
+    </>
+  );
+}
+
 function SettingsBlock() {
   useSiteVersion();
   const { adult, setAdult, notify, setNotify, logout } = useAccount();
@@ -1115,6 +1167,8 @@ function SettingsBlock() {
         они приходят и на устройство.
       </p>
       <PushBlock />
+
+      <Devices />
 
       <h3 className="cab__sub-h">Аккаунт</h3>
       <button className="cab__danger" onClick={() => setDel(true)}>

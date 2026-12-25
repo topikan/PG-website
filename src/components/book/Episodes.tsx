@@ -13,10 +13,11 @@ import {
 } from "@/lib/access";
 import { coverSrc } from "@/lib/asset";
 import RichText from "../RichText";
-import { formatStart, useFormat, workFormats } from "@/lib/format";
+import { formatStart, mixedName, useFormat, workFormats } from "@/lib/format";
 import { asset } from "@/lib/asset";
 import { useRole } from "../RoleProvider";
 import { usePlayer } from "../player/PlayerProvider";
+import { PLACES_EVT } from "@/lib/places";
 import { hasMedia, mediaUrl, photoUrls } from "@/lib/media";
 import Gallery from "./Gallery";
 import VideoPlayer from "./VideoPlayer";
@@ -55,6 +56,7 @@ const unitTitle: Record<string, string> = {
   эпизод: "Эпизоды",
   выпуск: "Выпуски",
   запись: "Записи",
+  страница: "Страницы",
 };
 
 export default function Episodes({ work }: { work: Work }) {
@@ -80,8 +82,8 @@ export default function Episodes({ work }: { work: Work }) {
     if (video) stage.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [video]);
 
-  const openGate = (c: Chapter) => {
-    const n = needs(role, levelOf(work, c, fmtOf(c)));
+  const openGate = (c: Chapter, f: Format = fmtOf(c)) => {
+    const n = needs(role, levelOf(work, c, f));
     if (n === "register" || n === "subscribe") setModal(n);
   };
 
@@ -95,14 +97,14 @@ export default function Episodes({ work }: { work: Work }) {
       {formats.length > 0 && (
         <div className={`eps__versions ${formats.length > 1 ? "is-multi" : ""}`}>
           <span className="eps__versions-label">
-            {formats.length > 1 ? `Есть в ${formats.length === 2 ? "двух" : "трёх"} версиях:` : "Версия:"}
+            {formats.length > 1 ? `Есть в ${["двух", "трёх", "четырёх"][formats.length - 2]} версиях:` : "Версия:"}
           </span>
           <FormatTabs
             formats={formats}
             value={format}
             onChange={setFormat}
             always
-            labels={work.mixed ? { audio: "Аудио | Видео" } : undefined}
+            labels={work.mixed ? { audio: mixedName(work) } : undefined}
           />
         </div>
       )}
@@ -182,6 +184,8 @@ export default function Episodes({ work }: { work: Work }) {
             )
           ) : f === "text" ? (
             <IconText size={16} />
+          ) : f === "image" ? (
+            <IconImage size={16} />
           ) : (
             <IconPlay size={16} />
           );
@@ -214,6 +218,10 @@ export default function Episodes({ work }: { work: Work }) {
             </>
           );
 
+          // фото: у «Графики» свой доступ, у остальных — как у главы
+          const pf: Format = c.formats.includes("image") ? "image" : f;
+          const photosOpen = canOpen(role, work, c, pf) === "full";
+
           // главное действие строки
           let main: React.ReactNode;
           if (open && f === "text")
@@ -239,6 +247,7 @@ export default function Episodes({ work }: { work: Work }) {
                 onClick={() => {
                   if (f === "audio")
                     return isPlaying ? p.toggle() : p.play(trackOf(work, c));
+                  if (f === "image") return setPhotos(c);
                   setVideo(c.slug);
                 }}
               >
@@ -300,7 +309,7 @@ export default function Episodes({ work }: { work: Work }) {
                 )}
                 {label}
                 {photoCount(c) > 0 && (
-                  <PhotoThumb work={work.slug} c={c} open={open} onOpen={() => (open ? setPhotos(c) : openGate(c))} />
+                  <PhotoThumb work={work.slug} c={c} open={photosOpen} onOpen={() => (photosOpen ? setPhotos(c) : openGate(c, pf))} />
                 )}
                 {c.note && (
                   <span className="eps__notex">{c.note}</span>
@@ -548,6 +557,12 @@ export function StartButtons({ work }: { work: Work }) {
   const playingHere = p.track?.workSlug === work.slug;
   const [lastAudio, setLastAudio] = useState<string | null>(null);
   const [readStarted, setReadStarted] = useState(false);
+  const [ver, setVer] = useState(0); // место пришло с другого устройства
+  useEffect(() => {
+    const on = () => setVer((x) => x + 1);
+    window.addEventListener(PLACES_EVT, on);
+    return () => window.removeEventListener(PLACES_EVT, on);
+  }, []);
   useEffect(() => {
     try {
       const last = localStorage.getItem(`pg-last:${work.slug}`);
@@ -561,7 +576,7 @@ export function StartButtons({ work }: { work: Work }) {
           chapters.some((c) => c.slug === saved.ch),
       );
     } catch {}
-  }, [work.slug, p.track, chapters]);
+  }, [work.slug, p.track, chapters, ver]);
 
   const openIn = (f: Format) =>
     chapters.filter(
@@ -623,14 +638,14 @@ export function StartButtons({ work }: { work: Work }) {
             className={cls}
             onClick={() => {
               window.dispatchEvent(
-                new CustomEvent("pg-format", { detail: "video" }),
+                new CustomEvent("pg-format", { detail: f }),
               );
               document
                 .querySelector(".eps")
                 ?.scrollIntoView({ behavior: "smooth", block: "start" });
             }}
           >
-            <IconPlay size={16} /> {formatStart.video}
+            {f === "image" ? <IconImage size={18} /> : <IconPlay size={16} />} {formatStart[f]}
           </button>
         );
       })}

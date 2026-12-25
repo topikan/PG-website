@@ -3,21 +3,24 @@
 import { useEffect, useState } from "react";
 import type { Format, Work } from "@/data/works";
 
-export const formatOrder: Format[] = ["audio", "text", "video"];
+export const formatOrder: Format[] = ["text", "audio", "video", "image"];
 export const formatName: Record<Format, string> = {
   audio: "Аудио",
   text: "Текст",
   video: "Видео",
+  image: "Графика",
 };
 export const formatStart: Record<Format, string> = {
   audio: "Слушать с начала",
   text: "Читать с начала",
   video: "Смотреть с начала",
+  image: "Открыть графику",
 };
 export const formatVerb: Record<Format, string> = {
   audio: "Слушать",
   text: "Читать",
   video: "Смотреть",
+  image: "Смотреть",
 };
 
 // Все форматы, которые есть хотя бы в одной главе книги
@@ -25,12 +28,13 @@ export function workFormats(w: Work): Format[] {
   if (w.mixed) return ["audio"]; // аудио и видео одним списком
   const set = new Set<Format>();
   (w.chapters || []).forEach((c) => c.formats.forEach((f) => set.add(f)));
-  // сначала — в том порядке, как задал автор для книги (например, «Текст, Аудио»), потом остальные
-  return [
-    ...w.formats.filter((f) => set.has(f)),
-    ...formatOrder.filter((f) => set.has(f) && !w.formats.includes(f)),
-  ];
+  // порядок везде один (просьба автора): текст, аудио, видео, графика
+  return formatOrder.filter((f) => set.has(f));
 }
+export const sortFormats = (l: Format[]) => formatOrder.filter((f) => l.includes(f));
+export const mixedName = (w: Work) => (w.mixed === "image" ? "Аудио | Графика" : "Аудио | Видео");
+// что есть на самом деле (у книг одним списком — оба формата) — для фильтра каталога
+export const allFormats = (w: Work): Format[] => (w.mixed ? ["audio", w.mixed === "image" ? "image" : "video"] : workFormats(w));
 
 // Выбранный формат: из адреса (?format=video), иначе последний выбранный человеком, иначе первый доступный
 export function useFormat(available: Format[]): [Format, (f: Format) => void] {

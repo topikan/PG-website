@@ -129,22 +129,51 @@ export function setPassword(id: number, password: string) {
 }
 
 // ---- сессии ----
-export function createSession(userId: number, ip: string): string {
+// Один аккаунт — не больше пяти устройств: вход на шестом закрывает то, которым не пользовались дольше всех.
+// Считаем устройства (входы), а не адреса: VPN и смена сети ни на что не влияют.
+export const MAX_DEVICES = 5;
+
+// «Chrome, Windows» — чтобы человек узнал своё устройство в кабинете
+function deviceName(ua: string): string {
+  const os = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac OS X|Macintosh/.test(ua) ? "Mac" : /Linux|CrOS/.test(ua) ? "Linux" : "";
+  const br = /YaBrowser/.test(ua) ? "Яндекс Браузер" : /Edg/.test(ua) ? "Edge" : /OPR|Opera/.test(ua) ? "Opera" : /SamsungBrowser/.test(ua) ? "Samsung Internet" : /Firefox|FxiOS/.test(ua) ? "Firefox" : /Chrome|CriOS/.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : "";
+  return [br, os].filter(Boolean).join(", ") || "Неизвестное устройство";
+}
+
+export function createSession(userId: number, ip: string, req: NextRequest): string {
   const db = getDb();
+  dropSession(req); // вошли заново в том же браузере — это то же устройство, а не новое
   const token = crypto.randomBytes(32).toString("base64url");
   const now = Date.now();
   db.prepare("DELETE FROM user_sessions WHERE expires < ?").run(now);
-  db.prepare("INSERT INTO user_sessions (token_hash, user_id, created, expires, ip) VALUES (?, ?, ?, ?, ?)").run(sha(token), userId, now, now + 60 * DAY, ip);
+  db.prepare("INSERT INTO user_sessions (token_hash, user_id, created, expires, ip, seen, dev) VALUES (?, ?, ?, ?, ?, ?, ?)").run(sha(token), userId, now, now + 60 * DAY, ip, now, deviceName(req.headers.get("user-agent") || ""));
+  db.prepare("DELETE FROM user_sessions WHERE user_id = ? AND token_hash != ? AND token_hash NOT IN (SELECT token_hash FROM user_sessions WHERE user_id = ? AND token_hash != ? ORDER BY MAX(seen, created) DESC LIMIT ?)").run(userId, sha(token), userId, sha(token), MAX_DEVICES - 1);
   return token;
 }
 
 export function userFromRequest(req: NextRequest): UserRow | null {
   const token = req.cookies.get(USER_COOKIE)?.value;
   if (!token || token.length > 100) return null;
-  const u = getDb()
+  const db = getDb();
+  const u = db
     .prepare("SELECT u.* FROM user_sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires > ?")
     .get(sha(token), Date.now()) as UserRow | undefined;
-  return u && !u.blocked ? u : null;
+  if (!u || u.blocked) return null;
+  // когда устройством пользовались последний раз (пишем не чаще раза в 10 минут)
+  const now = Date.now();
+  db.prepare("UPDATE user_sessions SET seen = ? WHERE token_hash = ? AND seen < ?").run(now, sha(token), now - 10 * 60000);
+  return u;
+}
+
+export function sessionsOf(req: NextRequest, userId: number): { name: string; seen: number; me: boolean }[] {
+  const mine = sha(req.cookies.get(USER_COOKIE)?.value || "");
+  const rows = getDb()
+    .prepare("SELECT token_hash, dev, MAX(seen, created) AS at FROM user_sessions WHERE user_id = ? AND expires > ? ORDER BY at DESC")
+    .all(userId, Date.now()) as { token_hash: string; dev: string | null; at: number }[];
+  return rows.map((r) => ({ name: r.dev || deviceName(r.token_hash === mine ? req.headers.get("user-agent") || "" : ""), seen: r.at, me: r.token_hash === mine }));
+}
+export function dropOtherSessions(req: NextRequest, userId: number) {
+  getDb().prepare("DELETE FROM user_sessions WHERE user_id = ? AND token_hash != ?").run(userId, sha(req.cookies.get(USER_COOKIE)?.value || ""));
 }
 
 export function dropSession(req: NextRequest) {
