@@ -1,5 +1,6 @@
 import "server-only";
 import fs from "node:fs";
+import https from "node:https";
 import path from "node:path";
 import nodemailer from "nodemailer";
 import { getDb } from "./db";
@@ -37,6 +38,7 @@ function smtp() {
   В /etc/pg-site/mail.env: MAIL_API=resend и MAIL_API_KEY=… (или MAIL_API=unisender), MAIL_FROM=mail@gorodensky.net.
   Если MAIL_API не задан — обычный SMTP (SMTP_HOST и т. д.).
   Запасной сервис — когда у основного кончился дневной лимит или сбой: MAIL_API2=mailjet (или brevo, resend, unisender)
+  или свой VPS (deploy/mail-relay.sh): MAIL_API2=relay
   и MAIL_API2_KEY=… (у Mailjet — два ключа через двоеточие: ключ:секрет).
 */
 const API = (process.env.MAIL_API || "").toLowerCase();
@@ -45,6 +47,27 @@ const API2 = (process.env.MAIL_API2 || "").toLowerCase();
 const API2_KEY = process.env.MAIL_API2_KEY || "";
 const FROM_ADDR = process.env.MAIL_FROM || process.env.SMTP_USER || "";
 const FROM_NAME = "Паль Городенский";
+
+// свой запасной сервер (deploy/mail-relay.sh): HTTPS с его собственным сертификатом — другой сервер не подставить
+function sendViaRelay(key: string, mail: Record<string, unknown>): Promise<Response> {
+  const c = JSON.parse(Buffer.from(key, "base64").toString("utf8")) as { h: string; p: number; k: string; c: string };
+  const ca = `-----BEGIN CERTIFICATE-----\n${c.c.match(/.{1,64}/g)!.join("\n")}\n-----END CERTIFICATE-----\n`;
+  const body = Buffer.from(JSON.stringify(mail));
+  return new Promise((ok, bad) => {
+    const q = https.request(
+      { host: c.h, port: c.p, method: "POST", path: "/", ca, checkServerIdentity: () => undefined, agent: false, headers: { Authorization: `Bearer ${c.k}`, "Content-Type": "application/json", "Content-Length": body.length } },
+      (r) => {
+        let t = "";
+        r.on("data", (x) => (t += String(x).slice(0, 500)));
+        r.on("end", () => ok(new Response(t, { status: r.statusCode || 502 })));
+        r.on("error", bad);
+      },
+    );
+    q.setTimeout(35000, () => q.destroy(new Error("таймаут")));
+    q.on("error", bad);
+    q.end(body);
+  });
+}
 
 async function sendViaApi(api: string, key: string, to: string, subject: string, html: string, text: string, headers?: Record<string, string>): Promise<boolean> {
   const signal = AbortSignal.timeout(15000);
@@ -74,6 +97,8 @@ async function sendViaApi(api: string, key: string, to: string, subject: string,
         Messages: [{ From: { Email: FROM_ADDR, Name: FROM_NAME }, To: [{ Email: to }], Subject: subject, TextPart: text, HTMLPart: html, TrackOpens: "disabled", TrackClicks: "disabled", ...(headers ? { Headers: headers } : {}) }],
       }),
     });
+  } else if (api === "relay") {
+    r = await sendViaRelay(key, { to, subject, html, text, name: FROM_NAME, headers });
   } else if (api === "brevo") {
     r = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
