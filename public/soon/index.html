@@ -2,10 +2,10 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>Паль Городенский — скоро открытие</title>
 <style>
-@font-face{font-family:O;src:url(o.woff2) format("woff2");font-weight:700}
+@font-face{font-family:O;src:url(/soon/o.woff2) format("woff2");font-weight:700}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;background:#000;color:#fff;overflow:hidden;font-family:O,Oswald,Impact,sans-serif}
-.l{position:fixed;inset:-12%;background:url(bg.webp) center/cover no-repeat;will-change:transform,opacity;transition:transform .8s ease-out}
+.l{position:fixed;inset:-12%;background:url(/soon/bg.webp) center/cover no-repeat;will-change:transform,opacity;transition:transform .8s ease-out}
 .l2{opacity:.55;animation:f 13s ease-in-out infinite alternate}
 .a{animation:d 26s ease-in-out infinite alternate}
 @keyframes d{to{filter:brightness(1.15)}}@keyframes f{from{opacity:.1}to{opacity:.6}}
@@ -17,7 +17,7 @@ h1{font-size:clamp(18px,3vw,28px);letter-spacing:.18em;text-transform:uppercase;
 .t b{display:block;font-size:clamp(36px,9vw,84px);line-height:1;color:#ff4a3a;text-shadow:0 0 24px rgba(255,60,40,.5)}
 .t span{font-size:clamp(11px,1.6vw,15px);letter-spacing:.15em;color:#bbb;text-transform:uppercase}
 p{color:#aaa;font:15px/1.4 system-ui,sans-serif}
-a.e{position:fixed;right:14px;bottom:10px;z-index:3;color:#555;font:12px system-ui,sans-serif;text-decoration:none}
+a.e{position:fixed;right:0;bottom:0;padding:16px 20px;z-index:3;color:#777;font:13px system-ui,sans-serif;text-decoration:none}
 </style></head><body>
 <div class="l a" id="l1"></div><div class="l l2" id="l2" style="transform:scaleX(-1)"></div>
 <main>
@@ -26,7 +26,7 @@ a.e{position:fixed;right:14px;bottom:10px;z-index:3;color:#555;font:12px system-
 <div class="t"><div><b id="d">00</b><span>дней</span></div><div><b id="h">00</b><span>часов</span></div><div><b id="m">00</b><span>минут</span></div><div><b id="s">00</b><span>секунд</span></div></div>
 <p>25 декабря в 19:00 по Москве</p>
 </main>
-<a class="e" href="/enter">вход</a>
+<a class="e" href="/vhod/">вход</a>
 <script>
 var T=Date.parse("2026-12-25T19:00:00+03:00"),p=function(n){return(n<10?"0":"")+n};
 function tick(){var x=Math.max(0,T-Date.now()),s=Math.floor(x/1e3);

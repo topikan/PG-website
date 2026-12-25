@@ -15,7 +15,9 @@ case "${1:-}" in
 esac
 MODE=$(cat "$MODE_FILE" 2>/dev/null || echo closed)
 if [ "$MODE" = "open" ]; then
-  GATE=""
+  # адреса закрытого режима после открытия ведут на главную
+  GATE="@old path /vhod /vhod/ /enter /enter/ /soon /soon/ /soon/index.html
+	redir @old / 302"
   ROBOTS=""
 else
   if [ ! -s "$GATE_FILE" ] || [ "${1:-}" = "newpass" ]; then
@@ -25,23 +27,45 @@ else
     echo "$HASH" > "$GATE_FILE"
     chmod 600 "$GATE_FILE"
   fi
-  # иконка и сервис-воркер — без пароля: иначе браузер не может прочитать манифест и не предлагает установить иконку ПГ
-  # гости без пароля видят заглушку с таймером (/soon/), «вход» внизу заглушки спрашивает пароль
-  GATE="@noauth {
-		not path /soon/* /brand/* /enter /manifest.webmanifest /sw.js /icons/* /favicon.ico /api/version/
-		not header Authorization *
-	}
-	redir @noauth /soon/ 302
-	rewrite /soon/ /soon/index.html
-	route /enter {
-		basicauth {
-			pg $(cat "$GATE_FILE")
+  # Секрет для «своих»: после пароля браузер получает cookie на 30 дней и видит сайт вместо таймера.
+  # (Одного пароля мало: телефоны не присылают его к каждой странице — человек снова попадал на таймер.)
+  COOKIE_FILE=/etc/pg-site/gate-cookie
+  if [ ! -s "$COOKIE_FILE" ] || [ "${1:-}" = "newpass" ]; then
+    head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$COOKIE_FILE"
+    chmod 600 "$COOKIE_FILE"
+  fi
+  KEY=$(cat "$COOKIE_FILE")
+  # /vhod/ спрашивает пароль. Старый адрес /enter ведёт туда же (его мог запомнить браузер).
+  # Без cookie: на любой странице — таймер; иконка, сервис-воркер и картинки таймера — без пароля.
+  GATE="@enter path /vhod /vhod/ /enter /enter/
+	handle @enter {
+		route {
+			basicauth {
+				pg $(cat "$GATE_FILE")
+			}
+			header Set-Cookie \"pg_gate=$KEY; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax\"
+			header Cache-Control no-store
+			redir * / 302
 		}
-		redir * / 302
 	}
-	@gated not path /soon/* /brand/* /manifest.webmanifest /sw.js /icons/* /favicon.ico /api/version/
-	basicauth @gated {
-		pg $(cat "$GATE_FILE")
+	@closedapi {
+		path /api/* /media/*
+		not path /api/version/
+		not header_regexp Cookie pg_gate=$KEY
+	}
+	handle @closedapi {
+		respond 403
+	}
+	@closed {
+		not path /soon/* /brand/* /manifest.webmanifest /sw.js /icons/* /favicon.ico /api/version/
+		not header_regexp Cookie pg_gate=$KEY
+	}
+	handle @closed {
+		header Cache-Control no-store
+		rewrite * /soon/index.html
+		reverse_proxy 127.0.0.1:3000 {
+			header_down -Cache-Control
+		}
 	}"
   ROBOTS='X-Robots-Tag "noindex, nofollow"'
 fi
