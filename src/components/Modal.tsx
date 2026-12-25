@@ -51,7 +51,7 @@ export default function Modal({
   }, []); // только при открытии окна
 
   return createPortal(
-    <div className={`modal ${className}`} onMouseDown={(e) => closable && e.target === e.currentTarget && onClose()}>
+    <div className={`modal ${className}`} onMouseDown={(e) => closable && e.target === e.currentTarget && e.clientX < e.currentTarget.clientWidth /* не полоса прокрутки */ && onClose()}>
       <div
         className="modal__box"
         role="dialog"

@@ -805,7 +805,6 @@ function EmailModal({
                 }
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                maxLength={6}
               />
             </div>
           </div>

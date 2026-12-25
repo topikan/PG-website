@@ -11933,3 +11933,88 @@ html:not(.pg-ready) .slider__pic-img {
   line-height: 1.65;
   overflow-wrap: anywhere;
 }
+
+/* полосы прокрутки — тонкие и тёмные (были белые, системные) */
+html {
+  scrollbar-color: #5a2424 #0b0b0b;
+}
+body * {
+  scrollbar-width: thin;
+}
+/* компьютер: длинное окно подписки прокручивается вместе с фоном, без полосы внутри окна */
+@media (min-width: 641px) {
+  .modal--access {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .modal--access .modal__box {
+    max-height: none;
+    overflow: visible;
+  }
+  .modal--access .modal__head {
+    position: sticky;
+    top: -16px;
+    z-index: 3;
+    margin: -22px -24px 14px;
+    padding: 16px 24px 12px;
+    background: #131313;
+  }
+}
+/* комментарии в узкой колонке: без рамки в рамке, текст — во всю ширину */
+.patronbox:has(.cmts) {
+  position: static;
+}
+.cmts--bare .composer:not(.composer--reply) {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.cmts--bare .composer .avatar {
+  display: none;
+}
+.cmts--bare .composer textarea {
+  font-size: 15px;
+}
+.cmts--bare .cmts__empty {
+  margin: 0;
+  font-size: 14px;
+}
+.cmts--bare .cmts__list {
+  border: 0;
+  background: none;
+}
+.cmts--bare .cmts__list > li {
+  padding: 14px 0;
+  border-bottom: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.cmts--bare .cmt {
+  position: relative;
+  display: block;
+}
+.cmts--bare .cmt > :first-child:not(p) {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.cmts--bare .cmt__head {
+  align-content: center;
+  gap: 1px 8px;
+  min-height: 44px;
+  padding-left: 54px;
+}
+.cmts--bare .cmt__head > * {
+  font-size: 12px;
+}
+.cmts--bare .cmt__head .cmt__name {
+  flex-basis: 100%;
+  font-size: 15px;
+}
+.cmts--bare .cmt__text {
+  font-size: 15px;
+  font-weight: 400;
+}
+.cmts--bare .cmts__replies {
+  margin-left: 0;
+  padding-left: 12px;
+}

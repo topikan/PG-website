@@ -147,13 +147,8 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
   Только таблицы и встроенные стили — так письмо одинаково выглядит в Gmail, Яндексе, Mail.ru и Outlook.
 */
 export function codeEmail(o: { title: string; nick: string; lead: string; code: string; button: string; url: string; foot: string }) {
-  const digits = o.code
-    .split("")
-    .map(
-      (d) =>
-        `<td style="padding:0 4px"><div style="width:44px;height:56px;line-height:56px;background:#141414;border:1px solid #d11a1a;border-radius:4px;color:#ffffff;font-family:'Courier New',Courier,monospace;font-size:30px;font-weight:bold;text-align:center">${d}</div></td>`,
-    )
-    .join("");
+  // код — одной строкой: если цифры стоят в отдельных клетках, при копировании между ними попадают переносы
+  const digits = `<td align="center" style="padding:12px 16px 12px 28px;background:#141414;border:1px solid #d11a1a;border-radius:4px;color:#ffffff;font-family:'Courier New',Courier,monospace;font-size:34px;line-height:1.2;font-weight:bold;letter-spacing:12px;white-space:nowrap">${o.code}</td>`;
   const html = `<!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><title>${esc(o.title)}</title></head>
 <body style="margin:0;padding:0;background:#050505">

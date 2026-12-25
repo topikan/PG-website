@@ -431,7 +431,10 @@ function Composer({
     const el = ta.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 320)}px`;
+    // высота текста + рамка поля; полоса прокрутки — только у очень длинного комментария
+    const h = el.scrollHeight + el.offsetHeight - el.clientHeight;
+    el.style.height = `${Math.min(h, 320)}px`;
+    el.style.overflowY = h > 320 ? "auto" : "hidden";
   }, [text]);
 
   return (

@@ -376,7 +376,6 @@ export function ConfirmCode({ onDone, compact = false }: { onDone?: () => void; 
               inputMode="numeric"
               autoComplete="one-time-code"
               placeholder="000000"
-              maxLength={6}
               className="code-input"
             />
           </div>
