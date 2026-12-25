@@ -294,6 +294,7 @@ function Editor({
         formats: c.formats.filter((f) => chFormats(w).includes(f)),
         tag: c.tag?.trim() || undefined,
         note: c.note?.trim() || undefined,
+        gtext: c.gtext?.trim() || undefined,
         // в энциклопедии фото — только те, что вставлены в текст статьи
         ...(w.encyclopedia ? { photos: [...new Set([...(c.text || "").matchAll(/\[\[фото (photo\/[a-f0-9]{32}\.jpg)/g)].map((m) => m[1]))] } : {}),
         duration: c.duration?.trim() || undefined,
@@ -612,14 +613,17 @@ function Editor({
                   onBusy={(d) => setUploading((n) => Math.max(0, n + d))}
                   onChange={(fn) => patchCh(c.slug, (x) => ({ ...x, photos: fn(x.photos || []) }))}
                 />}
-                {(c.formats.includes("text") || c.formats.includes("image")) && (
+                {c.formats.includes("image") && !w.encyclopedia && (
+                  <F label="Текст к графике" hint="Необязательно. Показывается под картинками, доступ — как у &quot;Графики&quot;. С текстом главы не связан. Абзацы — через пустую строку">
+                    <textarea value={c.gtext || ""} onChange={(e) => setCh(i, { gtext: e.target.value })} rows={4} maxLength={20000} />
+                  </F>
+                )}
+                {c.formats.includes("text") && (
                   <F
-                    label={w.encyclopedia ? "Текст статьи" : c.formats.includes("text") ? "Текст главы" : "Текст под картинками"}
+                    label={w.encyclopedia ? "Текст статьи" : "Текст главы"}
                     hint={
                       w.encyclopedia
                         ? "Абзацы — через пустую строку. Картинка: поставьте курсор и нажмите \"Вставить картинку\" — появится строка [[фото … | подпись]], подпись поменяйте на свою. Ссылки: [слова](/book/gorod/) или [слова](https://сайт), на другую статью: выделите слово — появится кнопка \"Ссылка на статью\", выберите статью из списка. Жирный: **слова**. Цветом: ==слова==. Заголовок раздела: отдельная строка, начинается с \"## \". Список: каждая строка начинается с \"- \""
-                        : !c.formats.includes("text")
-                          ? "Необязательно. Покажется на странице \"Графики\" под картинками. Абзацы — через пустую строку. Пусто — не показывать"
                         : "Можно вставить из Word или загрузить .txt. Абзацы — через пустую строку. Пока пусто — в читалке тестовый текст"
                     }
                   >

@@ -37,10 +37,11 @@ export function canOpenServer(role: Role, work: Work, c: Chapter, f: Format): bo
   return lv !== "paper" && rank[role] >= need[lv];
 }
 
-// Видео и текст, приложенные к странице «Графики» (сама версия «Видео» / «Текст» не отмечена), открываются вместе с ней.
+// Видео, приложенное к странице «Графики» (сама версия «Видео» не отмечена), открывается вместе с ней.
+// Текст главы сюда не относится никогда: у графики своя подпись (gtext).
 // Если версия отмечена отдельно — у неё свой уровень доступа.
 export function canOpenPart(role: Role, work: Work, c: Chapter, f: Format): boolean {
-  return canOpenServer(role, work, c, !c.formats?.includes(f) && f !== "audio" && c.formats?.includes("image") ? "image" : f);
+  return canOpenServer(role, work, c, !c.formats?.includes(f) && f === "video" && c.formats?.includes("image") ? "image" : f);
 }
 
 export function roleOfUser(u: { confirmed: number; sub_until: number } | null): Role {

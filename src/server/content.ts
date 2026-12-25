@@ -120,6 +120,7 @@ function shape(key: Key, v: unknown): unknown {
           for (const c of w.chapters) {
             if (!isObj(c) || typeof c.slug !== "string" || !SLUG.test(c.slug)) throw new BadData("Неверная глава");
             imagesOwn([c.cover]);
+            if (c.gtext !== undefined && (typeof c.gtext !== "string" || c.gtext.length > 20000)) throw new BadData("Слишком длинный текст к графике");
             if (c.photos !== undefined && (!Array.isArray(c.photos) || c.photos.length > 200 || !c.photos.every(isPhotoKey))) throw new BadData("Неверный список фото");
           }
         }
@@ -417,11 +418,11 @@ export function publicContent(): Record<Key, unknown> {
               soundtrack: ((w as { soundtrack: { file?: unknown }[] }).soundtrack).map(({ file, ...t }) => ({ ...t, ...(isMediaKey(file) ? { has: true } : {}) })),
             }
           : {}),
-        chapters: w.chapters?.map(({ text, files, photos, ...c }) => {
+        chapters: w.chapters?.map(({ text, gtext, files, photos, ...c }) => {
           // имена файлов наружу не отдаём — только отметку «аудио/видео загружено» (ссылку даёт /api/media/ тем, кому открыто)
           const has = (["audio", "video"] as const).filter((f) => isMediaKey((files as Record<string, unknown> | undefined)?.[f]));
           const pn = Array.isArray(photos) ? photos.filter(isPhotoKey).length : 0;
-          return { ...c, ...(typeof text === "string" && text.trim() ? { hasText: true } : {}), ...(has.length ? { has } : {}), ...(pn ? { photoN: pn } : {}) };
+          return { ...c, ...(typeof text === "string" && text.trim() ? { hasText: true } : {}), ...(typeof gtext === "string" && gtext.trim() ? { hasGtext: true } : {}), ...(has.length ? { has } : {}), ...(pn ? { photoN: pn } : {}) };
         }),
       }));
   return all;

@@ -340,13 +340,14 @@ export default function Episodes({ work }: { work: Work }) {
           ch={photos.slug}
           title={chName(photos)}
           onClose={() => setPhotos(null)}
-          // «Графика»: на одном экране видео, картинки и текст — всё, что автор добавил к странице
+          // «Графика»: картинки, подпись автора к ним и видео, если оно приложено именно к графике.
+          // Текст и видео самой главы сюда не попадают — у них свои версии и свой доступ (просьба автора 25.12.2026)
           before={
-            photos.formats.includes("image") && hasMedia(photos, "video") && (!photos.formats.includes("video") || canOpen(role, work, photos, "video") === "full") ? (
+            photos.formats.includes("image") && !photos.formats.includes("video") && hasMedia(photos, "video") ? (
               <VideoStage work={work} c={photos} open bare onGate={() => {}} onClose={() => {}} />
             ) : undefined
           }
-          after={photos.formats.includes("image") && (photos.hasText || photos.text?.trim()) ? <GraphicText work={work.slug} ch={photos.slug} /> : undefined}
+          after={photos.formats.includes("image") && (photos.hasGtext || photos.gtext?.trim()) ? <GraphicText work={work.slug} ch={photos.slug} /> : undefined}
         />
       )}
     </section>
@@ -358,7 +359,7 @@ function GraphicText({ work, ch }: { work: string; ch: string }) {
   const [text, setText] = useState("");
   useEffect(() => {
     let live = true;
-    void api<{ texts?: Record<string, string> }>(`texts/?work=${encodeURIComponent(work)}&ch=${encodeURIComponent(ch)}`).then((r) => live && r.ok && setText(r.data.texts?.[ch] || ""));
+    void api<{ texts?: Record<string, string> }>(`texts/?part=graphic&work=${encodeURIComponent(work)}&ch=${encodeURIComponent(ch)}`).then((r) => live && r.ok && setText(r.data.texts?.[ch] || ""));
     return () => {
       live = false;
     };

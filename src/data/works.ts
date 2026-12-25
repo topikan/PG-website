@@ -22,6 +22,8 @@ export interface Chapter {
   files?: Partial<Record<Format, string>>; // файлы в хранилище: audio/<hex>.mp3, video/<hex>.mp4 (видит только админка)
   photos?: string[]; // фото к главе/записи в хранилище: photo/<hex>.jpg (видит только админка)
   photoN?: number; // для посетителей: сколько фото (ссылки даёт /api/media/photos/ тем, кому глава открыта)
+  gtext?: string; // подпись к «Графике» — отдельно от текста главы (видит админка; посетителям — /api/texts/?part=graphic)
+  hasGtext?: boolean;
   hasText?: boolean; // для посетителей: у главы есть текст (сам текст даёт сервер)
   has?: Format[]; // для посетителей: у каких версий файл уже загружен (имена файлов наружу не отдаются)
   addedAt?: number; // когда добавлена — для баннера «Новая глава»
