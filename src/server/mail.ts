@@ -36,37 +36,57 @@ function smtp() {
   Отправка по HTTPS через почтовый сервис — когда хостинг закрывает почтовые порты (у Timeweb так).
   В /etc/pg-site/mail.env: MAIL_API=resend и MAIL_API_KEY=… (или MAIL_API=unisender), MAIL_FROM=mail@gorodensky.net.
   Если MAIL_API не задан — обычный SMTP (SMTP_HOST и т. д.).
+  Запасной сервис — когда у основного кончился дневной лимит или сбой: MAIL_API2=mailjet (или brevo, resend, unisender)
+  и MAIL_API2_KEY=… (у Mailjet — два ключа через двоеточие: ключ:секрет).
 */
 const API = (process.env.MAIL_API || "").toLowerCase();
 const API_KEY = process.env.MAIL_API_KEY || "";
+const API2 = (process.env.MAIL_API2 || "").toLowerCase();
+const API2_KEY = process.env.MAIL_API2_KEY || "";
 const FROM_ADDR = process.env.MAIL_FROM || process.env.SMTP_USER || "";
 const FROM_NAME = "Паль Городенский";
 
-async function sendViaApi(to: string, subject: string, html: string, text: string, headers?: Record<string, string>): Promise<boolean> {
+async function sendViaApi(api: string, key: string, to: string, subject: string, html: string, text: string, headers?: Record<string, string>): Promise<boolean> {
   const signal = AbortSignal.timeout(15000);
   let r: Response;
-  if (API === "resend") {
+  if (api === "resend") {
     r = await fetch("https://api.resend.com/emails", {
       method: "POST",
       signal,
-      headers: { Authorization: `Bearer ${API_KEY}`, "Content-Type": "application/json" },
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: `${FROM_NAME} <${FROM_ADDR}>`, to: [to], subject, html, text, ...(headers ? { headers } : {}) }),
     });
-  } else if (API === "unisender") {
+  } else if (api === "unisender") {
     r = await fetch(`https://${process.env.MAIL_API_HOST || "go1.unisender.ru"}/ru/transactional/api/v1/email/send.json`, {
       method: "POST",
       signal,
-      headers: { "X-API-KEY": API_KEY, "Content-Type": "application/json", Accept: "application/json" },
+      headers: { "X-API-KEY": key, "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({
         message: { recipients: [{ email: to }], subject, from_email: FROM_ADDR, from_name: FROM_NAME, body: { html, plaintext: text }, track_links: 0, track_read: 0, ...(headers ? { headers } : {}) },
       }),
     });
+  } else if (api === "mailjet") {
+    r = await fetch("https://api.mailjet.com/v3.1/send", {
+      method: "POST",
+      signal,
+      headers: { Authorization: `Basic ${Buffer.from(key).toString("base64")}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        Messages: [{ From: { Email: FROM_ADDR, Name: FROM_NAME }, To: [{ Email: to }], Subject: subject, TextPart: text, HTMLPart: html, TrackOpens: "disabled", TrackClicks: "disabled", ...(headers ? { Headers: headers } : {}) }],
+      }),
+    });
+  } else if (api === "brevo") {
+    r = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      signal,
+      headers: { "api-key": key, "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ sender: { email: FROM_ADDR, name: FROM_NAME }, to: [{ email: to }], subject, htmlContent: html, textContent: text, ...(headers ? { headers } : {}) }),
+    });
   } else {
-    console.error(`Неизвестный MAIL_API: ${API}`);
+    console.error(`Неизвестный MAIL_API: ${api}`);
     return false;
   }
   if (r.ok) return true;
-  console.error(`Письмо не отправлено (${API}): ${r.status} ${(await r.text().catch(() => "")).slice(0, 300)}`);
+  console.error(`Письмо не отправлено (${api}): ${r.status} ${(await r.text().catch(() => "")).slice(0, 300)}`);
   return false;
 }
 
@@ -118,9 +138,15 @@ async function sendMailRaw(to: string, subject: string, html: string, text: stri
     if (!API_KEY || !FROM_ADDR) console.error("Почта: нужны MAIL_API_KEY и MAIL_FROM в /etc/pg-site/mail.env");
     else
       try {
-        if (await sendViaApi(to, subject, html, text, headers)) return true;
+        if (await sendViaApi(API, API_KEY, to, subject, html, text, headers)) return true;
       } catch (e) {
         console.error("Письмо не отправлено:", (e as Error).message);
+      }
+    if (API2 && API2_KEY && FROM_ADDR)
+      try {
+        if (await sendViaApi(API2, API2_KEY, to, subject, html, text, headers)) return true;
+      } catch (e) {
+        console.error(`Письмо не отправлено (${API2}):`, (e as Error).message);
       }
     // сервис не принял письмо (кончился лимит, сбой) — пробуем обычную почту, если она тоже настроена
     if (!smtp()) return false;
