@@ -32,11 +32,11 @@ export async function POST(req: NextRequest) {
   switch (op) {
     case "first5-on":
       first5Start(true);
-      logAction(by, "Включил(а) подарок первым 5 зарегистрированным");
+      logAction(by, "Включил(а) подарок первым 10 зарегистрированным");
       break;
     case "first5-off":
       first5Start(false);
-      logAction(by, "Выключил(а) подарок первым 5 зарегистрированным");
+      logAction(by, "Выключил(а) подарок первым 10 зарегистрированным");
       break;
     case "roulette-on":
       rouletteOn(true);

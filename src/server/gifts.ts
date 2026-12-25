@@ -7,7 +7,7 @@ import { letterEmail, sendMail, SITE } from "./mail";
 
 /*
   Подарки подпиской:
-  1) «Первые 5» — автор включает в админке перед запуском; первые 5 человек, которые зарегистрируются
+  1) «Первые 10» — автор включает в админке перед запуском; первые 10 человек, которые зарегистрируются
      ПОСЛЕ этого момента и подтвердят почту, получают месяц платной подписки.
   2) «Городенская рулетка» — в последний день каждого месяца в 21:00 по Москве сайт случайно выбирает
      одного зарегистрированного (с подтверждённой почтой) и дарит ему месяц подписки.
@@ -18,7 +18,7 @@ import { letterEmail, sendMail, SITE } from "./mail";
 const DAY = 86400000;
 const MSK = 3 * 3600000; // Москва: UTC+3 круглый год
 const REDUCED_FOR = 92 * DAY; // ~3 месяца пониженного шанса
-const FIRST_N = 5;
+const FIRST_N = 10; // было 5; по просьбе автора 25.12.2026 — 10
 
 function db() {
   const d = getDb();
@@ -56,7 +56,7 @@ function addMonth(userId: number) {
 
 const fmtDate = (t: number) => new Date(t + MSK).toISOString().slice(0, 10).split("-").reverse().join(".");
 
-// ---------- первые 5 ----------
+// ---------- первые 10 ----------
 export function first5State() {
   const from = Number(kvGet("first5From")) || 0;
   const given = db().prepare("SELECT nick, t FROM gifts WHERE kind = 'first5' ORDER BY t").all() as { nick: string; t: number }[];
@@ -75,7 +75,7 @@ export async function giftFirst5(userId: number) {
     | { id: number; nick: string; email: string; created: number; confirmed: number; blocked: number; sub_until: number }
     | undefined;
   if (!u || !u.confirmed || u.blocked || u.created < from || (u.sub_until || 0) >= LIFETIME) return;
-  // одна транзакция: не больше пяти и не дважды одному
+  // одна транзакция: не больше FIRST_N и не дважды одному
   d.exec("BEGIN IMMEDIATE");
   let until = 0;
   try {

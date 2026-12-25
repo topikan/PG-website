@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 
 /*
-  Подарки подпиской: «первые 5 зарегистрированных» и «Розыгрыш платных подписок».
+  Подарки подпиской: «первые 10 зарегистрированных» и «Розыгрыш платных подписок».
   Оба включаются здесь — перед запуском сайта, чтобы не попали тестовые аккаунты.
 */
 type S = {
@@ -47,15 +47,15 @@ export default function GiftsAdmin() {
       </div>
 
       <div className="drive__box">
-        <div className="gifts__h">Месяц подписки первым 5 зарегистрированным</div>
+        <div className="gifts__h">Месяц подписки первым 10 зарегистрированным</div>
         <p className="drive__muted">
-          Включите перед самым запуском: подарок получат первые 5 человек, которые зарегистрируются после этого момента и подтвердят почту. Им придёт письмо. Те, кто
+          Включите перед самым запуском: подарок получат первые 10 человек, которые зарегистрируются после этого момента и подтвердят почту. Им придёт письмо. Те, кто
           зарегистрирован раньше (вы, Алиса, тестовые аккаунты), не участвуют.
         </p>
         {f.from ? (
           <>
             <p>
-              <b>Включено</b> с {dt(f.from)}. Подарено: {f.given.length} из 5{f.left === 0 ? " — все подарки розданы" : ""}.
+              <b>Включено</b> с {dt(f.from)}. Подарено: {f.given.length} из 10{f.left === 0 ? " — все подарки розданы" : ""}.
             </p>
             {f.given.length > 0 && (
               <ul className="drive__notes">
@@ -66,12 +66,12 @@ export default function GiftsAdmin() {
                 ))}
               </ul>
             )}
-            <button className="btn btn--ghost btn--sm" onClick={() => confirm("Выключить подарок первым 5?") && cmd({ op: "first5-off" })}>
+            <button className="btn btn--ghost btn--sm" onClick={() => confirm("Выключить подарок первым 10?") && cmd({ op: "first5-off" })}>
               Выключить
             </button>
           </>
         ) : (
-          <button className="btn btn--red btn--sm" onClick={() => confirm("Включить подарок первым 5 зарегистрированным с этой минуты?") && cmd({ op: "first5-on" })}>
+          <button className="btn btn--red btn--sm" onClick={() => confirm("Включить подарок первым 10 зарегистрированным с этой минуты?") && cmd({ op: "first5-on" })}>
             Включить с этой минуты
           </button>
         )}
