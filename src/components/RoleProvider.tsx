@@ -122,9 +122,13 @@ export const useRole = () => {
   return { role: staff ? ("subscriber" as Role) : role };
 };
 
+// почта подтверждена — до этого аккаунт считается гостем (решение автора 26.12.2026)
+export const verified = (a: Account | null | undefined): a is Account => !!a && a.emailConfirmed !== false;
+
 export function roleOf(a: Account | null): Role {
   if (!a) return "guest";
-  return a.subUntil && a.subUntil > Date.now() ? "subscriber" : "user";
+  if (a.subUntil && a.subUntil > Date.now()) return "subscriber";
+  return verified(a) ? "user" : "pending";
 }
 
 type Me = {

@@ -20,7 +20,7 @@ export function audioVideoKey(req: NextRequest, slug: string, ch: string, f: "au
   // официальный саундтрек книги — после бесплатной регистрации (просьба автора 22.12.2026)
   const ost = /^ost-(\d{1,3})$/.exec(ch);
   if (ost && f === "audio") {
-    if (!admin && roleOfUser(userFromRequest(req)) === "guest") return bad(401, "Саундтрек откроется после бесплатной регистрации на сайте");
+    if (!admin && roleOfUser(userFromRequest(req)) === "guest") return bad(401, "Саундтрек откроется после бесплатной регистрации на сайте и подтверждения почты");
     const t = work && !(work.draft && !admin) ? work.soundtrack?.[Number(ost[1]) - 1] : undefined;
     return t && isMediaKey(t.file) ? { ok: true, key: t.file } : bad(404, "Файл ещё не загружен");
   }

@@ -8,7 +8,7 @@ import { likeCount, useLikesVersion } from "@/lib/likes";
 import type { Helper } from "@/data/pages";
 import { siteThanks, useSiteVersion } from "@/lib/site";
 import { markThanksSeen } from "@/lib/updates";
-import { useAccount } from "../RoleProvider";
+import { useAccount, verified } from "../RoleProvider";
 import { isMedia, mediaSrc } from "@/lib/store";
 import { LikeButton } from "../Likes";
 import { IconBell, IconHeart } from "../Icons";
@@ -67,10 +67,10 @@ function FollowThanks() {
   const { ready, account, notify, setNotify } = useAccount();
   const [gate, setGate] = useState(false);
   if (!ready) return null;
-  const on = !!account && !!notify.thanks;
+  const on = verified(account) && !!notify.thanks;
   return (
     <>
-      <button className={`follow news__follow ${on ? "is-on" : ""}`} aria-pressed={on} onClick={() => (account ? setNotify({ ...notify, thanks: !notify.thanks }) : setGate(true))}>
+      <button className={`follow news__follow ${on ? "is-on" : ""}`} aria-pressed={on} onClick={() => (verified(account) ? setNotify({ ...notify, thanks: !notify.thanks }) : setGate(true))}>
         <IconBell size={18} /> {on ? "Вы следите за новыми благодарностями" : "Следить за новыми благодарностями"}
       </button>
       {gate && <AccessModal initial="register" onClose={() => setGate(false)} />}

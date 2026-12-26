@@ -69,13 +69,13 @@ export default function Article({ slug, ch }: { slug: string; ch: string }) {
         <h1 className="art__title">{c.title}</h1>
         {!open ? (
           <div className="cmts__guest">
-            <p>{needs(role, levelOf(w, c, "text")) === "register" ? "Статья откроется после бесплатной регистрации на сайте." : "Статья откроется после оформления платной подписки."}</p>
+            <p>{needs(role, levelOf(w, c, "text")) === "register" ? role === "pending" ? "Статья откроется после подтверждения почты." : "Статья откроется после бесплатной регистрации на сайте." : "Статья откроется после оформления платной подписки."}</p>
             <button className="btn btn--red btn--sm" onClick={() => {
                 if (needs(role, levelOf(w, c, "text")) === "register") return setGate("register");
                 rememberFrom({ href: `/book/${w.slug}/a/${c.slug}/`, name: c.title });
                 router.push("/subscribe/");
               }}>
-              {needs(role, levelOf(w, c, "text")) === "register" ? "Зарегистрироваться" : "Оформить подписку"}
+              {needs(role, levelOf(w, c, "text")) === "register" ? (role === "pending" ? "Подтвердить почту" : "Зарегистрироваться") : "Оформить подписку"}
             </button>
           </div>
         ) : text === null ? (

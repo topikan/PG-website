@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { loadNews, useNewsVersion, type Post } from "@/lib/news";
 import { api } from "@/lib/api";
 import { likeCount, myLikes, useLikesVersion } from "@/lib/likes";
-import { useAccount } from "../RoleProvider";
+import { useAccount, verified } from "../RoleProvider";
 import { markNewsSeen } from "@/lib/updates";
 import AccessModal from "../auth/AccessModal";
 import { IconBell, IconHeart } from "../Icons";
@@ -24,13 +24,13 @@ export function FollowNews() {
   const { ready, account, notify, setNotify } = useAccount();
   const [gate, setGate] = useState(false);
   if (!ready) return null;
-  const subscribed = !!account && !!notify.news;
+  const subscribed = verified(account) && !!notify.news;
   return (
     <>
       <button
         className={`follow news__follow ${subscribed ? "is-on" : ""}`}
         aria-pressed={subscribed}
-        onClick={() => (account ? setNotify({ ...notify, news: !notify.news }) : setGate(true))}
+        onClick={() => (verified(account) ? setNotify({ ...notify, news: !notify.news }) : setGate(true))}
       >
         <IconBell size={18} /> {subscribed ? "Вы следите за новостями" : "Следить за новостями"}
       </button>

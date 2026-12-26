@@ -424,7 +424,7 @@ function PhotoThumb({ work, c, n, graphic, open, onOpen }: { work: string; c: Ch
 function Soundtrack({ work, onGate }: { work: Work; onGate: () => void }) {
   const p = usePlayer();
   const { role } = useRole();
-  const locked = role === "guest";
+  const locked = needs(role, "user") !== null;
   const tracks = work.soundtrack || [];
   return (
     <div className="ost">
@@ -470,7 +470,7 @@ function Soundtrack({ work, onGate }: { work: Work; onGate: () => void }) {
               </button>
               {locked ? (
                 <button type="button" className="acc acc--register" onClick={onGate}>
-                  Откроется после бесплатной регистрации на сайте
+                  {accessText(role, "user", "audio").text}
                 </button>
               ) : (
                 <span className="acc acc--open">Открыто для прослушивания</span>

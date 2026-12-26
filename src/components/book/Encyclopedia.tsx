@@ -45,7 +45,7 @@ export default function Encyclopedia({ work }: { work: Work }) {
                   <span className="esz__title">{c.title}</span>
                   {!open && (
                     <span className="esz__lock">
-                      <IconLock size={14} /> {need === "register" ? "после регистрации" : "для подписчиков"}
+                      <IconLock size={14} /> {need === "register" ? (role === "pending" ? "после подтверждения почты" : "после регистрации") : "для подписчиков"}
                     </span>
                   )}
                 </Link>

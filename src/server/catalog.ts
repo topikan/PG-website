@@ -47,7 +47,8 @@ export function canOpenPart(role: Role, work: Work, c: Chapter, f: Format): bool
 export function roleOfUser(u: { confirmed: number; sub_until: number } | null): Role {
   if (!u) return "guest";
   if (u.sub_until > Date.now()) return "subscriber";
-  return "user";
+  // почта не подтверждена — доступ как у гостя (решение автора 26.12.2026)
+  return u.confirmed ? "user" : "guest";
 }
 
 // существует ли страница, к которой пишут комментарии / ставят лайк

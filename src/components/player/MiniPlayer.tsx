@@ -142,7 +142,7 @@ export default function MiniPlayer() {
           <span>Ознакомительный фрагмент закончился.</span>
           {needs(role, t.level) === "register" ? (
             <Link href={`/register/?next=${encodeURIComponent(`/book/${t.workSlug}/`)}`} className="btn btn--red btn--sm">
-              Зарегистрироваться бесплатно
+              {role === "pending" ? "Подтвердить почту" : "Зарегистрироваться бесплатно"}
             </Link>
           ) : (
             <Link href="/subscribe/" className="btn btn--red btn--sm">

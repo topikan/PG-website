@@ -7,7 +7,7 @@ import type { Product } from "@/data/shop";
 import { siteShop } from "@/lib/site";
 import Rich from "../Rich";
 import { goodsSrc, hasNumPrice, loadProducts, priceNote, productPrice, useShopVersion } from "@/lib/shop";
-import { useAccount } from "../RoleProvider";
+import { useAccount, verified } from "../RoleProvider";
 import { useUpdates } from "@/lib/updates";
 import AccessModal from "../auth/AccessModal";
 import { IconBell } from "../Icons";
@@ -61,10 +61,10 @@ function FollowShop() {
   const { ready, account, notify, setNotify } = useAccount();
   const [gate, setGate] = useState(false);
   if (!ready) return null;
-  const on = !!account && !!notify.shop;
+  const on = verified(account) && !!notify.shop;
   return (
     <>
-      <button className={`follow ${on ? "is-on" : ""}`} aria-pressed={on} onClick={() => (account ? setNotify({ ...notify, shop: !notify.shop }) : setGate(true))}>
+      <button className={`follow ${on ? "is-on" : ""}`} aria-pressed={on} onClick={() => (verified(account) ? setNotify({ ...notify, shop: !notify.shop }) : setGate(true))}>
         <IconBell size={18} /> {on ? "Вы следите за обновлениями магазина" : "Следить за обновлениями магазина"}
       </button>
       {gate && <AccessModal initial="register" onClose={() => setGate(false)} />}

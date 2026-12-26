@@ -17,7 +17,7 @@ import Avatar from "./Avatar";
 import { methodName } from "../sub/Subscribe";
 import { isLifetime, money, months } from "@/data/payment";
 import { PriceMonth } from "../Price";
-import { banActive, useAccount, type Account, type LoginVia } from "../RoleProvider";
+import { banActive, useAccount, verified, type Account, type LoginVia } from "../RoleProvider";
 import { api } from "@/lib/api";
 import { ConfirmCode } from "../auth/AuthForms";
 import {
@@ -194,7 +194,7 @@ function CabinetView({
             <div>
               <div className="cab__name">{account.name}</div>
               <div className={`cab__status ${sub ? "is-sub" : ""}`}>
-                {sub ? "Платный подписчик" : "Зарегистрированный пользователь"}
+                {sub ? "Платный подписчик" : verified(account) ? "Зарегистрированный пользователь" : "Гость сайта: почта не подтверждена"}
               </div>
             </div>
           </div>
@@ -329,7 +329,7 @@ function ConfirmBanner({ account }: { account: Account }) {
         <p>
           {open
             ? "Введите 6 цифр из письма или нажмите в письме кнопку \"Подтвердить создание аккаунта\"."
-            : "Пока почта не подтверждена, нельзя оставлять комментарии, ставить лайки и оформлять подписку, а через 7 дней после регистрации такой аккаунт удаляется."}
+            : "Пока почта не подтверждена, у вас доступ как у гостя сайта: открыты только ознакомительные части, нельзя оставлять комментарии, ставить лайки и оформлять подписку. Через 7 дней после регистрации такой аккаунт удаляется."}
         </p>
         <p>Письмо с кодом пришло при регистрации. Если его нет во входящих, поищите письмо от сайта в папках &quot;Спам&quot;, &quot;Оповещения&quot; или &quot;Рассылки&quot;.</p>
       </div>

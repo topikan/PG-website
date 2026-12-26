@@ -9,7 +9,7 @@ import {
   toggleLike,
   useLikesVersion,
 } from "@/lib/likes";
-import { banActive, useAccount } from "./RoleProvider";
+import { banActive, useAccount, verified } from "./RoleProvider";
 import { IconHeart } from "./Icons";
 
 // Метка на обложке в каталоге: сердце и число, снизу (18+ — сверху), в том же стиле
@@ -39,7 +39,7 @@ export function LikeButton({ slug }: { slug: string }) {
   const on = mine.includes(slug);
   const n = likeText(likeCount(slug, mine));
   // гость видит число лайков, но поставить не может — окно «Регистрация / Вход»
-  if (!account)
+  if (!verified(account))
     return (
       <>
         <button

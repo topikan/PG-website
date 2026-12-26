@@ -1092,7 +1092,9 @@ function Users({
                     ? `Платный подписчик до ${d(u.subUntil!)}`
                     : u.subUntil
                       ? `Подписка закончилась ${d(u.subUntil)}`
-                      : "Зарегистрированный пользователь"}
+                      : u.confirmed === false
+                        ? "Гость: почта не подтверждена"
+                        : "Зарегистрированный пользователь"}
                 </span>
                 <div className="auser__btns">
                   <button

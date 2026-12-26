@@ -24,7 +24,7 @@ export default function MailReminder() {
     <div className="remind remind--mail" role="status">
       <div className="container remind__row">
         <span>
-          Подтвердите почту {account.email}, иначе аккаунт удалится {day(account.created + KEEP)}. Код в письме от сайта, проверьте и папку &quot;Спам&quot;.
+          Подтвердите почту {account.email}. До этого у вас доступ гостя, а {day(account.created + KEEP)} аккаунт удалится. Код в письме от сайта, проверьте и папку &quot;Спам&quot;.
         </span>
         <button className="btn btn--red btn--sm" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? "Свернуть" : "Ввести код"}
