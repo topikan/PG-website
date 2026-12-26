@@ -185,7 +185,7 @@ export function dropSession(req: NextRequest) {
 export type CodeKind = "confirm" | "reset" | "email";
 const CODE_TTL = 30 * 60000;
 
-export function newCode(userId: number, kind: CodeKind, extra?: string): { code: string; link: string } {
+export function newCode(userId: number, kind: CodeKind, extra?: string, ttl = CODE_TTL): { code: string; link: string } {
   const db = getDb();
   db.prepare("DELETE FROM codes WHERE user_id = ? AND kind = ?").run(userId, kind); // старые коды этого вида больше не действуют
   const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
@@ -198,7 +198,7 @@ export function newCode(userId: number, kind: CodeKind, extra?: string): { code:
     sha(link),
     extra ?? null,
     now,
-    now + CODE_TTL,
+    now + ttl,
   );
   return { code, link };
 }

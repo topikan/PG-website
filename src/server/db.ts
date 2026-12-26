@@ -174,6 +174,8 @@ export function getDb(): DatabaseSync {
   if (!scols.has("dev")) d.exec("ALTER TABLE user_sessions ADD COLUMN dev TEXT");
   if (!ucols.has("ban_until")) d.exec("ALTER TABLE users ADD COLUMN ban_until INTEGER NOT NULL DEFAULT 0");
   if (!ucols.has("ban_reason")) d.exec("ALTER TABLE users ADD COLUMN ban_reason TEXT");
+  // письмо-напоминание "подтвердите почту": 0 — не было, время — отправлено, меньше нуля — неудачные попытки
+  if (!ucols.has("reminded")) d.exec("ALTER TABLE users ADD COLUMN reminded INTEGER NOT NULL DEFAULT 0");
   // роль автора в админке называлась по его имени — переименовываем в "author" (анонимность автора).
   // У SQLite проверку (CHECK) не поменять на месте — пересобираем таблицу, входы (sessions) сохраняются
   const adm = d.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'admins'").get() as { sql: string } | undefined;

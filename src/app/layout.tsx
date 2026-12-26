@@ -12,6 +12,7 @@ import Smoke from "@/components/Smoke";
 import RoleProvider from "@/components/RoleProvider";
 import PlayerProvider from "@/components/player/PlayerProvider";
 import MiniPlayer from "@/components/player/MiniPlayer";
+import MailReminder from "@/components/auth/MailReminder";
 import SubReminder from "@/components/sub/SubReminder";
 import ContentGuard from "@/components/ContentGuard";
 import { asset } from "@/lib/asset";
@@ -74,6 +75,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <ContentGuard />
             <Smoke />
             <Header />
+            <MailReminder />
             <SubReminder />
             <main className="main">{children}</main>
             <Footer />

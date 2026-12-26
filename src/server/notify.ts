@@ -4,8 +4,8 @@ import { LIFETIME } from "@/data/payment";
 import type { Work } from "@/data/works";
 import { catalogServer } from "./catalog";
 import { getDb } from "./db";
-import { letterEmail, mailReady, sendMail, sentCount, SITE } from "./mail";
-import { parseNotify } from "./users";
+import { letterEmail, mailReady, sendConfirmReminder, sendMail, sentCount, SITE } from "./mail";
+import { newCode, parseNotify } from "./users";
 import { pushTo } from "./push";
 import { readKey } from "./content";
 import { subOf } from "@/data/shop";
@@ -278,6 +278,35 @@ async function sendQueued() {
   db().prepare("DELETE FROM mail_queue WHERE sent > 0 AND sent < ?").run(Date.now() - 30 * DAY);
 }
 
+/*
+  Почта не подтверждена через сутки после регистрации — одно письмо-напоминание с новым кодом (действует 3 дня).
+  Не шлём, если человек только что сам запросил код (новый отменил бы его), и если до удаления аккаунта меньше суток.
+*/
+async function remindConfirm() {
+  if (!mailReady()) return;
+  const can = Math.min(budget(), 5);
+  if (can <= 0) return;
+  const now = Date.now();
+  const rows = db()
+    .prepare(
+      `SELECT id, email, nick, created, reminded FROM users u
+       WHERE confirmed = 0 AND blocked = 0 AND reminded <= 0 AND reminded > -3 AND created < ? AND created > ?
+         AND NOT EXISTS (SELECT 1 FROM codes c WHERE c.user_id = u.id AND c.expires > ?)
+       ORDER BY created LIMIT ?`,
+    )
+    .all(now - DAY, now - 6 * DAY, now, can) as { id: number; email: string; nick: string; created: number; reminded: number }[];
+  for (const u of rows) {
+    // отмечаем до отправки: при сбое посередине второго письма не будет
+    db().prepare("UPDATE users SET reminded = ? WHERE id = ?").run(now, u.id);
+    const { code, link } = newCode(u.id, "confirm", undefined, 3 * DAY);
+    const until = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", timeZone: "Europe/Moscow" }).format(new Date(u.created + 7 * DAY));
+    const ok = await sendConfirmReminder(u.email, u.nick, code, link, until).catch(() => false);
+    if (ok) continue;
+    db().prepare("DELETE FROM codes WHERE user_id = ? AND kind = 'confirm'").run(u.id);
+    db().prepare("UPDATE users SET reminded = ? WHERE id = ?").run(u.reminded - 1, u.id);
+  }
+}
+
 export function queueInfo() {
   const d = db();
   const waiting = (d.prepare("SELECT COUNT(*) AS n FROM mail_queue WHERE sent = 0 AND tries < 5").get() as { n: number }).n;
@@ -292,6 +321,7 @@ export async function notifyTick() {
   } catch (e) {
     console.error("Уведомления:", (e as Error).message);
   }
+  await remindConfirm().catch((e) => console.error("Напоминание о почте:", (e as Error).message));
   await sendQueued().catch((e) => console.error("Уведомления (отправка):", (e as Error).message));
 }
 

@@ -197,7 +197,8 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
   Письмо с кодом в стиле сайта: тёмный фон, красный акцент, знак ПГ, крупный код и красная кнопка.
   Только таблицы и встроенные стили — так письмо одинаково выглядит в Gmail, Яндексе, Mail.ru и Outlook.
 */
-export function codeEmail(o: { title: string; nick: string; lead: string; code: string; button: string; url: string; foot: string }) {
+export function codeEmail(o: { title: string; nick: string; lead: string; code: string; button: string; url: string; foot: string; term?: string }) {
+  const term = o.term || "30 минут";
   // код — одной строкой: если цифры стоят в отдельных клетках, при копировании между ними попадают переносы
   const digits = `<td align="center" style="padding:12px 16px 12px 28px;background:#141414;border:1px solid #d11a1a;border-radius:4px;color:#ffffff;font-family:'Courier New',Courier,monospace;font-size:34px;line-height:1.2;font-weight:bold;letter-spacing:12px;white-space:nowrap">${o.code}</td>`;
   const html = `<!DOCTYPE html>
@@ -220,7 +221,7 @@ export function codeEmail(o: { title: string; nick: string; lead: string; code: 
     </td></tr>
     <tr><td align="center" style="padding:24px 20px 6px">
       <table role="presentation" cellpadding="0" cellspacing="0"><tr>${digits}</tr></table>
-      <div style="margin-top:10px;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#8a8a8a">Код действует 30 минут</div>
+      <div style="margin-top:10px;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#8a8a8a">Код действует ${term}</div>
     </td></tr>
     <tr><td align="center" style="padding:18px 28px 6px;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#8a8a8a">или просто нажмите кнопку</td></tr>
     <tr><td align="center" style="padding:6px 28px 30px">
@@ -236,7 +237,7 @@ export function codeEmail(o: { title: string; nick: string; lead: string; code: 
   <div style="padding:16px;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#555">© Паль Городенский · <a href="${SITE}" style="color:#888;text-decoration:none">${SITE.replace(/^https?:\/\//, "")}</a></div>
 </td></tr></table>
 </body></html>`;
-  const text = `${o.title}\n\nЗдравствуйте, ${o.nick}!\n${o.lead}\n\nКод: ${o.code} (действует 30 минут)\n\n${o.button}: ${o.url}\n\n${o.foot}\n\n© Паль Городенский · ${SITE}`;
+  const text = `${o.title}\n\nЗдравствуйте, ${o.nick}!\n${o.lead}\n\nКод: ${o.code} (действует ${term})\n\n${o.button}: ${o.url}\n\n${o.foot}\n\n© Паль Городенский · ${SITE}`;
   return { html, text };
 }
 
@@ -308,6 +309,21 @@ export async function sendConfirm(to: string, nick: string, code: string, link: 
     foot: "Если вы не регистрировались на сайте — просто проигнорируйте это письмо, аккаунт без подтверждения удалится сам через 7 дней.",
   });
   return sendMail(to, `Код подтверждения: ${code}`, m.html, m.text);
+}
+
+// напоминание через сутки после регистрации (одно): почта так и не подтверждена
+export async function sendConfirmReminder(to: string, nick: string, code: string, link: string, until: string) {
+  const m = codeEmail({
+    title: "Подтвердите почту",
+    nick,
+    lead: `Вы зарегистрировались на сайте Паля Городенского, но ещё не подтвердили почту. Без этого нельзя оставлять комментарии, ставить лайки и оформлять подписку, а ${until} аккаунт удалится. Введите на сайте этот код:`,
+    code,
+    button: "Подтвердить почту",
+    url: `${SITE}/confirm/?t=${link}`,
+    foot: "Это единственное напоминание. Если вы не регистрировались на сайте — просто проигнорируйте письмо, аккаунт удалится сам.",
+    term: "3 дня",
+  });
+  return sendMail(to, "Подтвердите почту на сайте Паля Городенского", m.html, m.text);
 }
 
 export async function sendReset(to: string, nick: string, code: string, link: string) {

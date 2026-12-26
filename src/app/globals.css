@@ -3983,6 +3983,24 @@ a.mini:hover {
   padding-bottom: 6px;
   font-size: 15px;
 }
+.remind--mail .btn {
+  flex: none;
+}
+.remind--mail .remind__row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.remind__code {
+  max-width: 560px;
+  padding-top: 4px;
+  padding-bottom: 14px;
+}
+@media (max-width: 640px) {
+  .remind--mail .remind__row {
+    font-size: 14px;
+    gap: 10px;
+  }
+}
 .remind__close {
   width: 32px;
   height: 32px;
