@@ -36,9 +36,6 @@ export type APay = Payment & {
 };
 
 export type AdminSettings = {
-  tgAuthor: string;
-  tgWife: string;
-  emailComments: string;
   card: string;
   yoomoney: string;
   donateBot: string;
@@ -79,7 +76,7 @@ function demo(): AdminData {
     bans: [],
     blocked: [],
     log: [],
-    settings: { tgAuthor: "", tgWife: "", emailComments: "", card: "", yoomoney: "", donateBot: "", tributeSub: "", tributeSubYear: "", tributeDonate: "", yoomoneyLink: "", remindDays: "", rubMonth: "", rubYear: "", usdMonth: "", usdYear: "" },
+    settings: { card: "", yoomoney: "", donateBot: "", tributeSub: "", tributeSubYear: "", tributeDonate: "", yoomoneyLink: "", remindDays: "", rubMonth: "", rubYear: "", usdMonth: "", usdYear: "" },
   };
 }
 

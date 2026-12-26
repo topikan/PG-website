@@ -593,17 +593,8 @@ function Overview({
             Подписка заканчивается в ближайшие {daysWord(remindDays())}: <b>{ending}</b>
           </li>
           <li>
-            Уведомления о новых оплатах:{" "}
-            <b>
-              {[
-                data.settings.tgAuthor && `Автор (${data.settings.tgAuthor})`,
-                data.settings.tgWife && `Алиса (${data.settings.tgWife})`,
-              ]
-                .filter(Boolean)
-                .join(", ") || "не настроены"}
-            </b>{" "}
-            —{" "}
-            <button className="adm__link" onClick={() => go("settings")}>
+            Уведомления об оплатах, комментариях и жалобах приходят через бота в Telegram —{" "}
+            <button className="adm__link" onClick={() => go("notify")}>
               настроить
             </button>
           </li>
@@ -1342,28 +1333,6 @@ function Settings({
         setSaved(true);
       }}
     >
-      <Sec title="Уведомления">
-        <div className="aset">
-          {field(
-            "tgAuthor",
-            "Telegram автора",
-            "@username",
-            "Новые оплаты, жалобы на комментарии",
-          )}
-          {field(
-            "tgWife",
-            "Telegram Алисы",
-            "@username",
-            "Новые оплаты — чтобы подтверждать",
-          )}
-          {field(
-            "emailComments",
-            "Почта для новых комментариев",
-            "name@mail.ru",
-            "Письмо о каждом новом комментарии",
-          )}
-        </div>
-      </Sec>
       <Sec title="Реквизиты для оплаты">
         <p className="cab__hint">
           Видны на страницах подписки и доната. Пусто — способ показывается без реквизитов.
