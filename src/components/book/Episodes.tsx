@@ -341,6 +341,7 @@ export default function Episodes({ work }: { work: Work }) {
         <Gallery
           key={`${photos.c.slug}${photos.graphic}`}
           graphic={photos.graphic}
+          count={photos.graphic ? graphicCount(photos.c) : photoCount(photos.c)}
           work={work.slug}
           ch={photos.c.slug}
           title={photos.graphic && photos.c.gtitle ? photos.c.gtitle : chName(photos.c)}
