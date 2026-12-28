@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { CopyBox, TwofaBox } from "./SecurityBoxes";
 
 /*
   Уведомления: Telegram-бот о новых комментариях (для автора) и сводка по push-уведомлениям читателей.
@@ -79,7 +80,7 @@ export default function NotifyAdmin() {
         <div className="gifts__h">Telegram-бот администраторов</div>
         <p className="drive__muted">
           Присылает новые комментарии и жалобы (с кнопками &quot;Скрыть&quot;, &quot;Изменить&quot;, &quot;Удалить&quot;, &quot;Бан&quot;), новые оплаты (с кнопками
-          &quot;Подтвердить&quot; / &quot;Отклонить&quot;), новые регистрации и сводку за сутки в 21:00 по Москве. автор и Алиса привязывают каждый свой Telegram, войдя
+          &quot;Подтвердить&quot; / &quot;Отклонить&quot;), новые регистрации и сводку за сутки в 21:00 по Москве. Автор и Алиса привязывают каждый свой Telegram, войдя
           в админку под своей учёткой: под сообщением у обоих видно, кто и что сделал.
         </p>
         {!s.hasToken ? (
@@ -167,6 +168,9 @@ export default function NotifyAdmin() {
         {msg && at === "bot" && <p className={`gifts__msg ${bad ? "is-bad" : ""}`}>{msg}</p>}
       </div>
 
+      <TwofaBox chats={s.chats.length} />
+      <CopyBox />
+
       <div className="drive__box">
         <div className="gifts__h">Обход блокировок: реле через Google</div>
         {s.relay ? (
@@ -176,6 +180,14 @@ export default function NotifyAdmin() {
             </p>
             <button className="btn btn--ghost btn--sm" disabled={busy} onClick={() => confirm("Выключить реле? Сайт будет обращаться к Telegram напрямую.") && cmd({ op: "relay", url: "" }, "Реле выключено")}>
               Выключить реле
+            </button>
+            <p className="drive__muted">
+              Если бот с копией сайта пишет, что реле не умеет передавать файлы, обновите скрипт: скопируйте его здесь, откройте свой проект на script.google.com, замените весь
+              текст и сохраните. Потом &quot;Начать развёртывание&quot; → &quot;Управление развёртываниями&quot; → карандаш → версия &quot;Новая версия&quot; →
+              &quot;Развернуть&quot;. Адрес останется прежним.
+            </p>
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => navigator.clipboard?.writeText(s.relayScript).then(() => (setMsg("Скрипт скопирован"), setBad(false), setAt("relay")))}>
+              Скопировать новый скрипт
             </button>
           </>
         ) : (

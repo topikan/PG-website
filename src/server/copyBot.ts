@@ -1,0 +1,102 @@
+import "server-only";
+import crypto from "node:crypto";
+import { getDb } from "./db";
+import { limited } from "./limit";
+import { buildCopy } from "./siteCopy";
+import { kv, tgCall, tgSendFile, TOKEN_RE } from "./telegram";
+
+/*
+  Отдельный бот для рабочей копии сайта: по кнопке присылает архив (см. siteCopy.ts).
+  Подключается в админке («Уведомления»). Отвечает только привязанным чатам; учётка админки должна существовать.
+*/
+type Chat = { id: number; name: string; adminId: number };
+type Link = { code: string; until: number; adminId: number };
+const BTN = "Скачать рабочую копию";
+const keyboard = { keyboard: [[{ text: BTN }]], resize_keyboard: true, is_persistent: true };
+
+const token = () => {
+  const t = kv.get("cpToken");
+  return t && TOKEN_RE.test(t) ? t : null;
+};
+const chats = () => {
+  const l = kv.json<Chat[]>("cpChats");
+  return (Array.isArray(l) ? l : []).filter((c) => getDb().prepare("SELECT 1 FROM admins WHERE id = ?").get(c.adminId));
+};
+const links = () => (kv.json<Link[]>("cpLink") || []).filter((l) => l.until > Date.now());
+
+export const cpInfo = () => ({ hasToken: !!token(), bot: kv.get("cpBotName"), chats: chats().map((c) => ({ id: c.id, name: c.name })) });
+
+export async function cpSetToken(raw: unknown): Promise<{ ok: boolean; error?: string }> {
+  const t = typeof raw === "string" ? raw.trim() : "";
+  if (!TOKEN_RE.test(t)) return { ok: false, error: "Это не похоже на токен бота. Он выглядит так: 1234567890:ABC…" };
+  if (t === kv.get("tgToken") || t === (process.env.TELEGRAM_BOT_TOKEN || "").trim()) return { ok: false, error: "Это токен бота уведомлений. Для копии нужен отдельный бот" };
+  const me = await tgCall<{ username?: string }>("getMe", {}, t);
+  if (!me.ok) return { ok: false, error: me.code === 401 ? "Telegram не принял токен — проверьте, что скопирован целиком" : me.error };
+  cpForget();
+  kv.set("cpToken", t);
+  kv.set("cpBotName", me.result?.username || "");
+  return { ok: true };
+}
+export function cpForget() {
+  for (const k of ["cpToken", "cpBotName", "cpChats", "cpLink", "cpOffset"]) kv.del(k);
+}
+export const cpUnlink = (id: unknown) => kv.set("cpChats", JSON.stringify(chats().filter((c) => c.id !== id)));
+export function cpLinkCode(adminId: number): string | null {
+  if (!token()) return null;
+  const code = crypto.randomBytes(12).toString("hex");
+  kv.set("cpLink", JSON.stringify([...links(), { code, until: Date.now() + 15 * 60000, adminId }].slice(-10)));
+  return `https://t.me/${kv.get("cpBotName")}?start=${code}`;
+}
+
+const say = (chat: number, text: string) => tgCall("sendMessage", { chat_id: chat, text, reply_markup: keyboard }, token());
+
+async function sendCopy(chat: number) {
+  if (limited(`cp:${chat}`, 6, 10 * 60000)) return say(chat, "Слишком часто. Подождите несколько минут.");
+  await say(chat, "Собираю, это займёт меньше минуты…");
+  try {
+    const c = await buildCopy();
+    const r = await tgSendFile(chat, c.name, c.data, `Рабочая копия сайта, версия ${c.version}. Начните с файла START-HERE.md. Людей, чеков, ключей и реквизитов внутри нет.`, token());
+    if (!r.ok) await say(chat, `Не получилось отправить файл: ${r.error}\n\nЭту же копию можно скачать в админке, вкладка "Уведомления".`);
+  } catch (e) {
+    console.error("Рабочая копия:", e);
+    await say(chat, "Не получилось собрать копию. Попробуйте ещё раз позже.");
+  }
+}
+
+type Upd = { update_id: number; message?: { text?: string; chat?: { id: number; type?: string; first_name?: string; last_name?: string } } };
+async function poll(): Promise<boolean> {
+  const t = token();
+  const wait = links();
+  if (!t || (!chats().length && !wait.length)) return false;
+  const r = await tgCall<Upd[]>("getUpdates", { offset: Number(kv.get("cpOffset") || 0), timeout: 20, allowed_updates: ["message"] }, t, 30000);
+  if (!r.ok || !r.result) return false;
+  for (const u of r.result) {
+    kv.set("cpOffset", String(u.update_id + 1));
+    const m = u.message;
+    if (!m?.chat || m.chat.type !== "private" || typeof m.text !== "string") continue;
+    const id = m.chat.id;
+    const code = /^\/start\s+([a-f0-9]{24})$/.exec(m.text.trim())?.[1];
+    const link = code && links().find((l) => l.code === code);
+    if (link) {
+      const name = [m.chat.first_name, m.chat.last_name].filter(Boolean).join(" ") || String(id);
+      kv.set("cpChats", JSON.stringify([...chats().filter((c) => c.id !== id), { id, name, adminId: link.adminId }].slice(-5)));
+      kv.set("cpLink", JSON.stringify(links().filter((l) => l.code !== code)));
+      await say(id, `Готово, чат привязан. Нажмите "${BTN}", и я пришлю архив с сайтом.`);
+    } else if (!chats().some((c) => c.id === id)) {
+      if (!limited(`cpno:${id}`, 2, 3600000)) await tgCall("sendMessage", { chat_id: id, text: "Это служебный бот. Доступ к нему даётся в админке сайта." }, t);
+    } else if (m.text === BTN || m.text === "/copy") await sendCopy(id);
+    else await say(id, `Нажмите "${BTN}" внизу.`);
+  }
+  return true;
+}
+
+export function startCopyBot() {
+  const g = globalThis as { __pgCpStarted?: boolean };
+  if (g.__pgCpStarted) return;
+  g.__pgCpStarted = true;
+  const loop = async () => {
+    const busy = await poll().catch(() => false);
+    setTimeout(loop, busy ? 500 : 6000).unref?.();
+  };
+  void loop();
+}

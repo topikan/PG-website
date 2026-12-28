@@ -5,6 +5,7 @@
     node scripts/admin.mjs list                         — кто есть
     node scripts/admin.mjs rename <старый> <новый>      — переименовать логин (пароль прежний)
     node scripts/admin.mjs remove <логин>               — удалить вход
+    node scripts/admin.mjs 2fa-off <логин>              — выключить вход с кодом (если нет ни Telegram, ни запасных кодов)
     node scripts/admin.mjs logout-all                   — завершить все сессии (выкинуть всех из админки)
   База: PG_DATA_DIR/pg.db (по умолчанию ./.data).
 */
@@ -136,9 +137,14 @@ if (cmd === "set") {
   }
   const r = db.prepare("UPDATE admins SET login = ? WHERE login = ?").run(to, login.toLowerCase());
   console.log(r.changes ? `Логин «${login}» переименован в «${to}». Пароль прежний.` : "Нет такого логина.");
+} else if (cmd === "2fa-off" && login) {
+  const a = db.prepare("SELECT id FROM admins WHERE login = ?").get(login.toLowerCase());
+  const has = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'admin_2fa'").get();
+  const r = a && has ? db.prepare("DELETE FROM admin_2fa WHERE admin_id = ?").run(a.id) : { changes: 0 };
+  console.log(!a ? "Нет такого логина." : r.changes ? `Вход с кодом для «${login}» выключен: хватит пароля.` : "Вход с кодом и так выключен.");
 } else if (cmd === "logout-all") {
   db.prepare("DELETE FROM sessions").run();
   console.log("Все сессии завершены.");
 } else {
-  console.log("Команды: set <логин> <author|wife> | list | rename <старый> <новый> | remove <логин> | logout-all");
+  console.log("Команды: set <логин> <author|wife> | list | rename <старый> <новый> | remove <логин> | 2fa-off <логин> | logout-all");
 }

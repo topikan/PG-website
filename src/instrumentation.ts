@@ -9,4 +9,6 @@ export async function register() {
   // Telegram-бот: новые комментарии — автору в Telegram
   const { startTelegram } = await import("./server/telegram");
   startTelegram();
+  const { startCopyBot } = await import("./server/copyBot");
+  startCopyBot();
 }

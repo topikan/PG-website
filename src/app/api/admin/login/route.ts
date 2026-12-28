@@ -1,8 +1,9 @@
 import type { NextRequest } from "next/server";
 import { whoName } from "@/server/moderation";
-import { clientIp, COOKIE, cookieOptions, login, sameOrigin, tooManyTries } from "@/server/auth";
+import { clientIp, COOKIE, cookieOptions, login, newSession, sameOrigin, tooManyTries } from "@/server/auth";
 import { fail, json, readJson } from "@/server/http";
 import { logAction } from "@/server/content";
+import { twofaOn, twofaStart } from "@/server/twofa";
 
 export const dynamic = "force-dynamic";
 
@@ -17,8 +18,14 @@ export async function POST(req: NextRequest) {
     return fail(400, "Введите логин и пароль");
   const r = login(name.trim().toLowerCase(), password, ip);
   if (!r) return fail(401, "Неверный логин или пароль");
-  logAction(whoName(r.admin.role, r.admin.login), "Вошёл(ла) в админку");
-  const res = json({ ok: true, login: r.admin.login, role: r.admin.role });
-  res.cookies.set(COOKIE, r.token, cookieOptions);
+  if (twofaOn(r.id)) {
+    // пароль верный — теперь код из Telegram (сессии ещё нет)
+    const t = await twofaStart(r, "login", ip);
+    if ("error" in t) return fail(429, t.error);
+    return json({ ok: true, need: "code", ticket: t.ticket, sent: t.sent });
+  }
+  logAction(whoName(r.role, r.login), "Вошёл(ла) в админку");
+  const res = json({ ok: true, login: r.login, role: r.role });
+  res.cookies.set(COOKIE, newSession(r.id, ip), cookieOptions);
   return res;
 }

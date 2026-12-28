@@ -42,7 +42,9 @@ const kvJson = <T,>(k: string): T | null => {
   }
 };
 
-const TOKEN_RE = /^\d{5,15}:[A-Za-z0-9_-]{30,60}$/;
+export const kv = { get: kvGet, set: kvSet, del: kvDel, json: kvJson };
+
+export const TOKEN_RE = /^\d{5,15}:[A-Za-z0-9_-]{30,60}$/;
 const RELAY_RE = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,200}\/exec$/;
 const token = () => {
   const env = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
@@ -66,7 +68,7 @@ function relaySecret() {
   return s;
 }
 
-type TgRes<T> = { ok: boolean; result?: T; error?: string; code?: number };
+export type TgRes<T> = { ok: boolean; result?: T; error?: string; code?: number };
 async function call<T = unknown>(method: string, body: Record<string, unknown>, t = token(), timeoutMs = 20000): Promise<TgRes<T>> {
   if (!t) return { ok: false, error: "Бот не подключён" };
   const via = relay();
@@ -93,6 +95,39 @@ async function call<T = unknown>(method: string, body: Record<string, unknown>, 
   }
 }
 
+export const tgCall = call;
+
+// отправить файл. Через реле он идёт в base64 — нужен скрипт реле второй версии
+export async function tgSendFile(chatId: number, name: string, data: Buffer, caption: string, t = token()): Promise<{ ok: boolean; error?: string }> {
+  if (!t) return { ok: false, error: "Бот не подключён" };
+  const via = relay();
+  if (data.length > (via ? 30 : 48) * 1024 * 1024) return { ok: false, error: "Файл слишком большой для Telegram" };
+  try {
+    let r: Response;
+    if (via)
+      r = await fetch(via, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ secret: relaySecret(), token: t, method: "sendDocument", params: { chat_id: chatId, caption }, file: { name, b64: data.toString("base64") } }),
+        redirect: "follow",
+        signal: AbortSignal.timeout(300000),
+      });
+    else {
+      const fd = new FormData();
+      fd.append("chat_id", String(chatId));
+      fd.append("caption", caption);
+      fd.append("document", new Blob([new Uint8Array(data)], { type: "application/zip" }), name);
+      r = await fetch(`${process.env.TELEGRAM_API || "https://api.telegram.org"}/bot${t}/sendDocument`, { method: "POST", body: fd, signal: AbortSignal.timeout(300000) });
+    }
+    const j = (await r.json().catch(() => null)) as { ok?: boolean; description?: string } | null;
+    if (j?.ok) return { ok: true };
+    if (via) return { ok: false, error: "реле Google не умеет передавать файлы — обновите его скрипт (админка, \"Уведомления\", \"Обход блокировок\")" };
+    return { ok: false, error: j?.description || `Telegram не принял файл (${r.status})` };
+  } catch {
+    return { ok: false, error: via ? "нет связи с реле Google" : "нет связи с Telegram" };
+  }
+}
+
 // ——— привязанные чаты: каждый — к учётке администратора ———
 type Chat = { id: number; name: string; adminId?: number; role?: string; login?: string };
 export const tgChats = (): Chat[] => {
@@ -106,6 +141,27 @@ function chatAdmin(chatId: number): { by: string } | null {
   if (!c?.adminId) return null;
   const a = getDb().prepare("SELECT login, role FROM admins WHERE id = ?").get(c.adminId) as { login: string; role: string } | undefined;
   return a ? { by: whoName(a.role, a.login) } : null;
+}
+
+// личное сообщение администратору (код для входа) — мимо очереди и только в его собственные чаты
+export const tgAdminLinked = (adminId: number) => !!token() && tgChats().some((c) => c.adminId === adminId);
+export async function tgAdminSend(adminId: number, text: string): Promise<boolean> {
+  const l = tgChats().filter((c) => c.adminId === adminId);
+  const r = await Promise.all(l.map((c) => call("sendMessage", { chat_id: c.id, text })));
+  return r.some((x) => x.ok);
+}
+// у кого включён вход с кодом — их чаты нельзя отвязать случайно, иначе код будет некуда прислать
+function needsChat(ids: number[]): boolean {
+  const d = getDb();
+  if (!d.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'admin_2fa'").get()) return false;
+  return ids.some((id) => !!d.prepare("SELECT 1 FROM admin_2fa WHERE admin_id = ?").get(id));
+}
+export const TG_LOCKED = "Сначала выключите вход с кодом: иначе код будет некуда прислать";
+export const tgInUse = () => needsChat(tgChats().flatMap((c) => c.adminId ?? []));
+export function tgChatInUse(id: unknown) {
+  const l = tgChats();
+  const a = l.find((c) => c.id === id)?.adminId;
+  return !!a && l.filter((c) => c.adminId === a).length === 1 && needsChat([a]);
 }
 
 // ——— админка ———
@@ -126,6 +182,7 @@ export async function tgSetToken(raw: unknown): Promise<{ ok: boolean; error?: s
   if (!TOKEN_RE.test(t)) return { ok: false, error: "Это не похоже на токен бота. Он выглядит так: 1234567890:ABC…" };
   const me = await call<{ username?: string }>("getMe", {}, t);
   if (!me.ok) return { ok: false, error: me.code === 401 ? "Telegram не принял токен — проверьте, что скопирован целиком" : me.error };
+  if (kvGet("tgBotToken4") !== t.slice(-4) && tgInUse()) return { ok: false, error: TG_LOCKED };
   kvSet("tgToken", t);
   kvSet("tgBotName", me.result?.username || "");
   kvDel("tgOffset");
@@ -632,7 +689,7 @@ export function startTelegram() {
 
 // ——— реле: скрипт для Google Apps Script ———
 function relayScript() {
-  return `// Реле Telegram для сайта gorodensky.net
+  return `// Реле Telegram для сайта gorodensky.net (версия 2: умеет передавать файлы)
 const SECRET = "${relaySecret()}";
 
 function doPost(e) {
@@ -644,12 +701,18 @@ function doPost(e) {
   }
   if (!d || d.secret !== SECRET) return out({ ok: false, description: "forbidden" });
   if (!/^[A-Za-z]{3,40}$/.test(d.method) || !/^\\d{5,15}:[A-Za-z0-9_-]{30,60}$/.test(d.token)) return out({ ok: false, description: "bad request" });
-  var r = UrlFetchApp.fetch("https://api.telegram.org/bot" + d.token + "/" + d.method, {
-    method: "post",
-    contentType: "application/json",
-    payload: JSON.stringify(d.params || {}),
-    muteHttpExceptions: true,
-  });
+  var req = { method: "post", muteHttpExceptions: true };
+  if (d.file && d.file.b64) {
+    // файл: отправляем как форму с вложением
+    var form = {};
+    for (var k in d.params || {}) form[k] = String(d.params[k]);
+    form.document = Utilities.newBlob(Utilities.base64Decode(d.file.b64), "application/zip", d.file.name || "file.zip");
+    req.payload = form;
+  } else {
+    req.contentType = "application/json";
+    req.payload = JSON.stringify(d.params || {});
+  }
+  var r = UrlFetchApp.fetch("https://api.telegram.org/bot" + d.token + "/" + d.method, req);
   return ContentService.createTextOutput(r.getContentText()).setMimeType(ContentService.MimeType.JSON);
 }
 

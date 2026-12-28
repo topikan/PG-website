@@ -27,6 +27,7 @@ export type Account = {
   name: string; // ник
   email?: string;
   emailConfirmed?: boolean;
+  twofa?: boolean; // вход с кодом из письма
   tg?: string;
   vk?: string;
   via: LoginVia;

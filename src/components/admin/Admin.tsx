@@ -163,6 +163,8 @@ function AdminLogin({ onLogin }: { onLogin: (id: AdminId) => void }) {
   const [pass, setPass] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [step, setStep] = useState<{ ticket: string; sent: boolean } | null>(null);
+  if (step) return <AdminCode step={step} onLogin={onLogin} onBack={() => setStep(null)} />;
   return (
     <div className="container page auth-page">
       <div className="auth-card">
@@ -182,6 +184,7 @@ function AdminLogin({ onLogin }: { onLogin: (id: AdminId) => void }) {
               });
               const j = await r.json().catch(() => ({}));
               if (!r.ok) setErr(j.error || "Не удалось войти");
+              else if (j.need === "code") setStep({ ticket: j.ticket, sent: !!j.sent });
               else onLogin(j.role);
             } catch {
               setErr("Нет связи с сервером");
@@ -226,6 +229,56 @@ function AdminLogin({ onLogin }: { onLogin: (id: AdminId) => void }) {
             disabled={busy || !login || !pass}
           >
             {busy ? "Вход…" : "Войти"}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+// второй шаг: код из Telegram-бота или запасной
+function AdminCode({ step, onLogin, onBack }: { step: { ticket: string; sent: boolean }; onLogin: (id: AdminId) => void; onBack: () => void }) {
+  const [code, setCode] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="container page auth-page">
+      <div className="auth-card">
+        <h1 className="auth-card__title">Код для входа</h1>
+        <form
+          className="auth__form"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setBusy(true);
+            setErr("");
+            const r = await api<{ role: AdminId }>("admin/login/code/", "POST", { ticket: step.ticket, code });
+            setBusy(false);
+            if (r.ok) onLogin(r.data.role);
+            else {
+              setErr(r.data.error || "Не удалось войти");
+              setCode("");
+            }
+          }}
+        >
+          <p className="auth__muted">
+            {step.sent ? "Код пришёл вам в Telegram, в бот уведомлений. Он действует 5 минут." : "Бот не смог прислать код: нет связи с Telegram. Введите запасной код."}
+          </p>
+          <div className="field">
+            <label htmlFor="adm-code">{step.sent ? "Код из Telegram или запасной" : "Запасной код"}</label>
+            <div className="field__box">
+              <input id="adm-code" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" maxLength={20} autoFocus spellCheck={false} />
+            </div>
+          </div>
+          {err && (
+            <div className="field__err" role="alert">
+              {err}
+            </div>
+          )}
+          <button className="btn btn--red auth__submit" disabled={busy || code.trim().length < 6}>
+            {busy ? "Проверяем…" : "Войти"}
+          </button>
+          <button type="button" className="auth__inline" onClick={onBack}>
+            Начать заново
           </button>
         </form>
       </div>

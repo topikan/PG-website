@@ -12159,3 +12159,14 @@ button,
 .gal--graphic .gal__thumb {
   aspect-ratio: 2 / 3;
 }
+
+/* запасные коды входа в админку */
+.tg__codes {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border: 1px dashed #555;
+  font-size: 16px;
+  line-height: 1.6;
+  columns: 2;
+  user-select: all;
+}

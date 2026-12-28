@@ -50,7 +50,8 @@ export function tooManyTries(ip: string): boolean {
   return tooMany(`admin:${ip}`, MAX_IP_TRIES, WINDOW);
 }
 
-export function login(loginName: string, password: string, ip: string): { token: string; admin: Admin } | null {
+// только проверка пароля; сессию открывает newSession (сразу или после кода из Telegram)
+export function login(loginName: string, password: string, ip: string): Admin | null {
   const db = getDb();
   const now = Date.now();
   hit(`admin:${ip}`);
@@ -67,10 +68,16 @@ export function login(loginName: string, password: string, ip: string): { token:
   }
   db.prepare("UPDATE admins SET failed = 0, locked_until = 0 WHERE id = ?").run(row.id);
   clearHits(`admin:${ip}`);
+  return { id: row.id, login: row.login, role: row.role };
+}
+
+export function newSession(adminId: number, ip: string): string {
+  const db = getDb();
+  const now = Date.now();
   db.prepare("DELETE FROM sessions WHERE expires < ?").run(now);
   const token = crypto.randomBytes(32).toString("base64url");
-  db.prepare("INSERT INTO sessions (token_hash, admin_id, created, expires, ip) VALUES (?, ?, ?, ?, ?)").run(sha(token), row.id, now, now + SESSION_DAYS * DAY, ip);
-  return { token, admin: { id: row.id, login: row.login, role: row.role } };
+  db.prepare("INSERT INTO sessions (token_hash, admin_id, created, expires, ip) VALUES (?, ?, ?, ?, ?)").run(sha(token), adminId, now, now + SESSION_DAYS * DAY, ip);
+  return token;
 }
 
 export function adminFromRequest(req: NextRequest): Admin | null {
@@ -80,6 +87,10 @@ export function adminFromRequest(req: NextRequest): Admin | null {
     .prepare("SELECT a.id, a.login, a.role FROM sessions s JOIN admins a ON a.id = s.admin_id WHERE s.token_hash = ? AND s.expires > ?")
     .get(sha(token), Date.now()) as Admin | undefined;
   return row || null;
+}
+
+export function dropOtherAdminSessions(req: NextRequest, adminId: number) {
+  getDb().prepare("DELETE FROM sessions WHERE admin_id = ? AND token_hash != ?").run(adminId, sha(req.cookies.get(COOKIE)?.value || ""));
 }
 
 export function logout(req: NextRequest) {

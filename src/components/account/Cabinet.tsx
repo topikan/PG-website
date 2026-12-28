@@ -1108,6 +1108,66 @@ function PushBlock() {
   );
 }
 
+// Вход с кодом из письма — по желанию
+function TwoStep() {
+  const { account, refresh } = useAccount();
+  const [ask, setAsk] = useState(false);
+  const [pass, setPass] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (!verified(account)) return null;
+  const on = !!account.twofa;
+  return (
+    <>
+      <h3 className="cab__sub-h">Вход с кодом: {on ? "включён" : "выключен"}</h3>
+      <p className="cab__devs-note">
+        Если включить, при входе на новом устройстве сайт спросит не только пароль, но и код из письма на {account.email}. Чужой человек не войдёт, даже если узнает пароль.
+        На этом устройстве вводить код заново не придётся, пока вы не выйдете из аккаунта.
+      </p>
+      {!ask ? (
+        <button className="btn btn--ghost btn--sm" onClick={() => (setAsk(true), setErr(""))}>
+          {on ? "Выключить" : "Включить вход с кодом"}
+        </button>
+      ) : (
+        <form
+          className="auth__form"
+          style={{ maxWidth: 360 }}
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setBusy(true);
+            const r = await api("me/twofa/", "POST", { on: !on, password: pass });
+            setBusy(false);
+            if (!r.ok) return setErr(r.data.error || "Не получилось");
+            setAsk(false);
+            setPass("");
+            await refresh();
+          }}
+        >
+          <div className={`field ${err ? "has-error" : ""}`}>
+            <label htmlFor="twofa-pass">Ваш пароль</label>
+            <div className="field__box">
+              <input id="twofa-pass" type="password" value={pass} onChange={(e) => (setPass(e.target.value), setErr(""))} autoComplete="current-password" maxLength={128} autoFocus />
+            </div>
+            {err && (
+              <div className="field__err" role="alert">
+                {err}
+              </div>
+            )}
+          </div>
+          <div className="gifts__row">
+            <button className="btn btn--red btn--sm" disabled={busy || !pass}>
+              {on ? "Выключить" : "Включить"}
+            </button>
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => (setAsk(false), setPass(""))}>
+              Отмена
+            </button>
+          </div>
+        </form>
+      )}
+    </>
+  );
+}
+
 // Устройства, на которых открыт аккаунт: не больше пяти, вход на шестом закрывает самое давнее
 function Devices() {
   const [d, setD] = useState<{ max: number; list: { name: string; seen: number; me: boolean }[] } | null>(null);
@@ -1220,6 +1280,7 @@ function SettingsBlock() {
       </p>
       <PushBlock />
 
+      <TwoStep />
       <Devices />
 
       <h3 className="cab__sub-h">Аккаунт</h3>

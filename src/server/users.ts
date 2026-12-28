@@ -20,6 +20,7 @@ export const userCookie = {
 };
 
 export type UserRow = {
+  twofa: number;
   id: number;
   email: string;
   nick: string;
@@ -60,7 +61,7 @@ export function normNick(v: unknown): string | null {
   const n = v.normalize("NFKC").trim().replace(/\s+/g, " ");
   return n.length >= 2 && n.length <= 32 && NICK_RE.test(n) ? n : null;
 }
-// ключ уникальности: без регистра, ё = е, без пробелов/точек/дефисов — «author», «pa.vel» и «PAVEL» считаются одним ником
+// ключ уникальности: без регистра, ё = е, без пробелов/точек/дефисов — «author», «au.thor» и «AUTHOR» считаются одним ником
 // одинаковые на вид буквы кириллицы и латиницы считаем одной буквой: «Gоrodensky» с русской «о» = «Gorodensky»
 const CYR2LAT: Record<string, string> = { а: "a", в: "b", е: "e", к: "k", м: "m", н: "h", о: "o", р: "p", с: "c", т: "t", у: "y", х: "x", і: "i", ј: "j", ѕ: "s", ԁ: "d", ӏ: "l", ь: "b", з: "3", ч: "4", б: "6" };
 const LAT2CYR: Record<string, string> = { a: "а", b: "в", e: "е", k: "к", m: "м", h: "н", o: "о", p: "р", c: "с", t: "т", y: "у", x: "х", i: "і" };
@@ -182,7 +183,7 @@ export function dropSession(req: NextRequest) {
 }
 
 // ---- коды из писем ----
-export type CodeKind = "confirm" | "reset" | "email";
+export type CodeKind = "confirm" | "reset" | "email" | "login";
 const CODE_TTL = 30 * 60000;
 
 export function newCode(userId: number, kind: CodeKind, extra?: string, ttl = CODE_TTL): { code: string; link: string } {
@@ -219,6 +220,13 @@ export function useCode(userId: number, kind: CodeKind, code: unknown): { ok: tr
   }
   db.prepare("DELETE FROM codes WHERE id = ?").run(row.id);
   return { ok: true, extra: row.extra };
+}
+
+// второй шаг входа: браузер держит ticket, в письме — только код
+export function userByTicket(t: unknown): number | null {
+  if (typeof t !== "string" || t.length < 20 || t.length > 100) return null;
+  const r = getDb().prepare("SELECT user_id FROM codes WHERE link_hash = ? AND kind = 'login' AND expires > ?").get(sha(t), Date.now()) as { user_id: number } | undefined;
+  return r?.user_id ?? null;
 }
 
 // ссылка из письма (одноразовая)
@@ -263,6 +271,7 @@ export function accountView(u: UserRow) {
       name: u.nick,
       email: u.email,
       emailConfirmed: !!u.confirmed,
+      twofa: !!u.twofa,
       via: "email" as const,
       created: u.created,
       subUntil: u.sub_until || undefined,

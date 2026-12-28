@@ -1,26 +1,27 @@
 #!/usr/bin/env node
 /*
-  Проверка анонимности текстов сайта: ищет имя (и любые другие слова) во всём, что сохранено в админке
+  Проверка анонимности текстов сайта: ищет указанные слова во всём, что сохранено в админке
   (страницы, новости, произведения, описания, благодарности, магазин, настройки) и в ответах автора в комментариях.
   Только читает, ничего не меняет.
 
-  cd /opt/pg-site/app && PG_DATA_DIR=/var/lib/pg-site node scripts/check-names.mjs
-  Свои слова (например, фамилию): ... node scripts/check-names.mjs Слово1 Слово2
+  cd /opt/pg-site/app && PG_DATA_DIR=/var/lib/pg-site node scripts/check-names.mjs Слово1 Слово2
 */
 import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
 
 const db = new DatabaseSync(path.join(process.env.PG_DATA_DIR || "/var/lib/pg-site", "pg.db"), { readOnly: true });
-const words = process.argv.slice(2).length ? process.argv.slice(2) : ["Павел", "Павл", "Паша", "Паше", "Пашк", "Pavel", "Pasha"];
+const words = process.argv.slice(2);
+if (!words.length) {
+  console.error("Укажите слова для поиска: node scripts/check-names.mjs Слово1 Слово2");
+  process.exit(1);
+}
 const re = new RegExp(`(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "i");
-// персонажи книг, которые зовут так же, — не считаем (дополните при необходимости)
-const SKIP = /Доронин/i;
 
 let hits = 0;
 const walk = (v, where) => {
   if (typeof v === "string") {
     const m = v.match(re);
-    if (m && !SKIP.test(v.slice(Math.max(0, m.index - 40), m.index + 60))) {
+    if (m) {
       hits++;
       const i = m.index;
       console.log(`${where}\n   …${v.slice(Math.max(0, i - 60), i + 60).replace(/\s+/g, " ")}…\n`);

@@ -111,6 +111,7 @@ export function LoginForm({
     form?: string;
   }>({});
   const [busy, setBusy] = useState(false);
+  const [ticket, setTicket] = useState("");
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -126,10 +127,17 @@ export function LoginForm({
     });
     setBusy(false);
     if (!r.ok) return setErr({ form: r.data.error || "Не удалось войти" });
+    const t = (r.data as { need?: string; ticket?: string }).ticket;
+    if (t) return setTicket(t); // включён вход с кодом из письма
+    await enter();
+  };
+  const enter = async () => {
     await refresh();
     if (onDone) onDone();
     else router.push(next);
   };
+
+  if (ticket) return <LoginCode email={email.trim()} ticket={ticket} onDone={enter} onBack={() => setTicket("")} />;
 
   return (
     <div className="auth">
@@ -175,6 +183,52 @@ export function LoginForm({
             Зарегистрироваться
           </Link>
         )}
+      </p>
+    </div>
+  );
+}
+
+// второй шаг входа: код из письма
+function LoginCode({ email, ticket, onDone, onBack }: { email: string; ticket: string; onDone: () => Promise<void>; onBack: () => void }) {
+  const [code, setCode] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="auth">
+      <form
+        className="auth__form"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          setErr("");
+          const r = await api("auth/login/code/", "POST", { ticket, code });
+          if (r.ok) return onDone();
+          setBusy(false);
+          setErr(r.data.error || "Не удалось войти");
+        }}
+      >
+        <p className="auth__muted">
+          Мы отправили код на {email}. Он действует 15 минут. Письма нет? Проверьте папку &quot;Спам&quot;.
+        </p>
+        <div className={`field ${err ? "has-error" : ""}`}>
+          <label htmlFor="login-code">Код из письма</label>
+          <div className="field__box">
+            <input id="login-code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" autoFocus />
+          </div>
+          {err && (
+            <div className="field__err" role="alert">
+              {err}
+            </div>
+          )}
+        </div>
+        <button className="btn btn--red auth__submit" disabled={busy || code.length !== 6}>
+          {busy ? "Проверяем…" : "Войти"}
+        </button>
+      </form>
+      <p className="auth__switch">
+        <button type="button" className="auth__inline" onClick={onBack}>
+          Назад, чтобы получить новый код
+        </button>
       </p>
     </div>
   );

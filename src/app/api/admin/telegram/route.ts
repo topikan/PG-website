@@ -3,7 +3,7 @@ import { logAction } from "@/server/content";
 import { fail, guardAdmin, json, readJson } from "@/server/http";
 import { pushStats } from "@/server/push";
 import { whoName } from "@/server/moderation";
-import { tgForget, tgInfo, tgLinkCode, tgSetRelay, tgSetToken, tgSummaryNow, tgTest, tgUnlink } from "@/server/telegram";
+import { TG_LOCKED, tgChatInUse, tgInUse, tgForget, tgInfo, tgLinkCode, tgSetRelay, tgSetToken, tgSummaryNow, tgTest, tgUnlink } from "@/server/telegram";
 
 // Telegram-бот администраторов (вкладка «Уведомления» админки)
 export const dynamic = "force-dynamic";
@@ -29,6 +29,7 @@ export async function POST(req: NextRequest) {
       break;
     }
     case "forget":
+      if (tgInUse()) return fail(409, TG_LOCKED);
       tgForget();
       logAction(by, "Отключил(а) Telegram-бота");
       break;
@@ -38,6 +39,7 @@ export async function POST(req: NextRequest) {
       return json({ ok: true, url: r.url, ...tgInfo(), push: pushStats() });
     }
     case "unlink":
+      if (tgChatInUse(d.id)) return fail(409, TG_LOCKED);
       tgUnlink(d.id);
       logAction(by, "Отвязал(а) чат Telegram");
       break;

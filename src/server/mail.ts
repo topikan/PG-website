@@ -311,6 +311,21 @@ export async function sendConfirm(to: string, nick: string, code: string, link: 
   return sendMail(to, `Код подтверждения: ${code}`, m.html, m.text);
 }
 
+// вход с кодом (если человек включил его в кабинете)
+export async function sendLoginCode(to: string, nick: string, code: string) {
+  const m = codeEmail({
+    title: "Код для входа",
+    nick,
+    lead: "Кто-то ввёл ваш пароль на сайте Паля Городенского. Если это вы, введите на сайте этот код:",
+    code,
+    button: "Открыть сайт",
+    url: `${SITE}/login/`,
+    foot: "Если это не вы, никому не говорите код и смените пароль в личном кабинете: кто-то его знает.",
+    term: "15 минут",
+  });
+  return sendMail(to, `Код для входа: ${code}`, m.html, m.text);
+}
+
 // напоминание через сутки после регистрации (одно): почта так и не подтверждена
 export async function sendConfirmReminder(to: string, nick: string, code: string, link: string, until: string) {
   const m = codeEmail({
