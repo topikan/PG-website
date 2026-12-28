@@ -1,9 +1,8 @@
 import "server-only";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { promisify } from "node:util";
-import zlib from "node:zlib";
 import { KEYS, readKey } from "./content";
+import { zip, type File } from "./zip";
 
 /*
   Рабочая копия сайта одним архивом — чтобы открыть код у себя и править.
@@ -11,13 +10,9 @@ import { KEYS, readKey } from "./content";
   Чего там НЕТ намеренно: людей (почты, пароли, оплаты, чеки, комментарии), ключей сервера, номеров карт и кошельков,
   полных текстов глав, аудио и видео.
 */
-const deflate = promisify(zlib.deflateRaw) as (b: Buffer, o: zlib.ZlibOptions) => Promise<Buffer>;
 const APP = process.env.PG_APP_DIR || "/opt/pg-site/app";
 const ROOT = ["src", "public", "scripts", "deploy", "AGENTS.md", "README.md", "next.config.mjs", "package.json", "package-lock.json", "tsconfig.json", ".gitignore"];
 const SKIP = /(^|\/)(node_modules|\.next|\.git|\.data|out)(\/|$)|(^|\/)\.env|\.(db|db-wal|db-shm|pem|key|log|tsbuildinfo)$/;
-const RAW = /\.(png|jpe?g|webp|avif|gif|woff2?|mp3|mp4|zip)$/i; // уже сжатое не пережимаем
-
-type File = { name: string; data: Buffer };
 
 async function walk(dir: string, rel: string, out: File[]) {
   const p = path.join(/* turbopackIgnore: true */ dir, rel);
@@ -25,47 +20,6 @@ async function walk(dir: string, rel: string, out: File[]) {
   if (!st || SKIP.test(rel) || st.isSymbolicLink()) return;
   if (st.isDirectory()) for (const f of (await fs.readdir(p)).sort()) await walk(dir, `${rel}/${f}`, out);
   else if (st.isFile()) out.push({ name: rel, data: await fs.readFile(p) });
-}
-
-async function zip(files: File[], root: string): Promise<Buffer> {
-  const parts: Buffer[] = [];
-  const dir: Buffer[] = [];
-  let at = 0;
-  const d = new Date(Date.now() + 3 * 3600000); // московское время
-  const time = (d.getUTCHours() << 11) | (d.getUTCMinutes() << 5) | (d.getUTCSeconds() >> 1);
-  const date = ((d.getUTCFullYear() - 1980) << 9) | ((d.getUTCMonth() + 1) << 5) | d.getUTCDate();
-  for (const f of files) {
-    const name = Buffer.from(`${root}/${f.name}`, "utf8");
-    const store = RAW.test(f.name) || f.data.length === 0;
-    const body = store ? f.data : await deflate(f.data, { level: 6 });
-    const h = Buffer.alloc(26);
-    h.writeUInt16LE(20, 0);
-    h.writeUInt16LE(0x0800, 2); // имена в UTF-8
-    h.writeUInt16LE(store ? 0 : 8, 4);
-    h.writeUInt16LE(time, 6);
-    h.writeUInt16LE(date, 8);
-    h.writeUInt32LE(zlib.crc32(f.data), 10);
-    h.writeUInt32LE(body.length, 14);
-    h.writeUInt32LE(f.data.length, 18);
-    h.writeUInt16LE(name.length, 22);
-    const c = Buffer.alloc(46);
-    c.writeUInt32LE(0x02014b50, 0);
-    c.writeUInt16LE(0x0314, 4);
-    h.copy(c, 6, 0, 24);
-    c.writeUInt32LE((0o100644 << 16) >>> 0, 38);
-    c.writeUInt32LE(at, 42);
-    dir.push(c, name);
-    parts.push(Buffer.from([0x50, 0x4b, 3, 4]), h, name, body);
-    at += 30 + name.length + body.length;
-  }
-  const cd = Buffer.concat(dir);
-  const e = Buffer.alloc(22);
-  e.writeUInt32LE(0x06054b50, 0);
-  e.writeUInt16LE(files.length, 8);
-  e.writeUInt16LE(files.length, 10);
-  e.writeUInt32LE(cd.length, 12);
-  e.writeUInt32LE(at, 16);
-  return Buffer.concat([...parts, cd, e]);
 }
 
 // содержимое админки без закрытого: полные тексты глав, адреса файлов в хранилище, реквизиты
@@ -153,7 +107,7 @@ npm run dev
 ## Чего здесь нет
 
 Людей (почты, пароли, оплаты, чеки, комментарии), ключей сервера, номеров карт и кошельков, полных текстов глав, аудио и видео.
-Поэтому это НЕ копия для восстановления: если пропадёт сервер, нужна копия базы, она делается на сервере каждую ночь в /var/backups/pg-site.
+Поэтому это НЕ копия для восстановления: для него есть отдельная копия данных под паролем (\`src/server/dataCopy.ts\`, \`deploy/restore-data.sh\`).
 
 ## Правила для правок
 

@@ -98,7 +98,7 @@ async function call<T = unknown>(method: string, body: Record<string, unknown>, 
 export const tgCall = call;
 
 // отправить файл. Через реле он идёт в base64 — нужен скрипт реле второй версии
-export async function tgSendFile(chatId: number, name: string, data: Buffer, caption: string, t = token()): Promise<{ ok: boolean; error?: string }> {
+export async function tgSendFile(chatId: number, name: string, data: Buffer, caption: string, t = token(), silent = false): Promise<{ ok: boolean; error?: string }> {
   if (!t) return { ok: false, error: "Бот не подключён" };
   const via = relay();
   if (data.length > (via ? 30 : 48) * 1024 * 1024) return { ok: false, error: "Файл слишком большой для Telegram" };
@@ -108,7 +108,7 @@ export async function tgSendFile(chatId: number, name: string, data: Buffer, cap
       r = await fetch(via, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ secret: relaySecret(), token: t, method: "sendDocument", params: { chat_id: chatId, caption }, file: { name, b64: data.toString("base64") } }),
+        body: JSON.stringify({ secret: relaySecret(), token: t, method: "sendDocument", params: { chat_id: chatId, caption, disable_notification: silent }, file: { name, b64: data.toString("base64") } }),
         redirect: "follow",
         signal: AbortSignal.timeout(300000),
       });
@@ -116,6 +116,7 @@ export async function tgSendFile(chatId: number, name: string, data: Buffer, cap
       const fd = new FormData();
       fd.append("chat_id", String(chatId));
       fd.append("caption", caption);
+      fd.append("disable_notification", String(silent));
       fd.append("document", new Blob([new Uint8Array(data)], { type: "application/zip" }), name);
       r = await fetch(`${process.env.TELEGRAM_API || "https://api.telegram.org"}/bot${t}/sendDocument`, { method: "POST", body: fd, signal: AbortSignal.timeout(300000) });
     }

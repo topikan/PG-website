@@ -93,13 +93,14 @@ export function TwofaBox({ chats }: { chats: number }) {
   );
 }
 
-type Cp = { hasToken: boolean; bot: string | null; chats: { id: number; name: string }[]; url?: string };
+type Cp = { hasToken: boolean; bot: string | null; chats: { id: number; name: string }[]; hasPass: boolean; last: string | null; error: string | null; url?: string; pass?: string };
 
-// Рабочая копия сайта: скачать здесь или получать в отдельном боте
+// Копии сайта: рабочая (для правок) и данные под паролем (для восстановления) — скачать здесь или получать в отдельном боте
 export function CopyBox() {
   const [s, setS] = useState<Cp | null>(null);
   const [tok, setTok] = useState("");
   const [link, setLink] = useState("");
+  const [pass, setPass] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => api<Cp>("admin/copy/").then((r) => (r.ok ? (setS(r.data), r.data) : null)), []);
@@ -133,15 +134,35 @@ export function CopyBox() {
   };
   return (
     <div className="drive__box">
-      <div className="gifts__h">Рабочая копия сайта</div>
+      <div className="gifts__h">Копии сайта</div>
       <p className="drive__muted">
-        Архив с кодом, текстами и настройками сайта, чтобы править его у себя на компьютере. Людей, чеков, ключей, реквизитов и полных текстов глав внутри нет. Для
-        восстановления сервера он не подходит: копия базы делается на сервере каждую ночь.
+        <b>Рабочая копия</b>: код, тексты и настройки, чтобы править сайт у себя на компьютере. Людей, чеков, ключей и реквизитов в ней нет.
+      </p>
+      <p className="drive__muted">
+        <b>База и оплаты</b>: все люди, подписки, оплаты, чеки и тексты глав. Нужна, если пропадёт сервер. Архив под паролем, бот присылает его сам каждую ночь.
+        {s.hasPass && s.hasToken && ` Последняя отправка: ${s.last ? s.last.split("-").reverse().join(".") : "ещё не было"}.`}
+        {s.error && ` Ошибка: ${s.error}. Сайт попробует снова.`}
       </p>
       <div className="gifts__row">
         <a className="btn btn--ghost btn--sm" href="/api/admin/copy/?file=1" download>
-          Скачать архив
+          Скачать рабочую копию
         </a>
+        {s.hasPass && (
+          <a className="btn btn--ghost btn--sm" href="/api/admin/copy/?file=data" download>
+            Скачать базу и оплаты
+          </a>
+        )}
+        <button
+          className={`btn btn--sm ${s.hasPass ? "btn--ghost" : "btn--red"}`}
+          disabled={busy}
+          onClick={async () => {
+            if (s.hasPass && !confirm("Создать новый пароль? Старые архивы будут открываться только прежним паролем.")) return;
+            const r = await cmd({ op: "pass" });
+            if (r.ok && r.data.pass) setPass(r.data.pass);
+          }}
+        >
+          {s.hasPass ? "Новый пароль для базы" : "Создать пароль для базы"}
+        </button>
         {s.hasToken && (
           <>
             <button
@@ -162,6 +183,17 @@ export function CopyBox() {
           </>
         )}
       </div>
+      {pass && (
+        <div role="status">
+          <p>
+            <b>Сохраните пароль сейчас, больше он не покажется.</b> Храните его не на сервере и не рядом с архивом: без него базу не открыть. Архив открывается через 7-Zip или WinRAR.
+          </p>
+          <pre className="tg__codes tg__codes--one">{pass}</pre>
+          <button type="button" className="btn btn--ghost btn--sm" onClick={() => navigator.clipboard?.writeText(pass).then(() => setMsg("Пароль скопирован"))}>
+            Скопировать пароль
+          </button>
+        </div>
+      )}
       {!s.hasToken ? (
         <form
           className="drive__link"

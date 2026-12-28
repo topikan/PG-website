@@ -1,18 +1,22 @@
 import "server-only";
 import crypto from "node:crypto";
+import { buildData, buildImages, dataPass, newDataPass, today } from "./dataCopy";
 import { getDb } from "./db";
 import { limited } from "./limit";
 import { buildCopy } from "./siteCopy";
 import { kv, tgCall, tgSendFile, TOKEN_RE } from "./telegram";
 
 /*
-  Отдельный бот для рабочей копии сайта: по кнопке присылает архив (см. siteCopy.ts).
+  Отдельный бот для копий сайта. По кнопкам присылает рабочую копию (siteCopy.ts), данные под паролем и картинки (dataCopy.ts).
+  Данные и новые картинки присылает и сам, раз в сутки ночью, — чтобы копия была, даже если сервер пропадёт.
   Подключается в админке («Уведомления»). Отвечает только привязанным чатам; учётка админки должна существовать.
 */
 type Chat = { id: number; name: string; adminId: number };
 type Link = { code: string; until: number; adminId: number };
 const BTN = "Скачать рабочую копию";
-const keyboard = { keyboard: [[{ text: BTN }]], resize_keyboard: true, is_persistent: true };
+const BTN_DATA = "База и оплаты";
+const BTN_IMG = "Картинки";
+const keyboard = { keyboard: [[{ text: BTN }], [{ text: BTN_DATA }, { text: BTN_IMG }]], resize_keyboard: true, is_persistent: true };
 
 const token = () => {
   const t = kv.get("cpToken");
@@ -24,7 +28,13 @@ const chats = () => {
 };
 const links = () => (kv.json<Link[]>("cpLink") || []).filter((l) => l.until > Date.now());
 
-export const cpInfo = () => ({ hasToken: !!token(), bot: kv.get("cpBotName"), chats: chats().map((c) => ({ id: c.id, name: c.name })) });
+export const cpInfo = () => ({ hasToken: !!token(), bot: kv.get("cpBotName"), chats: chats().map((c) => ({ id: c.id, name: c.name })), hasPass: !!dataPass(), last: kv.get("cpDataDay"), error: kv.get("cpDataErr") });
+
+export async function cpNewPass(by: string): Promise<string> {
+  const p = newDataPass();
+  for (const c of chats()) void say(c.id, `${by}: создан новый пароль для копии данных. Новые архивы открываются им, старые — прежним паролем.`);
+  return p;
+}
 
 export async function cpSetToken(raw: unknown): Promise<{ ok: boolean; error?: string }> {
   const t = typeof raw === "string" ? raw.trim() : "";
@@ -38,7 +48,7 @@ export async function cpSetToken(raw: unknown): Promise<{ ok: boolean; error?: s
   return { ok: true };
 }
 export function cpForget() {
-  for (const k of ["cpToken", "cpBotName", "cpChats", "cpLink", "cpOffset"]) kv.del(k);
+  for (const k of ["cpToken", "cpBotName", "cpChats", "cpLink", "cpOffset", "cpDataDay", "cpDataErr", "cpDataTry", "cpImgSince"]) kv.del(k);
 }
 export const cpUnlink = (id: unknown) => kv.set("cpChats", JSON.stringify(chats().filter((c) => c.id !== id)));
 export function cpLinkCode(adminId: number): string | null {
@@ -55,12 +65,78 @@ async function sendCopy(chat: number) {
   await say(chat, "Собираю, это займёт меньше минуты…");
   try {
     const c = await buildCopy();
-    const r = await tgSendFile(chat, c.name, c.data, `Рабочая копия сайта, версия ${c.version}. Начните с файла START-HERE.md. Людей, чеков, ключей и реквизитов внутри нет.`, token());
+    const r = await tgSendFile(chat, c.name, c.data, `Рабочая копия сайта, версия ${c.version}. Начните с файла START-HERE.md. Людей, чеков, ключей и реквизитов внутри нет: они в копии "База и оплаты".`, token());
     if (!r.ok) await say(chat, `Не получилось отправить файл: ${r.error}\n\nЭту же копию можно скачать в админке, вкладка "Уведомления".`);
   } catch (e) {
     console.error("Рабочая копия:", e);
     await say(chat, "Не получилось собрать копию. Попробуйте ещё раз позже.");
   }
+}
+
+// база, оплаты и чеки под паролем
+async function sendData(ids: number[], silent: boolean): Promise<string | null> {
+  const packs = await buildData();
+  for (const id of ids)
+    for (const [i, p] of packs.entries()) {
+      const r = await tgSendFile(id, p.name, p.data, i ? "Чеки к копии данных. Пароль тот же." : "Копия данных: люди, подписки, оплаты, тексты глав. Открывается паролем из админки через 7-Zip или WinRAR. Никому не пересылайте.", token(), silent);
+      if (!r.ok) return r.error || "не отправилось";
+    }
+  return null;
+}
+async function sendImages(ids: number[], since: number, silent: boolean): Promise<{ n: number; error: string | null }> {
+  let n = 0;
+  for await (const p of buildImages(since)) {
+    n++;
+    for (const id of ids) {
+      const r = await tgSendFile(id, p.name, p.data, since ? "Новые картинки сайта" : `Картинки сайта, часть ${n}`, token(), silent);
+      if (!r.ok) return { n, error: r.error || "не отправилось" };
+    }
+  }
+  return { n, error: null };
+}
+async function onButton(id: number, what: "data" | "img") {
+  if (what === "data" && !dataPass()) return say(id, 'Сначала создайте пароль для этой копии: админка, "Уведомления", "Копии сайта".');
+  if (limited(`cp${what}:${id}`, 4, 10 * 60000)) return say(id, "Слишком часто. Подождите несколько минут.");
+  await say(id, "Собираю…");
+  try {
+    if (what === "data") {
+      const e = await sendData([id], false);
+      if (e) await say(id, `Не получилось отправить: ${e}\n\nЭту копию можно скачать в админке, вкладка "Уведомления".`);
+    } else {
+      const r = await sendImages([id], 0, false);
+      if (r.error) await say(id, `Не получилось отправить: ${r.error}`);
+      else if (!r.n) await say(id, "Загруженных картинок пока нет.");
+    }
+  } catch (e) {
+    console.error("Копия данных:", e);
+    await say(id, "Не получилось собрать копию. Попробуйте ещё раз позже.");
+  }
+}
+
+// раз в сутки, с 04:00 по Москве; не вышло — повтор через час
+async function daily() {
+  const ids = chats().map((c) => c.id);
+  if (!token() || !dataPass() || !ids.length) return;
+  const now = Date.now();
+  if (kv.get("cpDataDay") === today() || Number(kv.get("cpDataTry") || 0) > now - 3600000) return;
+  // самая первая копия уходит сразу, дальше — ночью
+  if (kv.get("cpDataDay") && new Date(now + 3 * 3600000).getUTCHours() < 4) return;
+  kv.set("cpDataTry", String(now));
+  let error: string | null;
+  try {
+    error = await sendData(ids, true);
+    if (!error) {
+      kv.set("cpDataDay", today());
+      const r = await sendImages(ids, Number(kv.get("cpImgSince") || 0), true);
+      error = r.error && `картинки: ${r.error}`;
+      if (!error) kv.set("cpImgSince", String(now));
+    }
+  } catch (e) {
+    console.error("Копия данных:", e);
+    error = "не получилось собрать копию";
+  }
+  if (error) kv.set("cpDataErr", error);
+  else kv.del("cpDataErr");
 }
 
 type Upd = { update_id: number; message?: { text?: string; chat?: { id: number; type?: string; first_name?: string; last_name?: string } } };
@@ -81,11 +157,13 @@ async function poll(): Promise<boolean> {
       const name = [m.chat.first_name, m.chat.last_name].filter(Boolean).join(" ") || String(id);
       kv.set("cpChats", JSON.stringify([...chats().filter((c) => c.id !== id), { id, name, adminId: link.adminId }].slice(-5)));
       kv.set("cpLink", JSON.stringify(links().filter((l) => l.code !== code)));
-      await say(id, `Готово, чат привязан. Нажмите "${BTN}", и я пришлю архив с сайтом.`);
+      await say(id, `Готово, чат привязан.\n\n"${BTN}" — код, тексты и настройки, чтобы править сайт.\n"${BTN_DATA}" — люди, оплаты и чеки под паролем, для восстановления. Её я присылаю и сам каждую ночь.\n"${BTN_IMG}" — картинки, загруженные в админке.`);
     } else if (!chats().some((c) => c.id === id)) {
       if (!limited(`cpno:${id}`, 2, 3600000)) await tgCall("sendMessage", { chat_id: id, text: "Это служебный бот. Доступ к нему даётся в админке сайта." }, t);
     } else if (m.text === BTN || m.text === "/copy") await sendCopy(id);
-    else await say(id, `Нажмите "${BTN}" внизу.`);
+    else if (m.text === BTN_DATA) await onButton(id, "data");
+    else if (m.text === BTN_IMG) await onButton(id, "img");
+    else await say(id, "Выберите кнопку внизу.");
   }
   return true;
 }
@@ -99,4 +177,9 @@ export function startCopyBot() {
     setTimeout(loop, busy ? 500 : 6000).unref?.();
   };
   void loop();
+  const tick = async () => {
+    await daily().catch((e) => console.error("Копия данных:", e));
+    setTimeout(tick, 60000).unref?.();
+  };
+  setTimeout(tick, 20000).unref?.();
 }

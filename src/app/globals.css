@@ -12170,3 +12170,8 @@ button,
   columns: 2;
   user-select: all;
 }
+.tg__codes--one {
+  columns: 1;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
