@@ -163,7 +163,7 @@ async function poll(): Promise<boolean> {
     const m = u.message;
     if (!m?.chat || m.chat.type !== "private" || typeof m.text !== "string") continue;
     const id = m.chat.id;
-    const code = /^\/start\s+([a-f0-9]{24})$/.exec(m.text.trim())?.[1];
+    const code = /^(?:\/start(?:@\w+)?\s+)?([a-f0-9]{24})$/i.exec(m.text.trim())?.[1].toLowerCase(); // код можно прислать и просто сообщением
     const link = code && links().find((l) => l.code === code);
     if (link) {
       const name = [m.chat.first_name, m.chat.last_name].filter(Boolean).join(" ") || String(id);
@@ -171,7 +171,17 @@ async function poll(): Promise<boolean> {
       kv.set("cpLink", JSON.stringify(links().filter((l) => l.code !== code)));
       await say(id, `Готово, чат привязан.\n\n"${BTN}" — код, тексты и настройки, чтобы править сайт.\n"${BTN_DATA}" — люди, оплаты и чеки под паролем, для восстановления. Её я присылаю и сам каждую ночь.\n"${BTN_IMG}" — картинки, загруженные в админке.\n"${BTN_GUIDE}" — как поднять сайт заново.`);
     } else if (!chats().some((c) => c.id === id)) {
-      if (!limited(`cpno:${id}`, 2, 3600000)) await tgCall("sendMessage", { chat_id: id, text: "Это служебный бот. Доступ к нему даётся в админке сайта." }, t);
+      if (!limited(`cpno:${id}`, 10, 3600000))
+        await tgCall(
+          "sendMessage",
+          {
+            chat_id: id,
+            text: code
+              ? "Этот код не подошёл: он одноразовый и действует 15 минут. Нажмите в админке \"Привязать мой Telegram\" ещё раз и пришлите новый код."
+              : "Чат пока не привязан. Откройте админку сайта под своим логином: \"Уведомления\" → \"Копии сайта\" → \"Привязать мой Telegram\". Под кнопкой появится код, скопируйте его и пришлите сюда сообщением.",
+          },
+          t,
+        );
     } else if (m.text === BTN || m.text === "/copy") await sendCopy(id);
     else if (m.text === BTN_DATA) await onButton(id, "data");
     else if (m.text === BTN_GUIDE) await sendGuide(id);

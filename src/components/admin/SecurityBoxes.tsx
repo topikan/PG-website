@@ -227,12 +227,19 @@ export function CopyBox() {
         </>
       )}
       {link && (
-        <p className="drive__muted">
-          Откроется бот, нажмите в нём &quot;Старт&quot;. Если не открылся, перейдите по ссылке:{" "}
-          <a href={link} target="_blank" rel="noopener noreferrer">
-            {link}
-          </a>
-        </p>
+        <div role="status">
+          <p className="drive__muted">
+            Откроется бот, нажмите в нём &quot;Старт&quot;. Если бот не ответил &quot;чат привязан&quot;, скопируйте код и пришлите ему обычным сообщением. Код одноразовый, действует 15
+            минут.{" "}
+            <a href={link} target="_blank" rel="noopener noreferrer">
+              Открыть бота ещё раз
+            </a>
+          </p>
+          <pre className="tg__codes tg__codes--one">{link.split("start=")[1]}</pre>
+          <button type="button" className="btn btn--ghost btn--sm" onClick={() => navigator.clipboard?.writeText(link.split("start=")[1]).then(() => setMsg("Код скопирован"))}>
+            Скопировать код
+          </button>
+        </div>
       )}
       {msg && <p className="gifts__msg">{msg}</p>}
     </div>
