@@ -67,7 +67,7 @@ async function sendCopy(chat: number) {
   await say(chat, "Собираю, это займёт меньше минуты…");
   try {
     const c = await buildCopy();
-    const r = await tgSendFile(chat, c.name, c.data, `Рабочая копия сайта, версия ${c.version}. Начните с файла START-HERE.md. Людей, чеков, ключей и реквизитов внутри нет: они в копии "База и оплаты".`, token());
+    const r = await tgSendFile(chat, c.name, c.data, `Рабочая копия сайта, версия ${c.version}. Начните с файла START-HERE в архиве. Людей, чеков, ключей и реквизитов внутри нет: они в копии "База и оплаты".`, token());
     if (!r.ok) await say(chat, `Не получилось отправить файл: ${r.error}\n\nЭту же копию можно скачать в админке, вкладка "Уведомления".`);
   } catch (e) {
     console.error("Рабочая копия:", e);
