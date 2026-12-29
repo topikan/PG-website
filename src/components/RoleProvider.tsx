@@ -51,6 +51,7 @@ export type Payment = {
   method: PayMethod;
   sender: string; // как подписан перевод: имя / последние цифры карты / ник
   note?: string;
+  receiptPdf?: boolean; // чек — файл PDF, а не снимок
   receipt?: string; // снимок чека (сжатый) — отправляется на сервер
   hasReceipt?: boolean;
   created: number;

@@ -107,7 +107,7 @@ export async function buildData(whole = false): Promise<Pack[]> {
   const pass = dataPass();
   if (!pass) throw new Error("нет пароля копии");
   const base = [{ name: "ПРОЧТИ.txt", data: Buffer.from("\uFEFF" + README.replace(/\n/g, "\r\n")) }, { name: "УСТАНОВКА.txt", data: Buffer.from("\uFEFF" + GUIDE_TEXT.replace(/\n/g, "\r\n")) }, ...(await database())];
-  const receipts = await readDir(RECEIPT_DIR, /^[a-f0-9]{16}\.(webp|jpg|png)$/, "receipts");
+  const receipts = await readDir(RECEIPT_DIR, /^[a-f0-9]{16}\.(webp|jpg|png|pdf)$/, "receipts");
   const root = `pg-data-${today()}`;
   // чеков немного — кладём вместе с базой
   const small = [...base, ...receipts].reduce((n, f) => n + f.data.length, 0) <= PART;

@@ -63,6 +63,7 @@ export function GET(req: NextRequest) {
     sender: p.sender,
     note: p.note || undefined,
     receipt: p.receipt ? `/api/admin/receipt/${p.id}/` : undefined,
+    receiptPdf: String(p.receipt || "").endsWith(".pdf"),
     created: p.created,
     status: p.status,
     reason: p.reason || undefined,

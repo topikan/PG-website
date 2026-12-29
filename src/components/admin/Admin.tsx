@@ -802,7 +802,11 @@ function Payments({
                 </dl>
               </div>
               <div className="apay__side">
-                {p.receipt ? (
+                {p.receipt && p.receiptPdf ? (
+                  <a className="btn btn--ghost btn--sm" href={p.receipt} target="_blank" rel="noopener noreferrer">
+                    Чек PDF
+                  </a>
+                ) : p.receipt ? (
                   <button
                     className="apay__receipt"
                     onClick={() => setReceipt(p.receipt!)}

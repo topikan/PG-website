@@ -538,7 +538,7 @@ function Wizard({
 }
 
 // чек сжимаем до 1200 px по большей стороне, чтобы не хранить тяжёлые фото
-async function shrink(file: File): Promise<string> {
+async function shrink(file: Blob): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((ok, fail) => {
@@ -561,9 +561,31 @@ async function shrink(file: File): Promise<string> {
   }
 }
 
+// что за файл — по содержимому: телефон часто не сообщает тип или сообщает неверный
+type Kind = "image/jpeg" | "image/png" | "image/webp" | "heic" | "pdf" | "";
+async function kindOf(f: File): Promise<Kind> {
+  const b = new Uint8Array(await f.slice(0, 16).arrayBuffer());
+  const s = String.fromCharCode(...b);
+  if (s.startsWith("%PDF-")) return "pdf";
+  if (b[0] === 0xff && b[1] === 0xd8) return "image/jpeg";
+  if (s.startsWith("\x89PNG")) return "image/png";
+  if (s.startsWith("RIFF") && s.slice(8, 12) === "WEBP") return "image/webp";
+  if (s.slice(4, 8) === "ftyp" && /^(hei|hev|mif|msf)/.test(s.slice(8, 12))) return "heic";
+  return "";
+}
+const asDataUrl = (f: Blob) =>
+  new Promise<string>((ok, fail) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result));
+    r.onerror = () => fail(new Error("read"));
+    r.readAsDataURL(f);
+  });
+// встроенный браузер приложений (Telegram, ВК…): выбор файла там часто не открывается
+const inApp = () => /; wv\)|Telegram|VKAndroidApp|Instagram|FBAN|FBAV/i.test(navigator.userAgent);
+
 // что должно быть на снимке — у каждого способа своё
 const shotHint: Record<PayMethod, string> = {
-  card: "Снимок экрана с оплатой целиком: сумма, дата, время и печать банка. Если банк отдаёт чек файлом PDF, откройте его и сделайте снимок экрана.",
+  card: "Снимок экрана с оплатой целиком: сумма, дата, время и печать банка. Если банк отдаёт чек файлом PDF, можно приложить сам файл.",
   yoomoney: "Снимок экрана с переводом: сумма, дата и номер операции.",
   tg: "Снимок экрана с оплатой из Tribute: сумма и дата.",
   crypto: "Снимок экрана с переводом: сумма и дата.",
@@ -590,6 +612,7 @@ function PaidForm({
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
   const [receipt, setReceipt] = useState<string>();
+  const [appHint, setAppHint] = useState(false);
   const [err, setErr] = useState<{
     term?: string;
     sender?: string;
@@ -613,18 +636,28 @@ function PaidForm({
   const pick = async (f?: File) => {
     if (!f) return;
     setErr((e) => ({ ...e, file: undefined }));
-    if (!/^image\/(jpeg|png|webp|heic|heif)$/.test(f.type))
-      return setErr((e) => ({
-        ...e,
-        file: "Нужен снимок экрана или фото: JPG, PNG, WebP",
-      }));
-    if (f.size > 10 * 1024 * 1024)
-      return setErr((e) => ({ ...e, file: "Файл больше 10 МБ" }));
+    const bad = (text: string) => setErr((e) => ({ ...e, file: text }));
     setBusy(true);
     try {
-      setReceipt(await shrink(f));
+      const kind = await kindOf(f).catch(() => null);
+      if (kind === null) return bad("Телефон не отдал этот файл. Сохраните его в галерею или в память телефона и выберите ещё раз");
+      if (kind === "pdf") {
+        if (f.size > 3 * 1024 * 1024) return bad("PDF больше 3 МБ. Откройте его и сделайте снимок экрана");
+        return setReceipt((await asDataUrl(f)).replace(/^data:[^,]*,/, "data:application/pdf;base64,"));
+      }
+      if (f.size > 25 * 1024 * 1024) return bad("Файл больше 25 МБ. Сделайте снимок экрана");
+      try {
+        // HEIC открывает только Safari — пробуем, иначе подсказываем
+        setReceipt(await shrink(kind && kind !== "heic" ? new Blob([f], { type: kind }) : f));
+      } catch {
+        bad(
+          kind === "heic"
+            ? "Это фото в формате HEIC, браузер его не открывает. Откройте фото на экране, сделайте снимок экрана и приложите его"
+            : "Не удалось открыть этот файл. Подойдёт снимок экрана, фото (JPG, PNG, WebP) или PDF",
+        );
+      }
     } catch {
-      setErr((e) => ({ ...e, file: "Не удалось открыть этот файл" }));
+      bad("Не удалось открыть этот файл. Сделайте снимок экрана и приложите его");
     } finally {
       setBusy(false);
       if (file.current) file.current.value = "";
@@ -764,8 +797,12 @@ function PaidForm({
         <span className="field__label">Снимок оплаты (обязательно)</span>
         {receipt ? (
           <div className="receipt">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={receipt} alt="Чек" />
+            {receipt.startsWith("data:application/pdf") ? (
+              <span>Чек в PDF приложен</span>
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={receipt} alt="Чек" />
+            )}
             <button
               type="button"
               className="ways__btn"
@@ -778,13 +815,19 @@ function PaidForm({
           <button
             type="button"
             className="drop"
-            onClick={() => file.current?.click()}
+            onClick={() => {
+              file.current?.click();
+              setAppHint(inApp());
+            }}
             disabled={busy}
           >
-            <IconUpload size={20} /> {busy ? "Загружаю…" : "Приложить снимок"}
+            <IconUpload size={20} /> {busy ? "Загружаю…" : "Приложить снимок или PDF"}
           </button>
         )}
         <div className="field__hint">{shotHint[method]}</div>
+        {appHint && !receipt && (
+          <div className="field__hint">Файл не выбирается? Откройте сайт в обычном браузере (Chrome, Safari), а не внутри приложения.</div>
+        )}
         {err.file && (
           <div className="field__err" role="alert">
             {err.file}
@@ -793,7 +836,7 @@ function PaidForm({
         <input
           ref={file}
           type="file"
-          accept="image/*"
+          accept="image/*,application/pdf,.pdf"
           hidden
           onChange={(e) => pick(e.target.files?.[0])}
         />
