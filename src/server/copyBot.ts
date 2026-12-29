@@ -115,11 +115,15 @@ async function onButton(id: number, what: "data" | "img") {
   }
 }
 
+// команды — моноширинным: копируются нажатием, а "install.sh" не превращается в ссылку на чужой сайт
+const codeLines = (text: string) =>
+  [...text.matchAll(/^(?:scp|ssh|apt-get|cd|bash|nano|systemctl|journalctl) .+$/gm)].map((m) => ({ type: "code", offset: m.index, length: m[0].length }));
+
 // обычными сообщениями: дойдут и через старое реле, и останутся в чате, даже если сервера не станет
 async function sendGuide(id: number) {
   if (limited(`cpguide:${id}`, 4, 10 * 60000)) return say(id, "Слишком часто. Инструкция уже есть выше в чате.");
   for (const [i, text] of GUIDE.entries()) {
-    const r = await tgCall<{ message_id: number }>("sendMessage", { chat_id: id, text, reply_markup: keyboard, link_preview_options: { is_disabled: true } }, token());
+    const r = await tgCall<{ message_id: number }>("sendMessage", { chat_id: id, text, entities: codeLines(text), reply_markup: keyboard, link_preview_options: { is_disabled: true } }, token());
     if (!r.ok) return;
     if (!i && r.result) await tgCall("pinChatMessage", { chat_id: id, message_id: r.result.message_id, disable_notification: true }, token());
   }
