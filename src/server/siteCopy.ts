@@ -2,6 +2,7 @@ import "server-only";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { KEYS, readKey } from "./content";
+import { GUIDE_TEXT } from "./installGuide";
 import { zip, type File } from "./zip";
 
 /*
@@ -52,6 +53,7 @@ async function make() {
   }
   files.push({ name: "content/load.mjs", data: Buffer.from(LOAD) });
   files.unshift({ name: "START-HERE.md", data: Buffer.from(about(version, day)) });
+  files.push({ name: "INSTALL.txt", data: Buffer.from("\uFEFF" + GUIDE_TEXT) }, { name: "KIT_VERSION", data: Buffer.from(version) });
   const root = `pg-site-${day}`;
   return { name: `${root}-${version}.zip`, data: await zip(files, root), version };
 }
@@ -103,6 +105,10 @@ npm run dev
 
 Сайт откроется на http://localhost:3000. Вход в админку создаётся командой \`node scripts/admin.mjs set логин author\`.
 Аудио, видео и картинки, загруженные через админку, в копию не входят, поэтому у себя их не будет видно.
+
+## Как поставить на новый сервер
+
+Пошагово: INSTALL.txt. Установщик: \`deploy/install.sh\`.
 
 ## Чего здесь нет
 

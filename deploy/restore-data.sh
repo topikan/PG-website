@@ -33,7 +33,8 @@ const d = new DatabaseSync(process.argv[1], { readOnly: true });
 if (d.prepare("PRAGMA integrity_check").get().integrity_check !== "ok") { console.error("База повреждена"); process.exit(1); }
 console.log("В копии пользователей:", d.prepare("SELECT count(*) n FROM users").get().n + ", оплат:", d.prepare("SELECT count(*) n FROM payments").get().n);
 ' "$DB"
-read -rp "Заменить нынешнюю базу сайта на эту? Напишите да: " YES
+YES=${PG_YES:-}
+[ -n "$YES" ] || read -rp "Заменить нынешнюю базу сайта на эту? Напишите да: " YES
 [ "$YES" = "да" ] || { echo "Ничего не изменено."; exit 0; }
 [ -n "${PG_NO_SERVICE:-}" ] || systemctl stop pg-site
 if [ -f "$DATA/pg.db" ]; then

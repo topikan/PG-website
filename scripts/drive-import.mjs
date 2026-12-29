@@ -247,7 +247,7 @@ async function plan() {
         }
         const name = `${c.label ? `${c.label}${c.title ? ". " : ""}` : ""}${c.title || ""}`;
         const had = db.prepare("SELECT key FROM drive_photos WHERE id = ?").get(f.id)?.key;
-        const on = !!had && (c.photos || []).includes(had);
+        const on = !!had && (c.photos || []).includes(had) && (await inStore(had));
         items.push({ id: f.id, name: f.name, work: w.slug, chapter: c.slug, format: "photo", ext, ...(on ? { on: true } : {}) });
         say(`   ✓ ${f.name} → фото к «${name}»${on ? " — уже на сайте, пропустим" : ""}`);
         continue;
@@ -266,7 +266,7 @@ async function plan() {
           say(`   ? ${f.name} — нет такого трека в саундтреке на сайте`);
           continue;
         }
-        const on = KEY_RE.test(st[idx].file || "");
+        const on = KEY_RE.test(st[idx].file || "") && (await inStore(st[idx].file));
         items.push({ id: f.id, name: f.name, work: w.slug, ost: idx, format: "audio", ext, ...(on ? { on: true } : {}) });
         say(`   ✓ ${f.name} → саундтрек №${idx + 1} «${st[idx].title}»${on ? " — уже загружено, пропустим" : ""}`);
         continue;
@@ -298,7 +298,7 @@ async function plan() {
         continue;
       }
       used.set(k, f.name);
-      const already = format === "text" ? typeof c.text === "string" && c.text.trim() : KEY_RE.test(c.files?.[format] || "");
+      const already = format === "text" ? typeof c.text === "string" && c.text.trim() : KEY_RE.test(c.files?.[format] || "") && (await inStore(c.files[format]));
       items.push({ id: f.id, name: f.name, work: w.slug, chapter: c.slug, format, ext, ...(already ? { on: true } : {}) });
       const what = format === "audio" ? "аудио" : format === "video" ? "видео" : "текст";
       say(`   ✓ ${f.name} → «${name}» [${what}]${already ? (format === "text" ? " — текст на сайте уже есть, НЕ тронем" : " — уже загружено, пропустим") : ""}`);
@@ -344,6 +344,36 @@ function s3env() {
   for (const k of ["S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY", "S3_SECRET_KEY"]) if (!env[k]) throw new Error(`В /etc/pg-site/s3.env нет ${k}`);
   return env;
 }
+// Есть ли файл в хранилище на самом деле. Нужно при переезде на новый хостинг: в базе ссылка на файл есть,
+// а в новом (пустом) хранилище самого файла нет — такой файл переносим заново. Нет доступа к хранилищу — считаем, что есть.
+const storeCache = new Map();
+let storeS3 = null;
+async function inStore(key) {
+  if (!key) return false;
+  if (storeCache.has(key)) return storeCache.get(key);
+  let ok = true;
+  try {
+    const env = s3env();
+    if (!storeS3) {
+      const { S3Client } = await import("@aws-sdk/client-s3");
+      storeS3 = new S3Client({
+        endpoint: env.S3_ENDPOINT,
+        region: env.S3_REGION || "ru-1",
+        forcePathStyle: true,
+        credentials: { accessKeyId: env.S3_ACCESS_KEY, secretAccessKey: env.S3_SECRET_KEY },
+        requestChecksumCalculation: "WHEN_REQUIRED",
+        responseChecksumValidation: "WHEN_REQUIRED",
+      });
+    }
+    const { HeadObjectCommand } = await import("@aws-sdk/client-s3");
+    await storeS3.send(new HeadObjectCommand({ Bucket: env.S3_BUCKET, Key: key }));
+  } catch (e) {
+    if (e?.$metadata?.httpStatusCode === 404 || e?.name === "NotFound" || e?.name === "NoSuchKey") ok = false;
+  }
+  storeCache.set(key, ok);
+  return ok;
+}
+
 const fmt = (sec) => {
   const s = Math.round(sec), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = String(s % 60).padStart(2, "0");
   return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
@@ -439,7 +469,7 @@ async function apply() {
     const c = it.chapter ? w?.chapters?.find((x) => x.slug === it.chapter) : null;
     if (it.format === "photo") {
       const had = db.prepare("SELECT key FROM drive_photos WHERE id = ?").get(it.id)?.key;
-      if (!w || !c || (had && (c.photos || []).includes(had))) {
+      if (!w || !c || (had && (c.photos || []).includes(had) && (await inStore(had)))) {
         skipped++;
         console.log(`${tag} — пропуск (${w && c ? "уже на сайте" : "записи больше нет"})`);
         continue;
@@ -459,7 +489,8 @@ async function apply() {
           await s3.send(new PutObjectCommand({ Bucket: env.S3_BUCKET, Key: k, Body: body, ContentType: "image/jpeg", CacheControl: "private, max-age=86400" }));
         patch(it, (w2) => {
           const c2 = w2.chapters.find((x) => x.slug === it.chapter);
-          c2.photos = [...(c2.photos || []).filter((k) => PHOTO_RE.test(k)), key];
+          // прежний ключ этого фото (если файла в хранилище не оказалось) — заменяем новым, а не добавляем второй
+          c2.photos = [...(c2.photos || []).filter((k) => PHOTO_RE.test(k) && k !== had), key];
         });
         db.prepare("INSERT OR REPLACE INTO drive_photos (id, key, t) VALUES (?, ?, ?)").run(it.id, key, Date.now());
         bytes += size;
@@ -475,7 +506,11 @@ async function apply() {
       continue;
     }
     const already =
-      it.ost != null ? KEY_RE.test(w?.soundtrack?.[it.ost]?.file || "") : it.format === "text" ? !!(c?.text && String(c.text).trim()) : KEY_RE.test(c?.files?.[it.format] || "");
+      it.ost != null
+        ? KEY_RE.test(w?.soundtrack?.[it.ost]?.file || "") && (await inStore(w.soundtrack[it.ost].file))
+        : it.format === "text"
+          ? !!(c?.text && String(c.text).trim())
+          : KEY_RE.test(c?.files?.[it.format] || "") && (await inStore(c.files[it.format]));
     if (!w || (it.chapter && !c) || already) {
       skipped++;
       console.log(`${tag} — пропуск (${already ? "уже на сайте" : "главы больше нет"})`);

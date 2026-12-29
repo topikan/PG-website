@@ -9,13 +9,21 @@ main() {
   flock -n 9 || { echo "Обновление уже идёт."; return 0; }
   as() { runuser -u pgsite -- env HOME=/opt/pg-site NEXT_TELEMETRY_DISABLED=1 "$@"; }
   cd "$APP"
-  as git fetch -q --depth 1 origin main
-  as git reset -q --hard origin/main
   local SHA
-  SHA=$(as git rev-parse --short HEAD)
+  if [ -d .git ]; then
+    as git fetch -q --depth 1 origin main
+    as git reset -q --hard origin/main
+    SHA=$(as git rev-parse --short HEAD)
+  else
+    # сайт восстановлен из резервной копии (без GitHub) — собираем то, что лежит в папке
+    SHA=$(cat KIT_VERSION 2>/dev/null || echo local)
+  fi
+  # адрес сайта для сборки (ссылки для поисковиков и соцсетей)
+  local SITE_URL_ENV=""
+  [ -f /etc/pg-site/site.env ] && SITE_URL_ENV=$(grep -E '^SITE_URL=' /etc/pg-site/site.env | head -1 || true)
   echo "Сборка версии $SHA…"
   as npm ci --no-audit --no-fund --loglevel=error
-  as npm run build >/tmp/pg-build.log 2>&1 || { echo "Сборка не удалась, сайт не тронут:"; tail -30 /tmp/pg-build.log; return 1; }
+  as env $SITE_URL_ENV npm run build >/tmp/pg-build.log 2>&1 || { echo "Сборка не удалась, сайт не тронут:"; tail -30 /tmp/pg-build.log; return 1; }
   as cp -r public .next/standalone/
   as cp -r .next/static .next/standalone/.next/
   echo "$SHA $(date -u +%Y-%m-%dT%H:%M:%SZ)" | as tee .next/standalone/VERSION >/dev/null

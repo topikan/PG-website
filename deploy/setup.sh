@@ -20,4 +20,5 @@ systemctl start pg-backup.timer
 bash deploy/deploy.sh
 bash deploy/caddy.sh
 systemctl start pg-autodeploy.timer
-echo "Автообновление включено: сервер сам ставит новые версии с GitHub (проверка каждые 2 минуты)."
+[ -d .git ] && echo "Автообновление включено: сервер сам ставит новые версии с GitHub (проверка каждые 2 минуты)."
+[ -d .git ] || echo "Сайт поставлен из архива: обновления с GitHub не подключены."

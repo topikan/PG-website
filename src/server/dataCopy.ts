@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { getDb, MEDIA_DIR, RECEIPT_DIR } from "./db";
+import { GUIDE_TEXT } from "./installGuide";
 import { kv } from "./telegram";
 import { zip, type File } from "./zip";
 
@@ -105,7 +106,7 @@ function split(files: File[], limit: number): File[][] {
 export async function buildData(whole = false): Promise<Pack[]> {
   const pass = dataPass();
   if (!pass) throw new Error("нет пароля копии");
-  const base = [{ name: "ПРОЧТИ.txt", data: Buffer.from("\uFEFF" + README.replace(/\n/g, "\r\n")) }, ...(await database())];
+  const base = [{ name: "ПРОЧТИ.txt", data: Buffer.from("\uFEFF" + README.replace(/\n/g, "\r\n")) }, { name: "УСТАНОВКА.txt", data: Buffer.from("\uFEFF" + GUIDE_TEXT.replace(/\n/g, "\r\n")) }, ...(await database())];
   const receipts = await readDir(RECEIPT_DIR, /^[a-f0-9]{16}\.(webp|jpg|png)$/, "receipts");
   const root = `pg-data-${today()}`;
   // чеков немного — кладём вместе с базой
@@ -133,15 +134,10 @@ pg.db - вся база сайта: люди, оплаты, комментари
 receipts - чеки. Имя файла чека указано в последнем столбце таблицы оплат. Если чеков много, они идут отдельными архивами "cheki".
 
 ЧЕГО ЗДЕСЬ НЕТ
-Кода сайта (он на GitHub и в рабочей копии), картинок из админки (бот присылает их отдельно, архивы "pg-images"),
+Кода сайта (он в рабочей копии, архив "pg-site"), картинок из админки (бот присылает их отдельно, архивы "pg-images"),
 аудио и видео, ключей сервера от почты и хранилища (их выдают заново в личных кабинетах Resend и Timeweb).
 
 КАК ВОССТАНОВИТЬ
-1. На сервере должен быть установлен сайт. На новом сервере: код кладут в /opt/pg-site/app, запускают deploy/setup.sh
-   и вписывают ключи в /etc/pg-site/mail.env и /etc/pg-site/s3.env.
-2. Скопируйте архивы на сервер в /root/copy (pg-data, все cheki и все pg-images).
-3. На сервере от root:
-   bash /opt/pg-site/app/deploy/restore-data.sh /root/copy
-   Скрипт спросит пароль копии, сохранит нынешнюю базу рядом и поставит базу из копии.
+Пошагово в файле УСТАНОВКА.txt рядом.
 Все люди останутся со своими паролями и подписками, просто войдут заново.
 `;

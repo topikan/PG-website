@@ -2,6 +2,7 @@ import "server-only";
 import crypto from "node:crypto";
 import { buildData, buildImages, dataPass, newDataPass, today } from "./dataCopy";
 import { getDb } from "./db";
+import { GUIDE } from "./installGuide";
 import { limited } from "./limit";
 import { buildCopy } from "./siteCopy";
 import { kv, tgCall, tgSendFile, TOKEN_RE } from "./telegram";
@@ -16,7 +17,8 @@ type Link = { code: string; until: number; adminId: number };
 const BTN = "Скачать рабочую копию";
 const BTN_DATA = "База и оплаты";
 const BTN_IMG = "Картинки";
-const keyboard = { keyboard: [[{ text: BTN }], [{ text: BTN_DATA }, { text: BTN_IMG }]], resize_keyboard: true, is_persistent: true };
+const BTN_GUIDE = "Инструкция по установке";
+const keyboard = { keyboard: [[{ text: BTN }], [{ text: BTN_DATA }, { text: BTN_IMG }], [{ text: BTN_GUIDE }]], resize_keyboard: true, is_persistent: true };
 
 const token = () => {
   const t = kv.get("cpToken");
@@ -113,6 +115,16 @@ async function onButton(id: number, what: "data" | "img") {
   }
 }
 
+// обычными сообщениями: дойдут и через старое реле, и останутся в чате, даже если сервера не станет
+async function sendGuide(id: number) {
+  if (limited(`cpguide:${id}`, 4, 10 * 60000)) return say(id, "Слишком часто. Инструкция уже есть выше в чате.");
+  for (const [i, text] of GUIDE.entries()) {
+    const r = await tgCall<{ message_id: number }>("sendMessage", { chat_id: id, text, reply_markup: keyboard, link_preview_options: { is_disabled: true } }, token());
+    if (!r.ok) return;
+    if (!i && r.result) await tgCall("pinChatMessage", { chat_id: id, message_id: r.result.message_id, disable_notification: true }, token());
+  }
+}
+
 // раз в сутки, с 04:00 по Москве; не вышло — повтор через час
 async function daily() {
   const ids = chats().map((c) => c.id);
@@ -157,11 +169,12 @@ async function poll(): Promise<boolean> {
       const name = [m.chat.first_name, m.chat.last_name].filter(Boolean).join(" ") || String(id);
       kv.set("cpChats", JSON.stringify([...chats().filter((c) => c.id !== id), { id, name, adminId: link.adminId }].slice(-5)));
       kv.set("cpLink", JSON.stringify(links().filter((l) => l.code !== code)));
-      await say(id, `Готово, чат привязан.\n\n"${BTN}" — код, тексты и настройки, чтобы править сайт.\n"${BTN_DATA}" — люди, оплаты и чеки под паролем, для восстановления. Её я присылаю и сам каждую ночь.\n"${BTN_IMG}" — картинки, загруженные в админке.`);
+      await say(id, `Готово, чат привязан.\n\n"${BTN}" — код, тексты и настройки, чтобы править сайт.\n"${BTN_DATA}" — люди, оплаты и чеки под паролем, для восстановления. Её я присылаю и сам каждую ночь.\n"${BTN_IMG}" — картинки, загруженные в админке.\n"${BTN_GUIDE}" — как поднять сайт заново.`);
     } else if (!chats().some((c) => c.id === id)) {
       if (!limited(`cpno:${id}`, 2, 3600000)) await tgCall("sendMessage", { chat_id: id, text: "Это служебный бот. Доступ к нему даётся в админке сайта." }, t);
     } else if (m.text === BTN || m.text === "/copy") await sendCopy(id);
     else if (m.text === BTN_DATA) await onButton(id, "data");
+    else if (m.text === BTN_GUIDE) await sendGuide(id);
     else if (m.text === BTN_IMG) await onButton(id, "img");
     else await say(id, "Выберите кнопку внизу.");
   }
