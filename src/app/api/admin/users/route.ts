@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { getDb } from "@/server/db";
+import { receiptLink } from "@/server/receipts";
 import { guardAdmin, json } from "@/server/http";
 
 export const dynamic = "force-dynamic";
@@ -49,20 +50,21 @@ export function GET(req: NextRequest) {
   const payments = (
     db
       .prepare(
-        "SELECT p.*, u.nick FROM payments p JOIN users u ON u.id = p.user_id ORDER BY p.created DESC LIMIT 5000",
+        "SELECT p.*, u.nick, u.email FROM payments p JOIN users u ON u.id = p.user_id ORDER BY p.created DESC LIMIT 5000",
       )
       .all() as Record<string, unknown>[]
   ).map((p) => ({
     id: p.id,
     userId: `u${p.user_id}`,
     userName: p.nick,
+    email: p.email,
     months: p.months,
     amount: p.amount,
     cur: p.cur,
     method: p.method,
     sender: p.sender,
     note: p.note || undefined,
-    receipt: p.receipt ? `/api/admin/receipt/${p.id}/` : undefined,
+    receipt: p.receipt ? (String(p.receipt).endsWith(".pdf") ? receiptLink(String(p.id)) : `/api/admin/receipt/${p.id}/`) : undefined,
     receiptPdf: String(p.receipt || "").endsWith(".pdf"),
     created: p.created,
     status: p.status,

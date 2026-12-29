@@ -1,4 +1,5 @@
 import "server-only";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { RECEIPT_DIR } from "./db";
@@ -33,4 +34,22 @@ export function readReceipt(name: string): { body: Buffer; type: string } | null
   const file = path.join(/* turbopackIgnore: true */ RECEIPT_DIR, name);
   if (!fs.existsSync(file)) return null;
   return { body: fs.readFileSync(file), type: TYPE[m[2]] };
+}
+
+/*
+  Временная ссылка на чек, 6 часов. Нужна для PDF: если админка открыта как приложение (значком с экрана),
+  телефон показывает файл в отдельном браузере, где входа в админку нет. Выдаётся только вместе со списком оплат.
+  Ключ живёт в памяти: после перезапуска сайта старые ссылки не действуют, страница выдаст новые.
+*/
+const g = globalThis as { __pgReceiptKey?: Buffer };
+const key = () => (g.__pgReceiptKey ??= crypto.randomBytes(32));
+const sign = (id: string, until: number) => crypto.createHmac("sha256", key()).update(`${id}:${until}`).digest("base64url");
+export function receiptLink(id: string): string {
+  const until = Date.now() + 6 * 3600000;
+  return `/api/admin/receipt/${id}/?t=${until}.${sign(id, until)}`;
+}
+export function receiptLinkOk(id: string, t: string | null): boolean {
+  const m = /^(\d{13})\.([\w-]{43})$/.exec(t || "");
+  if (!m || Number(m[1]) < Date.now()) return false;
+  return crypto.timingSafeEqual(Buffer.from(m[2]), Buffer.from(sign(id, Number(m[1]))));
 }

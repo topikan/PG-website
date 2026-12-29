@@ -770,6 +770,14 @@ function Payments({
                   {p.userName} {p.me && <em>(вы)</em>}
                 </div>
                 <dl className="apay__dl">
+                  {p.email && (
+                    <>
+                      <dt>Почта</dt>
+                      <dd>
+                        <a href={`mailto:${p.email}`}>{p.email}</a>
+                      </dd>
+                    </>
+                  )}
                   <dt>Способ</dt>
                   <dd>{methodName(p.method)}</dd>
                   <dt>Оплачено с</dt>
